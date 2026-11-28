@@ -324,11 +324,18 @@ impl Builder<'_> {
                     &self.passphrase_file(),
                 )));
             }
-            fs => actions.push(run(disk::mkfs_args(
-                fs,
-                &plan.root[0].0,
-                &self.ctx.root_uuid,
-            ))),
+            fs => {
+                let extra = match fs {
+                    Filesystem::Xfs => &self.a.xfs.extra_args,
+                    _ => &self.a.ext4.extra_args,
+                };
+                actions.push(run(disk::mkfs_args(
+                    fs,
+                    &plan.root[0].0,
+                    &self.ctx.root_uuid,
+                    extra,
+                )));
+            }
         }
         Step {
             title: "Format partitions".into(),

@@ -262,3 +262,29 @@ fn devices_too_small_to_install_on_are_problems() {
     );
     has(&p, "the root partitions need at least 8 GiB");
 }
+
+#[test]
+fn mkfs_extra_args() {
+    let mut a = valid();
+    a.filesystem = Filesystem::Xfs;
+    a.xfs.extra_args = vec!["-i".into(), "sparse=1".into()];
+    assert_eq!(problems(&a), Vec::<String>::new());
+    a.xfs.extra_args = vec![
+        "/dev/sdb".into(),
+        "-m".into(),
+        "crc=1,uuid=x".into(),
+        "a b".into(),
+    ];
+    let p = problems(&a);
+    has(&p, "extra mkfs.xfs argument `/dev/sdb` looks like a device");
+    has(
+        &p,
+        "`crc=1,uuid=x`: the installer sets the label and UUID itself",
+    );
+    has(&p, "`a b` can't be empty or contain spaces");
+    // Only the chosen filesystem's arguments count.
+    a.filesystem = Filesystem::Ext4;
+    assert_eq!(problems(&a), Vec::<String>::new());
+    a.ext4.extra_args = vec!["-Lroot".into()];
+    has(&problems(&a), "extra mkfs.ext4 argument `-Lroot`");
+}

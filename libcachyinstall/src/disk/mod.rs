@@ -127,17 +127,21 @@ pub fn sgdisk_args(w: &WipedDisk) -> Vec<String> {
     a
 }
 
-/// `mkfs` arguments for an ext4 or XFS root with filesystem UUID `uuid`.
-pub fn mkfs_args(fs: Filesystem, device: &str, uuid: &str) -> Vec<String> {
+/// `mkfs` arguments for an ext4 or XFS root with filesystem UUID `uuid`; `extra` (the
+/// user's own arguments) go right before the device.
+pub fn mkfs_args(fs: Filesystem, device: &str, uuid: &str, extra: &[String]) -> Vec<String> {
     let xfs_uuid = format!("uuid={uuid}");
     let bcachefs_uuid = format!("--uuid={uuid}");
     let v: Vec<&str> = match fs {
-        Filesystem::Ext4 => vec!["mkfs.ext4", "-F", "-L", "cachyos", "-U", uuid, device],
-        Filesystem::Xfs => vec!["mkfs.xfs", "-f", "-L", "cachyos", "-m", &xfs_uuid, device],
+        Filesystem::Ext4 => vec!["mkfs.ext4", "-F", "-L", "cachyos", "-U", uuid],
+        Filesystem::Xfs => vec!["mkfs.xfs", "-f", "-L", "cachyos", "-m", &xfs_uuid],
         // bcachefs has its own builder: crate::bcachefs::BcachefsOptions::format_args.
-        Filesystem::Bcachefs => vec!["bcachefs", "format", "--force", &bcachefs_uuid, device],
+        Filesystem::Bcachefs => vec!["bcachefs", "format", "--force", &bcachefs_uuid],
     };
-    v.into_iter().map(str::to_owned).collect()
+    let mut v: Vec<String> = v.into_iter().map(str::to_owned).collect();
+    v.extend(extra.iter().cloned());
+    v.push(device.to_owned());
+    v
 }
 
 /// `mkfs` arguments for the ESP.

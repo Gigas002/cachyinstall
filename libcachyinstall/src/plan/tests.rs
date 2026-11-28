@@ -538,3 +538,16 @@ fn failed_aur_builds_still_remove_the_build_sudoers() {
         r.0
     );
 }
+
+#[test]
+fn ext4_extra_mkfs_arguments_reach_the_command() {
+    let mut a = answers();
+    a.filesystem = crate::answers::Filesystem::Ext4;
+    a.ext4.extra_args = vec!["-O".into(), "fast_commit".into()];
+    a.xfs.extra_args = vec!["-i".into(), "sparse=1".into()];
+    let p = plan(&a);
+    has_line(&p, "mkfs.ext4 -F -L cachyos -U");
+    let line = has_line(&p, "-O fast_commit");
+    assert!(line.starts_with("mkfs.ext4"), "{line}");
+    no_line(&p, "sparse=1");
+}

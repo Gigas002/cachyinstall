@@ -105,6 +105,8 @@ pub enum FieldId {
     BcPassphrase,
     BcPassphrase2,
     BcExtra,
+    /// Extra `mkfs.ext4` / `mkfs.xfs` arguments, for the chosen filesystem.
+    MkfsExtra,
     MemberLabel(usize),
     MemberDurability(usize),
     Loader,
@@ -633,6 +635,18 @@ fn fs_fields(w: &Wizard, f: &mut Vec<Field>) {
         "bcachefs (module built by DKMS for every kernel), ext4 or XFS.",
     ));
     if a.filesystem != Filesystem::Bcachefs {
+        let tool = format!("mkfs.{}", a.filesystem.name());
+        f.push(heading(&format!("{tool} options")));
+        f.push(text(
+            FieldId::MkfsExtra,
+            "Extra arguments",
+            &mkfs_extra(a).join(" "),
+            if a.filesystem == Filesystem::Xfs {
+                "More mkfs.xfs arguments, space separated (man mkfs.xfs). The installer sets the label and UUID."
+            } else {
+                "More mkfs.ext4 arguments, space separated (man mkfs.ext4). The installer sets the label and UUID."
+            },
+        ));
         return;
     }
     let o = &a.bcachefs;
@@ -800,6 +814,14 @@ fn fs_fields(w: &Wizard, f: &mut Vec<Field>) {
     }
 }
 
+/// The chosen filesystem's extra mkfs arguments (ext4 or XFS).
+fn mkfs_extra(a: &libcachyinstall::answers::Answers) -> &[String] {
+    match a.filesystem {
+        Filesystem::Xfs => &a.xfs.extra_args,
+        _ => &a.ext4.extra_args,
+    }
+}
+
 /// The text a text field edits.
 pub fn text_value(w: &Wizard, id: FieldId) -> String {
     let a = &w.session.answers;
@@ -812,6 +834,7 @@ pub fn text_value(w: &Wizard, id: FieldId) -> String {
         },
         FieldId::BcLabel => o.fs_label.clone(),
         FieldId::BcExtra => o.extra_args.join(" "),
+        FieldId::MkfsExtra => mkfs_extra(a).join(" "),
         FieldId::MemberLabel(i) => a
             .members()
             .get(i)
@@ -860,6 +883,13 @@ pub fn set_text(w: &mut Wizard, id: FieldId, v: String) -> Result<(), String> {
         FieldId::BcLabel => a.bcachefs.fs_label = v.trim().to_owned(),
         FieldId::BcExtra => {
             a.bcachefs.extra_args = v.split_whitespace().map(str::to_owned).collect()
+        }
+        FieldId::MkfsExtra => {
+            let args = v.split_whitespace().map(str::to_owned).collect();
+            match a.filesystem {
+                Filesystem::Xfs => a.xfs.extra_args = args,
+                _ => a.ext4.extra_args = args,
+            }
         }
         FieldId::BcPassphrase => {
             a.bcachefs.passphrase = Secret::new(v);

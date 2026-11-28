@@ -104,6 +104,10 @@ pub struct Answers {
     pub filesystem: Filesystem,
     /// bcachefs options (used when `filesystem = "bcachefs"`).
     pub bcachefs: BcachefsOptions,
+    /// ext4 options (used when `filesystem = "ext4"`).
+    pub ext4: MkfsOptions,
+    /// XFS options (used when `filesystem = "xfs"`).
+    pub xfs: MkfsOptions,
     /// Bootloader and kernels.
     pub boot: Boot,
     /// Optional software.
@@ -112,6 +116,42 @@ pub struct Answers {
     pub rank_mirrors: bool,
     /// Install drivers with `chwd --autoconfigure`, as CachyOS does.
     pub drivers: bool,
+}
+
+/// Options for `mkfs.ext4` / `mkfs.xfs`: arguments passed as they are, since the tools
+/// change faster than a form would. The installer sets the label and UUID itself.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct MkfsOptions {
+    /// More arguments, before the device: `["-O", "^has_journal"]`, `["-i", "sparse=1"]`.
+    pub extra_args: Vec<String>,
+}
+
+impl MkfsOptions {
+    /// Problems with these arguments for `fs`.
+    pub fn problems(&self, fs: Filesystem) -> Vec<String> {
+        let mut p = Vec::new();
+        let tool = format!("mkfs.{}", fs.name());
+        for a in &self.extra_args {
+            if a.is_empty() || a.chars().any(|c| c.is_whitespace() || c.is_control()) {
+                p.push(format!(
+                    "extra {tool} argument `{}` can't be empty or contain spaces",
+                    a.escape_debug()
+                ));
+            } else if a.starts_with("/dev/") {
+                // mkfs takes the first non-option argument as the device to format.
+                p.push(format!("extra {tool} argument `{a}` looks like a device"));
+            } else if a.starts_with("-L")
+                || (fs == Filesystem::Ext4 && a.starts_with("-U"))
+                || (fs == Filesystem::Xfs && a.contains("uuid="))
+            {
+                p.push(format!(
+                    "extra {tool} argument `{a}`: the installer sets the label and UUID itself"
+                ));
+            }
+        }
+        p
+    }
 }
 
 /// Locale settings.
@@ -305,6 +345,8 @@ impl Default for Answers {
             },
             filesystem: Filesystem::default(),
             bcachefs: BcachefsOptions::default(),
+            ext4: MkfsOptions::default(),
+            xfs: MkfsOptions::default(),
             boot: Boot::default(),
             packages: Packages::default(),
             rank_mirrors: true,
@@ -393,8 +435,10 @@ impl Answers {
         self.check_user(&mut p);
         self.check_disk(hw, &mut p);
         self.check_boot(&mut p);
-        if self.filesystem == Filesystem::Bcachefs {
-            p.extend(self.bcachefs.problems(&self.members()));
+        match self.filesystem {
+            Filesystem::Bcachefs => p.extend(self.bcachefs.problems(&self.members())),
+            Filesystem::Ext4 => p.extend(self.ext4.problems(Filesystem::Ext4)),
+            Filesystem::Xfs => p.extend(self.xfs.problems(Filesystem::Xfs)),
         }
         self.check_packages(catalog, &mut p);
         if !hw.uefi {

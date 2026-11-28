@@ -540,3 +540,22 @@ fn wrap_words_wraps() {
     assert_eq!(render::wrap_words("", 5), [""]);
     assert_eq!(render::wrap_words("toolongword x", 4), ["toolongword", "x"]);
 }
+
+#[test]
+fn ext4_and_xfs_take_their_own_extra_mkfs_arguments() {
+    use libcachyinstall::answers::Filesystem;
+    let mut w = ready();
+    w.go(Page::Filesystem);
+    assert!(w.fields().iter().all(|f| f.id != FieldId::MkfsExtra));
+    w.session.answers.filesystem = Filesystem::Ext4;
+    focus(&mut w, FieldId::MkfsExtra);
+    press(&mut w, KeyCode::Enter);
+    typing(&mut w, "-O fast_commit");
+    press(&mut w, KeyCode::Enter);
+    assert_eq!(w.session.answers.ext4.extra_args, ["-O", "fast_commit"]);
+    // Switching to XFS shows XFS's own (empty) arguments, and keeps ext4's.
+    w.session.answers.filesystem = Filesystem::Xfs;
+    assert_eq!(value(&w, FieldId::MkfsExtra), "");
+    assert!(w.session.answers.xfs.extra_args.is_empty());
+    assert_eq!(w.session.answers.ext4.extra_args.len(), 2);
+}

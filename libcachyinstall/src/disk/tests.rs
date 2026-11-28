@@ -85,11 +85,26 @@ fn mkfs_commands() {
         ["mkfs.fat", "-F", "32", "-n", "EFI", "/dev/x1"]
     );
     assert_eq!(
-        mkfs_args(Filesystem::Ext4, "/dev/x2", "u"),
+        mkfs_args(Filesystem::Ext4, "/dev/x2", "u", &[]),
         ["mkfs.ext4", "-F", "-L", "cachyos", "-U", "u", "/dev/x2"]
     );
     assert_eq!(
-        mkfs_args(Filesystem::Xfs, "/dev/x2", "u"),
+        mkfs_args(Filesystem::Xfs, "/dev/x2", "u", &[]),
         ["mkfs.xfs", "-f", "-L", "cachyos", "-m", "uuid=u", "/dev/x2"]
+    );
+    let extra = ["-O".to_owned(), "^has_journal".to_owned()];
+    assert_eq!(
+        mkfs_args(Filesystem::Ext4, "/dev/x2", "u", &extra),
+        [
+            "mkfs.ext4",
+            "-F",
+            "-L",
+            "cachyos",
+            "-U",
+            "u",
+            "-O",
+            "^has_journal",
+            "/dev/x2"
+        ]
     );
 }

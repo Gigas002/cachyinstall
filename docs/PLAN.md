@@ -200,3 +200,6 @@ Each step is one commit that leaves `scripts/gates.sh` green.
 - [x] 6.1-6.3 README (ef14f74); audit on chore/audit (479f9d5..f7836af): 6 fixes (ESP
   overflow, minimum device sizes, no-terminal message, build sudoers after failed AUR
   builds, control characters, stale docs); open items in docs/AUDIT.md §7.
+- [x] ext4/XFS extra mkfs arguments (feature/mkfs-args): bcachefs already had every
+  format option plus `extra_args`; ext4/XFS had none. Passed as they are, before the
+  device; verified with mkfs.ext4 and mkfs.xfs on image files.

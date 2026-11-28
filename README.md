@@ -12,7 +12,7 @@ first-class root filesystem.
   compression, checksums, string hash, replicas, erasure coding, discard, encryption,
   extra `bcachefs format` arguments; several disks in one filesystem with per-device
   labels and durability, and foreground/background/promote/metadata targets. ext4 and
-  XFS are offered too.
+  XFS are offered too, with extra `mkfs.ext4` / `mkfs.xfs` arguments passed as they are.
 - **Bootloaders**: systemd-boot (default), Limine or GRUB. UEFI only.
 - **Only pacman by default.** A category picker adds the rest, one item at a time: the
   AUR helper (paru, yay, aura), the login shell (bash, fish, zsh, nushell), networking,

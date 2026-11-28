@@ -6,7 +6,7 @@
 hostname = "cachyos"
 rank_mirrors = true   # cachyos-rate-mirrors before installing
 drivers = true        # chwd --autoconfigure
-filesystem = "bcachefs"   # bcachefs | ext4 | xfs
+filesystem = "bcachefs"   # bcachefs | ext4 | xfs (options: [bcachefs], [ext4], [xfs])
 
 [locale]
 lang = "en_US.UTF-8"
@@ -60,6 +60,13 @@ extra_args = []
 # background_target = "hdd"
 # promote_target = "ssd"
 # metadata_target = "ssd"
+
+# Used when filesystem = "ext4" / "xfs": arguments passed to mkfs as they are.
+[ext4]
+extra_args = []           # e.g. ["-O", "fast_commit"]
+
+[xfs]
+extra_args = []           # e.g. ["-i", "sparse=1"]
 
 [boot]
 loader = "systemd-boot"   # systemd-boot | limine | grub
