@@ -200,3 +200,59 @@ fn huge_esp_size_is_a_problem_not_an_overflow() {
     }
     has(&problems(&a), "`/dev/sda` is too small");
 }
+
+#[test]
+fn devices_too_small_to_install_on_are_problems() {
+    // Used to pass: a 4 KiB floppy (QEMU's fd0 shows up as a disk) as an extra bcachefs
+    // disk, a tiny root partition, or a 100 MB Windows ESP failed only mid-install.
+    let mut hw = Hardware::demo();
+    let gib = 1u64 << 30;
+    let disk = |path: &str, size: u64, partitions| crate::hardware::Disk {
+        path: path.into(),
+        model: String::new(),
+        size,
+        rotational: false,
+        removable: false,
+        transport: String::new(),
+        in_use: false,
+        partitions,
+    };
+    let part = |path: &str, size: u64, fstype: &str| crate::hardware::Partition {
+        path: path.into(),
+        size,
+        fstype: Some(fstype.into()),
+        label: None,
+        mounted: false,
+    };
+    hw.disks.push(disk("/dev/fd0", 4096, vec![]));
+    hw.disks.push(disk(
+        "/dev/vdz",
+        20 * gib,
+        vec![
+            part("/dev/vdz1", 100 << 20, "vfat"),
+            part("/dev/vdz2", 2 * gib, "ext4"),
+        ],
+    ));
+    let check = |a: &Answers| a.problems(&Catalog::builtin(), &hw);
+
+    let mut a = valid();
+    if let Layout::Wipe { extra, .. } = &mut a.disk {
+        extra.push(Member::new("/dev/fd0"));
+    }
+    has(
+        &check(&a),
+        "`/dev/fd0` is too small: it needs at least 1 GiB",
+    );
+
+    a.disk = Layout::Manual {
+        esp: "/dev/vdz1".into(),
+        format_esp: false,
+        root: vec![Member::new("/dev/vdz2")],
+    };
+    let p = check(&a);
+    has(
+        &p,
+        "`/dev/vdz1` is too small for the kernels: the EFI partition needs at least 256 MiB",
+    );
+    has(&p, "the root partitions need at least 8 GiB");
+}

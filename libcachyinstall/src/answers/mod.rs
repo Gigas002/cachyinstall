@@ -31,6 +31,11 @@ pub const KERNELS: &[&str] = &[
 /// Smallest root filesystem (MiB): the base system, two kernels with headers, and room.
 pub const MIN_ROOT_MIB: u64 = 8 * 1024;
 
+/// Smallest extra device of a bcachefs filesystem.
+const MIN_DEVICE: u64 = 1 << 30;
+/// Smallest reused EFI partition: it holds the kernels and initramfs images (`/boot`).
+const MIN_ESP_REUSED: u64 = 256 << 20;
+
 /// Usernames that already exist on a fresh system or have special meaning.
 const RESERVED_USERS: &[&str] = &[
     "root",
@@ -507,6 +512,11 @@ impl Answers {
                                     m.device,
                                     need.map_or(u64::MAX >> 30, |n| n >> 30)
                                 ));
+                            } else if m.device != disk.device && d.size < MIN_DEVICE {
+                                p.push(format!(
+                                    "`{}` is too small: it needs at least 1 GiB",
+                                    m.device
+                                ));
                             }
                         }
                     }
@@ -536,10 +546,23 @@ impl Answers {
                         if part.mounted {
                             p.push(format!("`{esp}` is mounted; unmount it first"));
                         }
+                        if part.size < MIN_ESP_REUSED {
+                            p.push(format!(
+                                "`{esp}` is too small for the kernels: the EFI partition needs at least 256 MiB"
+                            ));
+                        }
                     }
                 }
                 if root.is_empty() {
                     p.push("pick a root partition".into());
+                }
+                let total: u64 = root
+                    .iter()
+                    .filter_map(|m| hw.partition(&m.device))
+                    .map(|(_, part)| part.size)
+                    .fold(0, u64::saturating_add);
+                if !root.is_empty() && total < MIN_ROOT_MIB << 20 {
+                    p.push("the root partitions need at least 8 GiB".into());
                 }
                 for m in root {
                     match hw.partition(&m.device) {
