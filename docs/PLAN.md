@@ -157,9 +157,9 @@ Each step is one commit that leaves `scripts/gates.sh` green.
 
 ### 6. Hardening, docs, audit
 
-- [ ] 6.1 Error paths and ARCHITECTURE.md §8 checklist
-- [ ] 6.2 README and examples match the program
-- [ ] 6.3 Audit (docs/agents/AUDIT.md) → docs/AUDIT.md
+- [x] 6.1 Error paths and ARCHITECTURE.md §8 checklist
+- [x] 6.2 README and examples match the program
+- [x] 6.3 Audit (docs/agents/AUDIT.md) → docs/AUDIT.md
 
 ## Verification
 
@@ -197,3 +197,6 @@ Each step is one commit that leaves `scripts/gates.sh` green.
   firmware without the NVRAM entry found nothing → `grub-install --removable` fix; then
   passphrase prompt, boots. Not run: multi-device + GRUB (grub-mkconfig writes
   root=PARTUUID of one device), ext4/xfs roots, manual partitioning on real disks.
+- [x] 6.1-6.3 README (ef14f74); audit on chore/audit (479f9d5..f7836af): 6 fixes (ESP
+  overflow, minimum device sizes, no-terminal message, build sudoers after failed AUR
+  builds, control characters, stale docs); open items in docs/AUDIT.md §7.
