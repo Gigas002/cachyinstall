@@ -626,7 +626,7 @@ impl Builder<'_> {
                 ),
                 write(
                     self.t("/etc/default/limine"),
-                    system::limine_default(&self.ctx.root_uuid, &params),
+                    system::limine_default(&self.ctx.root_uuid, &params, &self.a.boot.kernels),
                 ),
                 chroot(s(&["limine-install"])),
                 chroot(s(&["limine-update"])),

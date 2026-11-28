@@ -88,7 +88,12 @@ fn shell_vars() {
 fn limine_files() {
     assert!(limine_conf("abc").ends_with("comment: machine-id=abc\n/+CachyOS\n"));
     assert_eq!(
-        limine_default("u", "quiet"),
-        "ESP_PATH=\"/boot\"\nKERNEL_CMDLINE[default]+=\"root=UUID=u rw quiet\"\n"
+        limine_default(
+            "u",
+            "quiet",
+            &["linux-cachyos".into(), "linux-cachyos-lts".into()]
+        ),
+        "ESP_PATH=\"/boot\"\nKERNEL_CMDLINE[default]+=\"root=UUID=u rw quiet\"\n\
+         BOOT_ORDER=\"linux-cachyos, linux-cachyos-lts, *, *fallback, Snapshots\"\n"
     );
 }

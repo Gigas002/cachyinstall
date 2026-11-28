@@ -248,9 +248,16 @@ pub fn limine_conf(machine_id: &str) -> String {
     )
 }
 
-/// `/etc/default/limine`.
-pub fn limine_default(root_uuid: &str, params: &str) -> String {
-    format!("ESP_PATH=\"/boot\"\nKERNEL_CMDLINE[default]+=\"root=UUID={root_uuid} rw {params}\"\n")
+/// `/etc/default/limine`. `BOOT_ORDER` lists the kernels in the order they were picked:
+/// limine-entry-tool's default (`*`) keeps insertion order, which put the LTS kernel
+/// first.
+pub fn limine_default(root_uuid: &str, params: &str, kernels: &[String]) -> String {
+    let mut order: Vec<&str> = kernels.iter().map(String::as_str).collect();
+    order.extend(["*", "*fallback", "Snapshots"]);
+    format!(
+        "ESP_PATH=\"/boot\"\nKERNEL_CMDLINE[default]+=\"root=UUID={root_uuid} rw {params}\"\nBOOT_ORDER=\"{}\"\n",
+        order.join(", ")
+    )
 }
 
 #[cfg(test)]
