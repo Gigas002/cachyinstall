@@ -167,3 +167,14 @@ fn installing_for_real_needs_root() {
     );
     assert_ne!(o.status.code(), Some(0));
 }
+
+#[test]
+fn no_terminal_says_what_to_use_instead() {
+    // Used to fail with "terminal: No such device or address (os error 6)" and exit 1.
+    let home = tempfile::tempdir().unwrap();
+    let o = run(home.path(), &["--demo", "--no-config"]);
+    assert_eq!(o.status.code(), Some(2));
+    let err = text(&o.stderr);
+    assert!(err.contains("needs a terminal"), "{err}");
+    assert!(err.contains("--answers FILE --yes"), "{err}");
+}

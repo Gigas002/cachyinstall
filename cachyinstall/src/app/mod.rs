@@ -104,6 +104,13 @@ pub fn run(s: &Settings, out: &mut dyn Write) -> Result<(), AppError> {
 
 #[cfg(feature = "tui")]
 fn interactive(session: Session) -> Result<(), AppError> {
+    use std::io::IsTerminal;
+    if !std::io::stdin().is_terminal() || !std::io::stdout().is_terminal() {
+        return Err(AppError::Bad(
+            "the installer needs a terminal; without one, use --answers FILE --yes, or `plan`"
+                .into(),
+        ));
+    }
     if !session.demo && !session.dry_run && !is_root() {
         return Err(AppError::Bad(
             "the installer needs root (try --demo to look around)".into(),
