@@ -54,7 +54,7 @@ cachyinstall catalog check             check every repo package of the catalog e
 ```
 
 Options: `--catalog FILE`, `--target DIR` (mount point, default `/mnt`), `--log FILE`
-(default `/var/log/cachyinstall.log`; not written in demo), `--config FILE`,
+(default `/var/log/cachyinstall.log`, written only by real installs), `--config FILE`,
 `--no-config`, `-v` (more log detail).
 
 In the TUI, `F2` saves the current answers (without passwords) to a TOML file.
@@ -106,7 +106,7 @@ builds keep `plan`, `catalog` and `--answers --yes`.
 | `clap` | CLI | hand-rolled parsing |
 | `serde`, `toml` | config, answers, catalog | — |
 | `serde_json` | `lsblk --json` | parsing lsblk's text output |
-| `thiserror`, `anyhow` | errors (lib / bin) | — |
+| `thiserror` | errors (lib and bin) | anyhow (dropped: `AppError` carries the exit code) |
 | `tracing`, `tracing-subscriber` | logging to file | log + simplelog |
 | `dirs` | config dir | hardcoding `~/.config` |
 | `tempfile` (dev) | tests | — |
