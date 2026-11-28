@@ -233,3 +233,19 @@ fn package_names() {
         assert!(!is_package_name(bad), "{bad}");
     }
 }
+
+#[test]
+fn control_characters_in_shown_text_are_refused() {
+    // Used to be accepted, and the TUI drew them: an escape sequence in a description
+    // reached the terminal (title, colours).
+    let toml = "[[category]]\nid = \"x\"\nname = \"X\"\n[[category.item]]\nid = \"htop\"\ndescription = \"a\\u001b]0;pwned\\u0007\"\n";
+    let e = Catalog::parse(toml, "catalog").unwrap_err().to_string();
+    assert!(
+        e.contains("item `x/htop`: name and description can't contain control characters"),
+        "{e}"
+    );
+    let toml =
+        "[[category]]\nid = \"x\"\nname = \"X\\u001b[31m\"\n[[category.item]]\nid = \"htop\"\n";
+    let e = Catalog::parse(toml, "catalog").unwrap_err().to_string();
+    assert!(e.contains("category `x`"), "{e}");
+}

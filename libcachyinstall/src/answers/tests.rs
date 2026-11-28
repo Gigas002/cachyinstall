@@ -86,6 +86,12 @@ fn user_problems() {
     has(&p, "username `Root`");
     has(&p, "full name can't contain");
     has(&p, "the user needs a password");
+    let mut b = valid();
+    b.user.full_name = "Eve\u{1b}]0;x\u{7}".into();
+    has(
+        &problems(&b),
+        "full name can't contain `:`, `,` or control characters",
+    );
     has(&p, "root_password_hash must be a crypt(3) hash");
     a.user.name = "root".into();
     has(&problems(&a), "username `root` is reserved");

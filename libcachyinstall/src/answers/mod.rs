@@ -458,8 +458,8 @@ impl Answers {
         } else if RESERVED_USERS.contains(&n.as_str()) {
             p.push(format!("username `{n}` is reserved"));
         }
-        if u.full_name.contains([':', '\n', ',']) {
-            p.push("full name can't contain `:`, `,` or line breaks".into());
+        if u.full_name.contains([':', ',']) || u.full_name.chars().any(char::is_control) {
+            p.push("full name can't contain `:`, `,` or control characters".into());
         }
         if u.password.is_empty() && u.password_hash.is_none() {
             p.push("the user needs a password".into());

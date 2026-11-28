@@ -353,6 +353,13 @@ impl Catalog {
             if c.items.is_empty() {
                 return bad(format!("category `{}` has no items", c.id));
             }
+            // Shown in the TUI as is: control characters would reach the terminal.
+            if has_control(&c.name) || has_control(&c.description) {
+                return bad(format!(
+                    "category `{}`: name and description can't contain control characters",
+                    c.id
+                ));
+            }
             let mut items = BTreeSet::new();
             for i in &c.items {
                 let at = format!("{}/{}", c.id, i.id);
@@ -363,6 +370,11 @@ impl Catalog {
                 }
                 if !items.insert(i.id.as_str()) {
                     return bad(format!("duplicate item `{at}`"));
+                }
+                if i.name.as_deref().is_some_and(has_control) || has_control(&i.description) {
+                    return bad(format!(
+                        "item `{at}`: name and description can't contain control characters"
+                    ));
                 }
                 for p in i
                     .repo_packages()
@@ -430,6 +442,11 @@ fn is_id(s: &str) -> bool {
         && s.bytes().all(|b| {
             b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'-' | b'.' | b'_')
         })
+}
+
+/// Control characters, which the TUI would pass to the terminal.
+fn has_control(s: &str) -> bool {
+    s.chars().any(char::is_control)
 }
 
 /// Arch package names: lowercase alphanumerics and `@._+-`, not starting with `-` or `.`.
