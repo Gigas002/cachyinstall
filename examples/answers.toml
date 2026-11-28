@@ -70,7 +70,7 @@ extra_args = []           # e.g. ["-i", "sparse=1"]
 
 [boot]
 loader = "systemd-boot"   # systemd-boot | limine | grub
-kernels = ["linux-cachyos", "linux-cachyos-lts"]
+kernels = ["linux-cachyos"]   # add "linux-cachyos-lts" for a fallback kernel
 cmdline = "nowatchdog quiet"
 
 [packages]

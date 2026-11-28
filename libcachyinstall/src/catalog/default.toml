@@ -62,6 +62,24 @@ description = "A new type of shell"
 login_shell = "/usr/bin/nu"
 
 [[category]]
+id = "sudo"
+name = "sudo"
+choice = "one"
+description = "How the user gets root: the wheel group may use sudo."
+
+[[category.item]]
+id = "sudo-rs"
+description = "A memory-safe implementation of sudo and su (CachyOS's package replaces sudo)"
+replaces = ["sudo"]
+selected = true
+
+[[category.item]]
+id = "sudo"
+name = "sudo (classic)"
+description = "The original sudo (already in base)"
+packages = []
+
+[[category]]
 id = "cachyos"
 name = "CachyOS extras"
 description = "Optional CachyOS tools (the required ones are always installed)."
@@ -81,6 +99,7 @@ description = "scx_loader: A DBUS Interface for Managing sched_ext Schedulers"
 [[category.item]]
 id = "cachy-chroot"
 description = "Chroot helper for CachyOS"
+selected = true
 
 [[category]]
 id = "network"
@@ -96,7 +115,6 @@ selected = true
 [[category.item]]
 id = "iwd"
 description = "Internet Wireless Daemon"
-selected = true
 
 [[category.item]]
 id = "wpa_supplicant"
@@ -106,13 +124,11 @@ selected = true
 [[category.item]]
 id = "dnsmasq"
 description = "Lightweight, easy to configure DNS forwarder and DHCP server"
-selected = true
 
 [[category.item]]
 id = "bind"
 name = "dnsutils (bind)"
 description = "A complete, highly portable implementation of the DNS protocol"
-selected = true
 
 [[category.item]]
 id = "ethtool"
@@ -122,22 +138,18 @@ selected = true
 [[category.item]]
 id = "modemmanager"
 description = "Mobile broadband modem management service"
-selected = true
 
 [[category.item]]
 id = "networkmanager-openvpn"
 description = "NetworkManager VPN plugin for OpenVPN (with GUI)"
-selected = true
 
 [[category.item]]
 id = "nss-mdns"
 description = "glibc plugin providing host name resolution via mDNS"
-selected = true
 
 [[category.item]]
 id = "usb_modeswitch"
 description = "Activating switchable USB devices on Linux."
-selected = true
 
 [[category.item]]
 id = "wireless-regdb"
@@ -147,7 +159,6 @@ selected = true
 [[category.item]]
 id = "xl2tpd"
 description = "an open source implementation of the L2TP maintained by Xelerance Corporation"
-selected = true
 
 [[category.item]]
 id = "openssh"
@@ -190,17 +201,14 @@ selected = true
 [[category.item]]
 id = "bluez-hid2hci"
 description = "Put HID proxying bluetooth HCI's into HCI mode"
-selected = true
 
 [[category.item]]
 id = "bluez-libs"
 description = "Deprecated libraries for the bluetooth protocol stack"
-selected = true
 
 [[category.item]]
 id = "bluez-obex"
 description = "Object Exchange daemon for sharing content"
-selected = true
 
 [[category]]
 id = "packaging"
@@ -225,11 +233,11 @@ selected = true
 [[category.item]]
 id = "reflector"
 description = "A Python 3 module and script to retrieve and filter the latest Pacman mirror list."
-selected = true
 
 [[category.item]]
 id = "downgrade"
 description = "Bash script for downgrading one or more packages to a version in your cache or the A.L.A."
+selected = true
 
 [[category]]
 id = "integration"
@@ -269,17 +277,14 @@ description = "Filesystem tools."
 [[category.item]]
 id = "efitools"
 description = "Tools for manipulating UEFI secure boot platforms"
-selected = true
 
 [[category.item]]
 id = "nfs-utils"
 description = "Support programs for Network File Systems"
-selected = true
 
 [[category.item]]
 id = "nilfs-utils"
 description = "A log-structured file system supporting continuous snapshotting (userspace utils)"
-selected = true
 
 [[category.item]]
 id = "smartmontools"
@@ -289,11 +294,15 @@ selected = true
 [[category.item]]
 id = "unrar"
 description = "The RAR uncompression program"
-selected = true
 
 [[category.item]]
 id = "unzip"
 description = "For extracting and viewing files in .zip archives"
+selected = true
+
+[[category.item]]
+id = "zip"
+description = "Compressor/archiver for creating and modifying zipfiles"
 selected = true
 
 [[category.item]]
@@ -332,7 +341,6 @@ selected = true
 [[category.item]]
 id = "alsa-firmware"
 description = "Firmware binaries for loader programs in alsa-tools and hotplug firmware loader"
-selected = true
 
 [[category.item]]
 id = "alsa-plugins"
@@ -347,7 +355,6 @@ selected = true
 [[category.item]]
 id = "realtime-privileges"
 description = "Realtime privileges for users"
-selected = true
 
 [[category]]
 id = "hardware"
@@ -362,7 +369,6 @@ selected = true
 [[category.item]]
 id = "dmraid"
 description = "Device mapper RAID interface"
-selected = true
 
 [[category.item]]
 id = "hdparm"
@@ -372,22 +378,18 @@ selected = true
 [[category.item]]
 id = "hwdetect"
 description = "Hardware detection script with loading modules and mkinitcpio.conf"
-selected = true
 
 [[category.item]]
 id = "lsscsi"
 description = "A tool that lists devices connected via SCSI and its transports"
-selected = true
 
 [[category.item]]
 id = "mtools"
 description = "A collection of utilities to access MS-DOS disks"
-selected = true
 
 [[category.item]]
 id = "sg3_utils"
 description = "Generic SCSI utilities"
-selected = true
 
 [[category.item]]
 id = "sof-firmware"
@@ -651,6 +653,7 @@ description = "Command-line tools you use."
 [[category.item]]
 id = "7zip"
 description = "File archiver for extremely high compression"
+selected = true
 
 [[category.item]]
 id = "atuin"
@@ -802,11 +805,6 @@ description = "A very fast linker for Linux written in Rust"
 id = "g-system"
 name = "Gigas002: system"
 description = "System pieces from your setup."
-
-[[category.item]]
-id = "sudo-rs"
-replaces = ["sudo"]
-description = "A memory-safe implementation of sudo and su"
 
 [[category.item]]
 id = "udisks2"

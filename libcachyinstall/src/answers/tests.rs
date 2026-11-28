@@ -47,7 +47,7 @@ fn partial_files_take_defaults() {
     assert_eq!(a.hostname, "box");
     assert_eq!(a.user.name, "me");
     assert_eq!(a.locale.lang, "en_US.UTF-8");
-    assert_eq!(a.boot.kernels, ["linux-cachyos", "linux-cachyos-lts"]);
+    assert_eq!(a.boot.kernels, ["linux-cachyos"]);
 }
 
 #[test]

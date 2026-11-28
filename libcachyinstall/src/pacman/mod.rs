@@ -9,7 +9,10 @@ use crate::hardware::{CpuVendor, IsaLevel};
 /// The base system: CachyOS Calamares' `pacstrap.conf` `basePackages`, without the tools
 /// of filesystems that weren't chosen (btrfs-progs, f2fs-tools, jfsutils, xfsprogs),
 /// mdadm, netctl and os-prober (GRUB adds it back). Plus the hidden "CachyOS required"
-/// netinstall group, which overlaps it.
+/// netinstall group, which overlaps it. Also left out, as a minimal system: cryptsetup
+/// (systemd pulls it), exfatprogs (a catalog item), logrotate (the journal rotates
+/// itself), lvm2 (never used by this installer), s-nail, sysfsutils and texinfo
+/// (base-devel pulls it). `sudo` stays: the default `sudo/sudo-rs` item replaces it.
 pub const BASE: &[&str] = &[
     "base",
     "base-devel",
@@ -21,28 +24,21 @@ pub const BASE: &[&str] = &[
     "cachyos-rate-mirrors",
     "cachyos-settings",
     "chwd",
-    "cryptsetup",
     "device-mapper",
     "diffutils",
     "dosfstools",
     "e2fsprogs",
     "efibootmgr",
-    "exfatprogs",
     "inetutils",
     "less",
     "linux-firmware",
-    "logrotate",
     "lsb-release",
-    "lvm2",
     "man-db",
     "man-pages",
     "mkinitcpio",
     "perl",
     "python",
-    "s-nail",
     "sudo",
-    "sysfsutils",
-    "texinfo",
     "usbutils",
     "which",
 ];

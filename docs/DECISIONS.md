@@ -129,3 +129,17 @@ it applies only fixes whose signature matches, rebuilds, restores the source, an
 fails loudly if the module is still missing. The same two fixes are in
 cachyos-bcachefs-iso's `customize_airootfs.sh`; new breakages are added to both. The
 alternative, a kernel with bcachefs built in, isn't in the repositories.
+
+## 2026-11-28 Default packages: reviewed one by one
+
+**Context**: the base list and pre-selected items came from CachyOS's Calamares online
+install, which targets desktops. **Decision**: the user reviewed every default package
+(96) and kept what a console system uses; everything removed from the defaults stays a
+catalog item. Removing a package from the base list doesn't keep it off the system when
+something depends on it: systemd pulls cryptsetup, base-devel pulls sudo (satisfied by
+sudo-rs, which CachyOS packages to provide and conflict with sudo) and texinfo. One
+kernel by default: the LTS kernel is a fallback when bcachefs-dkms breaks on the main
+one, and is one tick away on the Boot page. **Rejected**: keeping CachyOS's desktop list,
+which installs GUI libraries (networkmanager-openvpn) and services for hardware most
+machines lack (modemmanager, dmraid).
+

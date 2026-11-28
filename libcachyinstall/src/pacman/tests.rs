@@ -43,7 +43,6 @@ fn base_packages_follow_the_answers() {
         "chwd",
         "linux-cachyos",
         "linux-cachyos-headers",
-        "linux-cachyos-lts-headers",
         "amd-ucode",
         "systemd-boot-manager",
         "bcachefs-tools",
@@ -57,6 +56,10 @@ fn base_packages_follow_the_answers() {
         "plasma-desktop",
         "grub",
         "os-prober",
+        "linux-cachyos-lts",
+        "lvm2",
+        "logrotate",
+        "exfatprogs",
     ] {
         assert!(!v.iter().any(|x| x == p), "{p} should not be there");
     }

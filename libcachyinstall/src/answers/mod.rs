@@ -385,7 +385,7 @@ impl Default for Boot {
         Self {
             loader: Bootloader::default(),
             // What CachyOS installs.
-            kernels: vec!["linux-cachyos".into(), "linux-cachyos-lts".into()],
+            kernels: vec!["linux-cachyos".into()],
             cmdline: "nowatchdog quiet".into(),
         }
     }

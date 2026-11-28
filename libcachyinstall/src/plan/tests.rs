@@ -96,7 +96,7 @@ fn default_plan_follows_the_calamares_sequence() {
     );
     for pkg in [
         "bcachefs-dkms",
-        "linux-cachyos-lts-headers",
+        "linux-cachyos-headers",
         "amd-ucode",
         "systemd-boot-manager",
     ] {
@@ -378,13 +378,20 @@ fn user_commands_run_in_the_home() {
 
 #[test]
 fn sudo_rs_replaces_sudo_in_the_base() {
-    let mut a = answers();
-    select(&mut a, &["g-system/sudo-rs"]);
-    let p = plan(&a);
+    // The default.
+    let p = plan(&answers());
     let pacstrap = has_line(&p, "pacstrap ");
     let words: BTreeSet<&str> = pacstrap.split(' ').collect();
     assert!(words.contains("sudo-rs"));
     assert!(!words.contains("sudo"));
+    // Classic sudo: in the base, no sudo-rs.
+    let mut a = answers();
+    select(&mut a, &["sudo/sudo"]);
+    let p = plan(&a);
+    let pacstrap = has_line(&p, "pacstrap ");
+    let words: BTreeSet<&str> = pacstrap.split(' ').collect();
+    assert!(words.contains("sudo"));
+    assert!(!words.contains("sudo-rs"));
 }
 
 #[test]
