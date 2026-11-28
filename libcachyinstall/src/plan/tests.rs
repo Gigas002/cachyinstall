@@ -253,6 +253,10 @@ fn ext4_with_grub() {
         &p,
         "grub-install --target=x86_64-efi --efi-directory=/boot --bootloader-id=cachyos",
     );
+    has_line(
+        &p,
+        "grub-install --target=x86_64-efi --efi-directory=/boot --removable",
+    );
     has_line(&p, "grub-mkconfig -o /boot/grub/grub.cfg");
     has_line(&p, "GRUB_CMDLINE_LINUX_DEFAULT");
     no_line(&p, "bcachefs");

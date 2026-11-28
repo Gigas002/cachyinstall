@@ -644,6 +644,15 @@ impl Builder<'_> {
                     "--bootloader-id=cachyos",
                     "--recheck",
                 ])),
+                // The removable path (EFI/BOOT/BOOTX64.EFI) too, as Calamares'
+                // installEFIFallback: firmware that forgets the NVRAM entry still boots.
+                // bootctl and limine-install already install their fallback.
+                chroot(s(&[
+                    "grub-install",
+                    "--target=x86_64-efi",
+                    "--efi-directory=/boot",
+                    "--removable",
+                ])),
                 chroot(s(&["grub-mkconfig", "-o", "/boot/grub/grub.cfg"])),
             ],
         };
