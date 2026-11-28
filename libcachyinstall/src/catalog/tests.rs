@@ -1,0 +1,235 @@
+use super::*;
+
+const SMALL: &str = r#"
+[[category]]
+id = "shell"
+name = "Shell"
+choice = "one"
+
+[[category.item]]
+id = "bash"
+packages = []
+login_shell = "/bin/bash"
+selected = true
+
+[[category.item]]
+id = "fish"
+packages = ["fish"]
+login_shell = "/bin/fish"
+
+[[category]]
+id = "helper"
+name = "Helper"
+choice = "one"
+
+[[category.item]]
+id = "none"
+packages = []
+selected = true
+
+[[category.item]]
+id = "paru"
+aur_helper = "paru"
+
+[[category]]
+id = "tools"
+name = "Tools"
+
+[[category.item]]
+id = "git"
+selected = true
+
+[[category.item]]
+id = "ufw"
+services = ["ufw"]
+commands = [["ufw", "default", "deny", "incoming"]]
+
+[[category.item]]
+id = "abar"
+aur = ["abar-git"]
+
+[[category.item]]
+id = "tgrs"
+pkgbuilds = [{ repo = "https://example.org/r.git", path = "PKGBUILDs/tgrs" }]
+"#;
+
+fn small() -> Catalog {
+    Catalog::parse(SMALL, "test").unwrap()
+}
+
+fn sel(refs: &[&str]) -> BTreeSet<ItemRef> {
+    refs.iter().map(|s| ItemRef::parse(s).unwrap()).collect()
+}
+
+#[test]
+fn builtin_catalog_is_valid() {
+    let c = Catalog::builtin();
+    assert!(c.categories.len() > 10);
+    // The defaults resolve without problems: the installer starts from them.
+    let r = c.resolve(&c.defaults()).unwrap();
+    assert!(r.packages.contains("networkmanager"));
+    assert_eq!(r.login_shell.as_deref(), Some("/bin/bash"));
+    assert_eq!(r.aur_helper, None);
+}
+
+#[test]
+fn builtin_catalog_has_no_gui_by_default() {
+    let c = Catalog::builtin();
+    let r = c.resolve(&c.defaults()).unwrap();
+    for gui in [
+        "plasma-desktop",
+        "hyprland",
+        "firefox",
+        "xorg-server",
+        "mesa",
+        "pavucontrol",
+    ] {
+        assert!(!r.packages.contains(gui), "{gui} is selected by default");
+    }
+}
+
+#[test]
+fn builtin_catalog_round_trips() {
+    let c = Catalog::builtin();
+    assert_eq!(Catalog::parse(&c.to_toml(), "again").unwrap(), c);
+}
+
+#[test]
+fn package_list_defaults_to_the_id() {
+    let c = small();
+    let git = c.item(&ItemRef::new("tools", "git")).unwrap();
+    assert_eq!(git.repo_packages(), ["git"]);
+    let abar = c.item(&ItemRef::new("tools", "abar")).unwrap();
+    assert!(abar.repo_packages().is_empty());
+    let tgrs = c.item(&ItemRef::new("tools", "tgrs")).unwrap();
+    assert!(tgrs.repo_packages().is_empty());
+}
+
+#[test]
+fn resolve_adds_everything_up_in_catalog_order() {
+    let c = small();
+    let r = c
+        .resolve(&sel(&[
+            "shell/fish",
+            "helper/paru",
+            "tools/ufw",
+            "tools/abar",
+            "tools/tgrs",
+        ]))
+        .unwrap();
+    assert_eq!(
+        r.packages.iter().map(String::as_str).collect::<Vec<_>>(),
+        ["fish", "paru", "ufw"]
+    );
+    assert_eq!(
+        r.aur.iter().map(String::as_str).collect::<Vec<_>>(),
+        ["abar-git"]
+    );
+    assert_eq!(r.pkgbuilds.len(), 1);
+    assert_eq!(r.services, ["ufw"]);
+    assert_eq!(r.commands, [["ufw", "default", "deny", "incoming"]]);
+    assert_eq!(r.login_shell.as_deref(), Some("/bin/fish"));
+    assert_eq!(r.aur_helper, Some(AurHelper::Paru));
+}
+
+#[test]
+fn resolve_reports_every_problem() {
+    let c = small();
+    let err = c
+        .resolve(&sel(&["shell/bash", "shell/fish", "tools/abar", "nope/x"]))
+        .unwrap_err();
+    assert_eq!(err.len(), 4, "{err:?}");
+    assert!(
+        err.iter()
+            .any(|e| e.contains("unknown package selection `nope/x`"))
+    );
+    assert!(
+        err.iter()
+            .any(|e| e.contains("exactly one item of `shell` (2 picked)"))
+    );
+    assert!(
+        err.iter()
+            .any(|e| e.contains("exactly one item of `helper` (0 picked)"))
+    );
+    assert!(
+        err.iter()
+            .any(|e| e.contains("AUR packages need an AUR helper: abar-git"))
+    );
+}
+
+#[test]
+fn pkgbuilds_without_helper_are_allowed() {
+    // They fall back to makepkg.
+    let c = small();
+    assert!(
+        c.resolve(&sel(&["shell/bash", "helper/none", "tools/tgrs"]))
+            .is_ok()
+    );
+}
+
+#[test]
+fn item_ref_parses_and_prints() {
+    let r = ItemRef::parse("network/networkmanager").unwrap();
+    assert_eq!(r.to_string(), "network/networkmanager");
+    for bad in ["", "x", "/x", "x/", "a/b/c"] {
+        assert!(ItemRef::parse(bad).is_none(), "{bad}");
+    }
+}
+
+fn invalid(text: &str) -> String {
+    Catalog::parse(text, "test").unwrap_err().to_string()
+}
+
+#[test]
+fn rejects_broken_catalogs() {
+    assert!(invalid("").contains("no categories"));
+    assert!(
+        invalid("[[category]]\nid = \"A\"\nname = \"a\"\n[[category.item]]\nid = \"x\"")
+            .contains("category id `A`")
+    );
+    assert!(invalid("[[category]]\nid = \"a\"\nname = \"a\"").contains("has no items"));
+    let dup = "[[category]]\nid = \"a\"\nname = \"a\"\n[[category.item]]\nid = \"x\"\n[[category.item]]\nid = \"x\"";
+    assert!(invalid(dup).contains("duplicate item `a/x`"));
+    let one =
+        "[[category]]\nid = \"a\"\nname = \"a\"\nchoice = \"one\"\n[[category.item]]\nid = \"x\"";
+    assert!(invalid(one).contains("exactly one must be `selected` (0 are)"));
+    let path = "[[category]]\nid = \"a\"\nname = \"a\"\n[[category.item]]\nid = \"x\"\npkgbuilds = [{ repo = \"https://h/r\", path = \"../etc\" }]";
+    assert!(invalid(path).contains("must be relative"));
+    let http = "[[category]]\nid = \"a\"\nname = \"a\"\n[[category.item]]\nid = \"x\"\npkgbuilds = [{ repo = \"http://h/r\", path = \"p\" }]";
+    assert!(invalid(http).contains("https://"));
+    let pkg = "[[category]]\nid = \"a\"\nname = \"a\"\n[[category.item]]\nid = \"x\"\npackages = [\"-rf\"]";
+    assert!(invalid(pkg).contains("invalid package name `-rf`"));
+    let unit = "[[category]]\nid = \"a\"\nname = \"a\"\n[[category.item]]\nid = \"x\"\nservices = [\"a b\"]";
+    assert!(invalid(unit).contains("invalid unit name"));
+    let cmd =
+        "[[category]]\nid = \"a\"\nname = \"a\"\n[[category.item]]\nid = \"x\"\ncommands = [[]]";
+    assert!(invalid(cmd).contains("empty command"));
+    let shell = "[[category]]\nid = \"a\"\nname = \"a\"\n[[category.item]]\nid = \"x\"\nlogin_shell = \"fish\"";
+    assert!(invalid(shell).contains("absolute path"));
+}
+
+#[test]
+fn unknown_keys_are_errors_that_name_the_key() {
+    let e =
+        invalid("[[category]]\nid = \"a\"\nname = \"a\"\nfoo = 1\n[[category.item]]\nid = \"x\"");
+    assert!(e.contains("foo"), "{e}");
+    assert!(e.starts_with("cannot parse test:"), "{e}");
+}
+
+#[test]
+fn package_names() {
+    for ok in [
+        "git",
+        "linux-cachyos",
+        "gst-plugins-base",
+        "lib32-glibc",
+        "python3.12",
+        "c++utilities",
+        "foo@bar",
+    ] {
+        assert!(is_package_name(ok), "{ok}");
+    }
+    for bad in ["", "-x", ".x", "Git", "a b", "a;b", "a/b"] {
+        assert!(!is_package_name(bad), "{bad}");
+    }
+}

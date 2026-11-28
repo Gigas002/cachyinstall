@@ -39,3 +39,71 @@ PASS/FAIL summary. When a workflow's command changes, change the script too.
 **Decision**: `scripts/measure.py` (Python 3 standard library). **Why**: peak memory needs
 `wait4`, which a shell can't reach portably and `/usr/bin/time` isn't always installed.
 **Alternatives**: `hyperfine` (no memory numbers; not always installed).
+
+---
+
+## Project decisions
+
+## 2026-11-28 The install is a plan computed up front
+
+**Decision**: `plan::build` turns answers + catalog + hardware into a list of typed
+actions with no side effects; runners execute it. **Why**: one code path serves real
+installs, `--dry-run`/`plan` (printed as a bash script) and `--demo` (a runner that does
+nothing), and the whole install sequence is unit-tested without root. **Alternatives**:
+running commands as the UI walks through steps (untestable, no preview).
+
+## 2026-11-28 Follow CachyOS Calamares' online install
+
+**Decision**: the plan mirrors `settings_online.conf` of CachyOS/cachyos-calamares:
+keyring init (`create-pacman-keyring`), `cachyos-rate-mirrors`, mirror lists and gnupg
+copied into the target, `pacman-more.conf` plus the optimized repos chosen like
+`detect-architecture` (v3/v4/znver4), pacstrap of `pacstrap.conf`'s base list, `chwd
+--autoconfigure`, the users module's groups and sudoers line, initcpio rules (udev hooks
+and no systemd hook for bcachefs, no `kms`), `sdboot-manage gen`, limine's config files,
+`services-systemd.conf`'s base units, `enable-ufw`. **Why**: the user wants "everything
+CachyOS ships for desktop" minus GUI. **Differences**: the base list drops btrfs-progs,
+f2fs-tools, jfsutils, xfsprogs (added back when XFS is chosen), mdadm, netctl and
+os-prober (GRUB adds it); pacstrap uses the target's package cache, not the live one
+(`-c`), so downloads don't fill the live system's RAM overlay; the ESP is always
+`/boot`, because GRUB can't read kernels from bcachefs; mkinitcpio's hooks go in a
+drop-in (`20-cachyinstall.conf`) instead of editing `mkinitcpio.conf`; the bcachefs
+mount helper is added to the initramfs (`BINARIES+=(mount.bcachefs)`) for multi-device
+roots.
+
+## 2026-11-28 Filesystem UUID and machine-id are chosen by the installer
+
+**Decision**: the app generates the root filesystem's UUID (passed to `--uuid`/`-U`/`-m
+uuid=`) and `/etc/machine-id`. **Why**: `root=UUID=` for limine and the fstab root line
+are then known when the plan is built. The ESP's UUID is read with `blkid` when the fstab
+is written, because a reused ESP isn't formatted.
+
+## 2026-11-28 Package catalog in TOML
+
+**Decision**: optional software is a TOML catalog (`libcachyinstall/src/catalog/default.toml`,
+format in [CATALOG.md](CATALOG.md)), replaceable with `--catalog`. Items install repo
+packages, AUR packages (need the AUR-helper category's choice), or PKGBUILDs from git
+(built with `paru`/`yay -Bi`, else `makepkg -si`), enable units, run commands, set the
+login shell or the AUR helper, and may `replace` base packages (sudo-rs). **Why**: the
+user's own packages live in software-and-services and change often; a data file keeps
+them out of the code. The built-in catalog was generated from a spec with descriptions
+from `pacman -Si` and the AUR RPC. **Defaults**: CachyOS's netinstall defaults minus
+graphical packages, the "some applications" group (off: minimal), plymouth (off: no
+graphical boot on a text system); the user's categories are all off.
+
+## 2026-11-28 bcachefs defaults from the software-and-services guide
+
+**Decision**: 4k blocks, zstd foreground and background compression, crc64 data and
+metadata checksums, discard. **Why**: that's what the user's install guide formats with.
+
+## 2026-11-28 Secrets
+
+**Decision**: passwords and the bcachefs passphrase live in `Secret` (Debug prints
+`<hidden>`, serde skips it). They reach processes only through stdin (`chpasswd`) or a
+0600 file on tmpfs (`bcachefs format --passphrase_file`, removed after mounting). Answer
+files carry crypt(3) hashes only. **Why**: ARCHITECTURE.md §8.4.
+
+## 2026-11-28 serde_json
+
+**Decision**: `serde_json` parses `lsblk --json`. **Why**: lsblk's text output is
+ambiguous with spaces in models and labels. **Alternatives**: none worth it; serde_json
+is already the de-facto JSON crate.

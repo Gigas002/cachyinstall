@@ -1,0 +1,138 @@
+//! Required packages and pacman configuration, as CachyOS's online installer does it.
+
+use std::collections::BTreeSet;
+
+use crate::answers::{Answers, Bootloader, Filesystem};
+use crate::error::{Error, Result};
+use crate::hardware::{CpuVendor, IsaLevel};
+
+/// The base system: CachyOS Calamares' `pacstrap.conf` `basePackages`, without the tools
+/// of filesystems that weren't chosen (btrfs-progs, f2fs-tools, jfsutils, xfsprogs),
+/// mdadm, netctl and os-prober (GRUB adds it back). Plus the hidden "CachyOS required"
+/// netinstall group, which overlaps it.
+pub const BASE: &[&str] = &[
+    "base",
+    "base-devel",
+    "cachyos-hooks",
+    "cachyos-keyring",
+    "cachyos-mirrorlist",
+    "cachyos-v4-mirrorlist",
+    "cachyos-v3-mirrorlist",
+    "cachyos-rate-mirrors",
+    "cachyos-settings",
+    "chwd",
+    "cryptsetup",
+    "device-mapper",
+    "diffutils",
+    "dosfstools",
+    "e2fsprogs",
+    "efibootmgr",
+    "exfatprogs",
+    "inetutils",
+    "less",
+    "linux-firmware",
+    "logrotate",
+    "lsb-release",
+    "lvm2",
+    "man-db",
+    "man-pages",
+    "mkinitcpio",
+    "perl",
+    "python",
+    "s-nail",
+    "sudo",
+    "sysfsutils",
+    "texinfo",
+    "usbutils",
+    "which",
+];
+
+/// Every package pacstrap installs for these answers: base (minus what selected items
+/// `replace`), kernels with headers, microcode, bootloader and filesystem tools.
+pub fn base_packages(a: &Answers, cpu: CpuVendor, replaced: &BTreeSet<String>) -> Vec<String> {
+    let mut v: Vec<String> = BASE
+        .iter()
+        .filter(|p| !replaced.contains(**p))
+        .map(|s| (*s).to_owned())
+        .collect();
+    for k in &a.boot.kernels {
+        v.push(k.clone());
+        v.push(format!("{k}-headers"));
+    }
+    v.push(
+        match cpu {
+            CpuVendor::Intel => "intel-ucode",
+            CpuVendor::Amd => "amd-ucode",
+        }
+        .to_owned(),
+    );
+    let more: &[&str] = match a.boot.loader {
+        Bootloader::SystemdBoot => &["systemd-boot-manager"],
+        // Calamares installs limine-entry-tool and swaps it for the mkinitcpio hook
+        // afterwards; the hook provides the entry tool, so install it directly.
+        Bootloader::Limine => &["limine", "limine-mkinitcpio-hook"],
+        Bootloader::Grub => &["grub", "grub-hook", "cachyos-grub-theme", "os-prober"],
+    };
+    v.extend(more.iter().map(|s| (*s).to_owned()));
+    let fs: &[&str] = match a.filesystem {
+        Filesystem::Bcachefs => &["bcachefs-tools", "bcachefs-dkms"],
+        Filesystem::Ext4 => &[],
+        Filesystem::Xfs => &["xfsprogs"],
+    };
+    v.extend(fs.iter().map(|s| (*s).to_owned()));
+    v
+}
+
+/// Mirror lists the live system ranks and the new system gets.
+pub const MIRRORLISTS: &[&str] = &[
+    "mirrorlist",
+    "cachyos-mirrorlist",
+    "cachyos-v3-mirrorlist",
+    "cachyos-v4-mirrorlist",
+];
+
+/// Adds the optimized CachyOS repositories for `isa` in front of `[cachyos]`, like
+/// CachyOS's `detect-architecture` script.
+pub fn insert_repos(conf: &str, isa: IsaLevel) -> Result<String> {
+    let (repos, list): (&[&str], &str) = match isa {
+        IsaLevel::Generic => return Ok(conf.to_owned()),
+        IsaLevel::V3 => (
+            &["cachyos-v3", "cachyos-extra-v3", "cachyos-core-v3"],
+            "cachyos-v3-mirrorlist",
+        ),
+        IsaLevel::V4 => (
+            &["cachyos-v4", "cachyos-extra-v4", "cachyos-core-v4"],
+            "cachyos-v4-mirrorlist",
+        ),
+        IsaLevel::Znver4 => (
+            &[
+                "cachyos-znver4",
+                "cachyos-core-znver4",
+                "cachyos-extra-znver4",
+            ],
+            "cachyos-v4-mirrorlist",
+        ),
+    };
+    let mut out = String::with_capacity(conf.len() + 256);
+    let mut done = false;
+    for line in conf.split_inclusive('\n') {
+        if !done && line.trim_end() == "[cachyos]" {
+            for r in repos {
+                out.push_str(&format!("[{r}]\nInclude = /etc/pacman.d/{list}\n\n"));
+            }
+            done = true;
+        }
+        out.push_str(line);
+    }
+    if !done {
+        return Err(Error::Probe {
+            what: "pacman.conf".into(),
+            detail: "it has no [cachyos] repository to put the optimized repositories in front of"
+                .into(),
+        });
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests;

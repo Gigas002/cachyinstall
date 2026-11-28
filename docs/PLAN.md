@@ -127,12 +127,12 @@ Each step is one commit that leaves `scripts/gates.sh` green.
 
 ### 1. Core model and plan (library, no UI)
 
-- [ ] 1.1 Workspace deps, drop template placeholders; `catalog/` model + built-in catalog + validation
-- [ ] 1.2 `answers/` model, defaults, TOML round trip, validation
-- [ ] 1.3 `hardware/` parsers (lsblk JSON, cpuinfo, ld.so levels) + demo fixture
-- [ ] 1.4 `disk/`, `bcachefs/`: layouts, partition names, mkfs args
-- [ ] 1.5 `pacman/`, `system/`: base list, repo insertion, fstab, hooks, config files, bootloader
-- [ ] 1.6 `plan/`: full action sequence; shell rendering; `runner/` (real + demo)
+- [x] 1.1 Workspace deps, drop template placeholders; `catalog/` model + built-in catalog + validation
+- [x] 1.2 `answers/` model, defaults, TOML round trip, validation
+- [x] 1.3 `hardware/` parsers (lsblk JSON, cpuinfo, ld.so levels) + demo fixture
+- [x] 1.4 `disk/`, `bcachefs/`: layouts, partition names, mkfs args
+- [x] 1.5 `pacman/`, `system/`: base list, repo insertion, fstab, hooks, config files, bootloader
+- [x] 1.6 `plan/`: full action sequence; shell rendering; `runner/` (real + demo)
 
 ### 2. Non-interactive binary
 
@@ -172,3 +172,7 @@ Each step is one commit that leaves `scripts/gates.sh` green.
 ## Progress
 
 <!-- One line per landed step: `- [x] 1.1 <step> (<commit>): <note for later steps>`. -->
+- [x] 1.1-1.6 library (one commit: the modules depend on each other): catalog gained
+  `replaces` (sudo-rs vs sudo; replacing items' packages go into pacstrap); the app must
+  generate `Context.root_uuid` and `machine_id`; the fstab's ESP UUID is read with blkid
+  at run time.

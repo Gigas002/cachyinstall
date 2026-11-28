@@ -1,0 +1,1189 @@
+# Built-in package catalog of cachyinstall. See docs/CATALOG.md for the format.
+# Required packages (base system, kernels, bootloader, filesystem tools) are not here:
+# the installer always adds them.
+
+[[category]]
+id = "aur-helper"
+name = "AUR helper"
+choice = "one"
+description = "Only pacman is installed by default. Pick a helper to install AUR packages and PKGBUILDs."
+
+[[category.item]]
+id = "none"
+name = "None (pacman only)"
+description = "No AUR helper. AUR items can't be selected."
+packages = []
+selected = true
+
+[[category.item]]
+id = "paru"
+description = "Feature packed AUR helper"
+aur_helper = "paru"
+
+[[category.item]]
+id = "yay"
+description = "Yet another yogurt. Pacman wrapper and AUR helper written in go."
+aur_helper = "yay"
+
+[[category.item]]
+id = "aura"
+description = "A package manager for Arch Linux and its AUR"
+aur_helper = "aura"
+
+[[category]]
+id = "shell"
+name = "Login shell"
+choice = "one"
+description = "The new user's login shell. CachyOS shell configs come with fish and zsh."
+
+[[category.item]]
+id = "bash"
+name = "bash"
+description = "GNU Bourne Again shell (already in base)"
+packages = []
+login_shell = "/bin/bash"
+selected = true
+
+[[category.item]]
+id = "fish"
+description = "fish with CachyOS's fish configuration"
+packages = ["fish", "cachyos-fish-config"]
+login_shell = "/bin/fish"
+
+[[category.item]]
+id = "zsh"
+description = "zsh with CachyOS's zsh configuration (oh-my-zsh, powerlevel10k)"
+packages = ["zsh", "cachyos-zsh-config"]
+login_shell = "/bin/zsh"
+
+[[category.item]]
+id = "nushell"
+description = "A new type of shell"
+login_shell = "/usr/bin/nu"
+
+[[category]]
+id = "cachyos"
+name = "CachyOS extras"
+description = "Optional CachyOS tools (the required ones are always installed)."
+
+[[category.item]]
+id = "cachyos-micro-settings"
+description = "CachyOS micro settings"
+
+[[category.item]]
+id = "scx-scheds"
+description = "sched_ext schedulers and tools"
+
+[[category.item]]
+id = "scx-tools"
+description = "scx_loader: A DBUS Interface for Managing sched_ext Schedulers"
+
+[[category.item]]
+id = "cachy-chroot"
+description = "Chroot helper for CachyOS"
+
+[[category]]
+id = "network"
+name = "Network"
+description = "Network tools and drivers, as CachyOS installs them."
+
+[[category.item]]
+id = "networkmanager"
+description = "Network connection manager and user applications"
+services = ["NetworkManager"]
+selected = true
+
+[[category.item]]
+id = "iwd"
+description = "Internet Wireless Daemon"
+selected = true
+
+[[category.item]]
+id = "wpa_supplicant"
+description = "A utility providing key negotiation for WPA wireless networks"
+selected = true
+
+[[category.item]]
+id = "dnsmasq"
+description = "Lightweight, easy to configure DNS forwarder and DHCP server"
+selected = true
+
+[[category.item]]
+id = "bind"
+name = "dnsutils (bind)"
+description = "A complete, highly portable implementation of the DNS protocol"
+selected = true
+
+[[category.item]]
+id = "ethtool"
+description = "Utility for controlling network drivers and hardware"
+selected = true
+
+[[category.item]]
+id = "modemmanager"
+description = "Mobile broadband modem management service"
+selected = true
+
+[[category.item]]
+id = "networkmanager-openvpn"
+description = "NetworkManager VPN plugin for OpenVPN (with GUI)"
+selected = true
+
+[[category.item]]
+id = "nss-mdns"
+description = "glibc plugin providing host name resolution via mDNS"
+selected = true
+
+[[category.item]]
+id = "usb_modeswitch"
+description = "Activating switchable USB devices on Linux."
+selected = true
+
+[[category.item]]
+id = "wireless-regdb"
+description = "Central Regulatory Domain Database"
+selected = true
+
+[[category.item]]
+id = "xl2tpd"
+description = "an open source implementation of the L2TP maintained by Xelerance Corporation"
+selected = true
+
+[[category.item]]
+id = "openssh"
+description = "SSH protocol implementation for remote login, command execution and file transfer"
+services = ["sshd"]
+
+[[category]]
+id = "firewall"
+name = "Firewall"
+description = "UFW, enabled with incoming denied and outgoing allowed (as CachyOS does)."
+
+[[category.item]]
+id = "ufw"
+description = "Uncomplicated and easy to use CLI tool for managing a netfilter firewall"
+services = ["ufw"]
+commands = [["ufw", "default", "deny", "incoming"], ["ufw", "default", "allow", "outgoing"], ["sed", "-i", "s/^ENABLED=no/ENABLED=yes/", "/etc/ufw/ufw.conf"]]
+selected = true
+
+[[category.item]]
+id = "ufw-extras"
+description = "Extra configuration files for UFW"
+selected = true
+
+[[category]]
+id = "bluetooth"
+name = "Bluetooth"
+description = "Bluetooth stack."
+
+[[category.item]]
+id = "bluez"
+description = "Daemons for the bluetooth protocol stack"
+services = ["bluetooth"]
+selected = true
+
+[[category.item]]
+id = "bluez-utils"
+description = "Development and debugging utilities for the bluetooth protocol stack"
+selected = true
+
+[[category.item]]
+id = "bluez-hid2hci"
+description = "Put HID proxying bluetooth HCI's into HCI mode"
+selected = true
+
+[[category.item]]
+id = "bluez-libs"
+description = "Deprecated libraries for the bluetooth protocol stack"
+selected = true
+
+[[category.item]]
+id = "bluez-obex"
+description = "Object Exchange daemon for sharing content"
+selected = true
+
+[[category]]
+id = "packaging"
+name = "Package management"
+description = "Pacman helpers."
+
+[[category.item]]
+id = "pacman-contrib"
+description = "Contributed scripts and tools for pacman systems"
+selected = true
+
+[[category.item]]
+id = "pkgfile"
+description = "A tool to search for files in official repository packages"
+selected = true
+
+[[category.item]]
+id = "rebuild-detector"
+description = "Detects which packages need to be rebuilt"
+selected = true
+
+[[category.item]]
+id = "reflector"
+description = "A Python 3 module and script to retrieve and filter the latest Pacman mirror list."
+selected = true
+
+[[category.item]]
+id = "downgrade"
+description = "Bash script for downgrading one or more packages to a version in your cache or the A.L.A."
+
+[[category]]
+id = "integration"
+name = "System integration"
+description = "Non-graphical helpers from CachyOS's \"desktop integration\" group."
+
+[[category.item]]
+id = "accountsservice"
+description = "D-Bus interface for user account query and manipulation"
+selected = true
+
+[[category.item]]
+id = "bash-completion"
+description = "Programmable completion for the bash shell"
+selected = true
+
+[[category.item]]
+id = "plocate"
+description = "Alternative to locate, faster and compatible with mlocate's database."
+selected = true
+
+[[category.item]]
+id = "xdg-user-dirs"
+description = "Manage user directories like ~/Desktop and ~/Music"
+selected = true
+
+[[category.item]]
+id = "xdg-utils"
+description = "Command line tools that assist applications with a variety of desktop integration tasks"
+selected = true
+
+[[category]]
+id = "filesystem"
+name = "Filesystem tools"
+description = "Filesystem tools."
+
+[[category.item]]
+id = "efitools"
+description = "Tools for manipulating UEFI secure boot platforms"
+selected = true
+
+[[category.item]]
+id = "nfs-utils"
+description = "Support programs for Network File Systems"
+selected = true
+
+[[category.item]]
+id = "nilfs-utils"
+description = "A log-structured file system supporting continuous snapshotting (userspace utils)"
+selected = true
+
+[[category.item]]
+id = "smartmontools"
+description = "Control and monitor S.M.A.R.T. enabled ATA and SCSI Hard Drives"
+selected = true
+
+[[category.item]]
+id = "unrar"
+description = "The RAR uncompression program"
+selected = true
+
+[[category.item]]
+id = "unzip"
+description = "For extracting and viewing files in .zip archives"
+selected = true
+
+[[category.item]]
+id = "exfatprogs"
+description = "exFAT filesystem userspace utilities for the Linux Kernel exfat driver"
+selected = true
+
+[[category.item]]
+id = "ntfs-3g"
+description = "NTFS FUSE driver"
+
+[[category]]
+id = "audio"
+name = "Audio"
+description = "PipeWire audio stack."
+
+[[category.item]]
+id = "pipewire-pulse"
+description = "Low-latency audio/video router and processor - PulseAudio replacement"
+selected = true
+
+[[category.item]]
+id = "pipewire-alsa"
+description = "Low-latency audio/video router and processor - ALSA configuration"
+selected = true
+
+[[category.item]]
+id = "pipewire-jack"
+description = "Low-latency audio/video router and processor - JACK replacement"
+
+[[category.item]]
+id = "wireplumber"
+description = "Session / policy manager implementation for PipeWire"
+selected = true
+
+[[category.item]]
+id = "alsa-firmware"
+description = "Firmware binaries for loader programs in alsa-tools and hotplug firmware loader"
+selected = true
+
+[[category.item]]
+id = "alsa-plugins"
+description = "Additional ALSA plugins"
+selected = true
+
+[[category.item]]
+id = "alsa-utils"
+description = "Advanced Linux Sound Architecture - Utilities"
+selected = true
+
+[[category.item]]
+id = "realtime-privileges"
+description = "Realtime privileges for users"
+selected = true
+
+[[category]]
+id = "hardware"
+name = "Hardware"
+description = "Hardware support tools and firmware."
+
+[[category.item]]
+id = "dmidecode"
+description = "Desktop Management Interface table related utilities"
+selected = true
+
+[[category.item]]
+id = "dmraid"
+description = "Device mapper RAID interface"
+selected = true
+
+[[category.item]]
+id = "hdparm"
+description = "A shell utility for manipulating Linux IDE drive/driver parameters"
+selected = true
+
+[[category.item]]
+id = "hwdetect"
+description = "Hardware detection script with loading modules and mkinitcpio.conf"
+selected = true
+
+[[category.item]]
+id = "lsscsi"
+description = "A tool that lists devices connected via SCSI and its transports"
+selected = true
+
+[[category.item]]
+id = "mtools"
+description = "A collection of utilities to access MS-DOS disks"
+selected = true
+
+[[category.item]]
+id = "sg3_utils"
+description = "Generic SCSI utilities"
+selected = true
+
+[[category.item]]
+id = "sof-firmware"
+description = "Sound Open Firmware"
+selected = true
+
+[[category]]
+id = "power"
+name = "Power"
+description = "Power management."
+
+[[category.item]]
+id = "cpupower"
+description = "Linux kernel tool to examine and tune power saving related features of your processor"
+selected = true
+
+[[category.item]]
+id = "power-profiles-daemon"
+description = "Makes power profiles handling available over D-Bus"
+selected = true
+
+[[category.item]]
+id = "upower"
+description = "Abstraction for enumerating power devices, listening to device events and querying history and statistics"
+selected = true
+
+[[category]]
+id = "apps"
+name = "Applications"
+description = "CachyOS's \"some applications\" group, minus the graphical ones."
+
+[[category.item]]
+id = "btop"
+description = "A monitor of system resources, bpytop ported to C++"
+
+[[category.item]]
+id = "duf"
+description = "Disk Usage/Free Utility"
+
+[[category.item]]
+id = "fastfetch"
+description = "A feature-rich and performance oriented neofetch like system information tool"
+
+[[category.item]]
+id = "fsarchiver"
+description = "Safe and flexible file-system backup and deployment tool"
+
+[[category.item]]
+id = "git"
+description = "the fast distributed version control system"
+
+[[category.item]]
+id = "glances"
+description = "CLI curses-based monitoring tool"
+
+[[category.item]]
+id = "hwinfo"
+description = "Hardware detection tool from openSUSE"
+
+[[category.item]]
+id = "micro"
+description = "Modern and intuitive terminal-based text editor"
+
+[[category.item]]
+id = "nano"
+description = "Pico editor clone with enhancements"
+
+[[category.item]]
+id = "nano-syntax-highlighting"
+description = "Nano editor syntax highlighting enhancements"
+
+[[category.item]]
+id = "pv"
+description = "A terminal-based tool for monitoring the progress of data through a pipeline"
+
+[[category.item]]
+id = "python-defusedxml"
+description = "XML bomb protection for Python stdlib modules"
+
+[[category.item]]
+id = "python-packaging"
+description = "Core utilities for Python packages"
+
+[[category.item]]
+id = "ripgrep"
+description = "A search tool that combines the usability of ag with the raw speed of grep"
+
+[[category.item]]
+id = "rsync"
+description = "A fast and versatile file copying tool for remote and local files"
+
+[[category.item]]
+id = "vim"
+description = "Vi Improved, a highly configurable, improved version of the vi text editor"
+
+[[category.item]]
+id = "wget"
+description = "Network utility to retrieve files from the web"
+
+[[category]]
+id = "printing"
+name = "Printing"
+description = "CUPS printing support."
+
+[[category.item]]
+id = "cups"
+description = "CUPS with filters and printer drivers"
+packages = ["cups", "cups-filters", "cups-pdf", "ghostscript", "gsfonts", "gutenprint", "foomatic-db", "foomatic-db-engine", "foomatic-db-ppds", "foomatic-db-nonfree", "foomatic-db-nonfree-ppds", "foomatic-db-gutenprint-ppds"]
+services = ["cups"]
+
+[[category.item]]
+id = "hplip"
+description = "HP printer and scanner drivers"
+
+[[category]]
+id = "accessibility"
+name = "Accessibility"
+description = "Console screen reader and braille."
+
+[[category.item]]
+id = "espeakup"
+description = "A light weight connector for espeak-ng and speakup"
+packages = ["espeakup", "espeak-ng"]
+services = ["espeakup"]
+
+[[category.item]]
+id = "brltty"
+description = "Braille display driver for Linux/Unix"
+services = ["brltty"]
+
+[[category]]
+id = "plymouth"
+name = "Boot splash"
+description = "Plymouth splash screen (adds the plymouth initramfs hook and the splash parameter)."
+
+[[category.item]]
+id = "plymouth"
+description = "Plymouth with the CachyOS boot animation"
+packages = ["plymouth", "cachyos-plymouth-bootanimation"]
+
+[[category]]
+id = "g-tools"
+name = "Gigas002: own tools"
+description = "Your own programs (AUR)."
+
+[[category.item]]
+id = "abar-git"
+description = "Minimalistic Wayland-native bar with pango and cairo"
+aur = ["abar-git"]
+
+[[category.item]]
+id = "calendar-tui-git"
+description = "Interactive terminal calendar built with ratatui"
+aur = ["calendar-tui-git"]
+
+[[category.item]]
+id = "carboxyl-git"
+description = "Terminal browser built on Servo — community fork of Carbonyl"
+aur = ["carboxyl-git"]
+
+[[category.item]]
+id = "diskonaut-ng-git"
+description = "Interactive terminal disk-space navigator (diskonaut fork)"
+aur = ["diskonaut-ng-git"]
+
+[[category.item]]
+id = "fuzzylite-git"
+description = "C++ fuzzy logic control library"
+aur = ["fuzzylite-git"]
+
+[[category.item]]
+id = "gaki-git"
+description = "Headless Steam launcher and library manager: CLI and TUI"
+aur = ["gaki-git"]
+
+[[category.item]]
+id = "imgvwr-git"
+description = "Minimal Wayland image viewer"
+aur = ["imgvwr-git"]
+
+[[category.item]]
+id = "lootrs-git"
+description = "Minimal TUI and CLI for running Windows games through wine, Proton (umu) or natively"
+aur = ["lootrs-git"]
+
+[[category.item]]
+id = "netman-git"
+description = "TUI applet analogue of network-manager-applet"
+aur = ["netman-git"]
+
+[[category.item]]
+id = "notred-git"
+description = "Freedesktop notification daemon platform (session D-Bus + IPC)"
+aur = ["notred-git"]
+
+[[category.item]]
+id = "pavuc-git"
+description = "A pavucontrol analogue TUI built with ratatui"
+aur = ["pavuc-git"]
+
+[[category.item]]
+id = "poshanka-git"
+description = "Wayland-native popup renderer that subscribes to notred (or similar FDN daemon)"
+aur = ["poshanka-git"]
+
+[[category.item]]
+id = "ratgreet-git"
+description = "Terminal login greeter for greetd, built with Rust and ratatui"
+aur = ["ratgreet-git"]
+
+[[category.item]]
+id = "scanmem-rs-git"
+description = "Rust rewrite of scanmem/GameConqueror: process memory scanner and editor"
+aur = ["scanmem-rs-git"]
+
+[[category.item]]
+id = "sruman-git"
+description = "Steam Linux Runtime manager and launcher for native games, without Steam"
+aur = ["sruman-git"]
+
+[[category.item]]
+id = "tofi-rs-git"
+description = "A Wayland application launcher — Rust port of tofi"
+aur = ["tofi-rs-git"]
+
+[[category.item]]
+id = "trayd-git"
+description = "Minimalistic Wayland system tray daemon with IPC socket"
+aur = ["trayd-git"]
+
+[[category.item]]
+id = "wau-git"
+description = "World of Warcraft Addon Updater"
+aur = ["wau-git"]
+
+[[category.item]]
+id = "wayshot-git"
+description = "Screenshotting tool for wayland compositors"
+aur = ["wayshot-git"]
+
+[[category.item]]
+id = "waysip-git"
+description = "A wayland-native, blazing-fast area selection tool"
+aur = ["waysip-git"]
+
+[[category.item]]
+id = "tgrs-git"
+description = "A simple TUI for Telegram"
+pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/tgrs-git" }]
+
+[[category.item]]
+id = "concord-client"
+description = "A feature-rich TUI client for Discord"
+pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/concord-client" }]
+
+[[category]]
+id = "g-cli"
+name = "Gigas002: CLI"
+description = "Command-line tools you use."
+
+[[category.item]]
+id = "7zip"
+description = "File archiver for extremely high compression"
+
+[[category.item]]
+id = "atuin"
+description = "Magical shell history"
+
+[[category.item]]
+id = "bluetui"
+description = "TUI for managing bluetooth devices"
+
+[[category.item]]
+id = "bottom"
+description = "A graphical process/system monitor"
+
+[[category.item]]
+id = "carapace-bin"
+description = "A multi-shell completion binary"
+aur = ["carapace-bin"]
+
+[[category.item]]
+id = "claude-code"
+description = "An agentic coding tool that lives in your terminal"
+
+[[category.item]]
+id = "dust"
+description = "A more intuitive version of du in rust"
+
+[[category.item]]
+id = "fd"
+description = "Simple, fast and user-friendly alternative to find"
+
+[[category.item]]
+id = "github-cli"
+description = "The GitHub CLI"
+
+[[category.item]]
+id = "gitui"
+description = "Blazing fast terminal-ui for git written in Rust"
+
+[[category.item]]
+id = "helix"
+description = "A post-modern modal text editor"
+
+[[category.item]]
+id = "jq"
+description = "Command-line JSON processor"
+
+[[category.item]]
+id = "less"
+description = "A terminal based program for viewing text files"
+
+[[category.item]]
+id = "onefetch"
+description = "Git repository summary on your terminal"
+
+[[category.item]]
+id = "openbsd-netcat"
+description = "TCP/IP swiss army knife. OpenBSD variant."
+
+[[category.item]]
+id = "s-nail"
+description = "Environment for sending and receiving mail"
+
+[[category.item]]
+id = "sd"
+description = "Intuitive find & replace"
+
+[[category.item]]
+id = "socat"
+description = "Multipurpose relay"
+
+[[category.item]]
+id = "starship"
+description = "The cross-shell prompt for astronauts"
+
+[[category.item]]
+id = "typos"
+description = "Source code spell checker"
+
+[[category.item]]
+id = "uv"
+description = "An extremely fast Python package installer and resolver written in Rust"
+
+[[category.item]]
+id = "deno"
+description = "A secure runtime for JavaScript and TypeScript"
+
+[[category.item]]
+id = "yazi"
+description = "Blazing fast terminal file manager written in Rust, based on async I/O"
+
+[[category.item]]
+id = "yt-dlp"
+description = "A youtube-dl fork with additional features and fixes"
+
+[[category.item]]
+id = "yt-dlp-ejs"
+description = "External JavaScript for yt-dlp supporting many runtimes"
+
+[[category.item]]
+id = "zellij"
+description = "A terminal multiplexer"
+
+[[category]]
+id = "g-dev"
+name = "Gigas002: development"
+description = "Rust and build tooling."
+
+[[category.item]]
+id = "base-devel"
+description = "Basic tools to build Arch Linux packages"
+
+[[category.item]]
+id = "rust"
+description = "Systems programming language focused on safety, speed and concurrency"
+
+[[category.item]]
+id = "rust-analyzer"
+description = "Rust compiler front-end for IDEs"
+
+[[category.item]]
+id = "rust-src"
+description = "Source code for the Rust standard library"
+
+[[category.item]]
+id = "cargo-cache"
+description = "Display info and prune cargo cache"
+
+[[category.item]]
+id = "cargo-deny"
+description = "Cargo plugin for linting your dependencies"
+
+[[category.item]]
+id = "cargo-llvm-cov"
+description = "Cargo subcommand to easily use LLVM source-based code coverage (-Z instrument-coverage)."
+
+[[category.item]]
+id = "sccache"
+description = "Shared compilation cache"
+
+[[category.item]]
+id = "ccache"
+description = "Compiler cache that speeds up recompilation by caching previous compilations"
+
+[[category.item]]
+id = "wild"
+description = "A very fast linker for Linux written in Rust"
+
+[[category]]
+id = "g-system"
+name = "Gigas002: system"
+description = "System pieces from your setup."
+
+[[category.item]]
+id = "sudo-rs"
+replaces = ["sudo"]
+description = "A memory-safe implementation of sudo and su"
+
+[[category.item]]
+id = "udisks2"
+description = "Daemon, tools and libraries to access and manipulate disks, storage devices and technologies"
+
+[[category.item]]
+id = "bpf"
+description = "BPF tools"
+
+[[category.item]]
+id = "logrotate"
+description = "Rotates system logs automatically"
+
+[[category.item]]
+id = "systemd-boot-manager"
+description = "A simple tool to maintain systemd-boot & systemd-boot entries for CachyOS"
+
+[[category.item]]
+id = "cachyos-sysctl-manager"
+description = "Manage linux kernel sysctl options"
+
+[[category.item]]
+id = "linux-cachyos-gcc"
+description = "linux-cachyos built with GCC, with headers (bcachefs DKMS builds for it)"
+packages = ["linux-cachyos-gcc", "linux-cachyos-gcc-headers"]
+
+[[category]]
+id = "g-desktop"
+name = "Gigas002: Hyprland desktop"
+description = "Graphical session pieces. Off by default: this system has no GUI unless you add one."
+
+[[category.item]]
+id = "hyprland"
+description = "a highly customizable dynamic tiling Wayland compositor"
+
+[[category.item]]
+id = "hypridle"
+description = "hyprland’s idle daemon"
+
+[[category.item]]
+id = "hyprlock"
+description = "hyprland’s GPU-accelerated screen locking utility"
+
+[[category.item]]
+id = "hyprpaper"
+description = "a blazing fast wayland wallpaper utility with IPC controls"
+
+[[category.item]]
+id = "hyprpolkitagent"
+description = "Simple polkit authentication agent for Hyprland, written in QT/QML"
+
+[[category.item]]
+id = "hyprland-protocols"
+description = "Wayland protocol extensions for Hyprland"
+
+[[category.item]]
+id = "xdg-desktop-portal"
+description = "Desktop integration portals for sandboxed apps"
+
+[[category.item]]
+id = "xdg-desktop-portal-gtk"
+description = "A backend implementation for xdg-desktop-portal using GTK"
+
+[[category.item]]
+id = "xdg-desktop-portal-hyprland"
+description = "xdg-desktop-portal backend for hyprland"
+
+[[category.item]]
+id = "xdg-desktop-portal-termfilechooser"
+description = "xdg-desktop-portal backend for your favorite terminal file chooser (hunkyburrito fork)"
+aur = ["xdg-desktop-portal-termfilechooser"]
+
+[[category.item]]
+id = "qt6-wayland"
+description = "Provides APIs for Wayland"
+
+[[category.item]]
+id = "qt6-connectivity"
+description = "Provides access to Bluetooth hardware"
+
+[[category.item]]
+id = "qt6ct"
+description = "Qt 6 Configuration Utility"
+
+[[category.item]]
+id = "kvantum"
+description = "SVG-based theme engine for Qt6 (including config tool and extra themes)"
+
+[[category.item]]
+id = "greetd-tuigreet"
+description = "A console UI greeter for greetd"
+services = ["greetd"]
+
+[[category.item]]
+id = "brightnessctl"
+description = "Lightweight brightness control tool"
+
+[[category.item]]
+id = "playerctl"
+description = "mpris media player controller and lib for spotify, vlc, audacious, bmp, xmms2, and others."
+
+[[category.item]]
+id = "gnome-keyring"
+description = "Stores passwords and encryption keys"
+
+[[category.item]]
+id = "zenity"
+description = "Display graphical dialog boxes from shell scripts"
+
+[[category.item]]
+id = "mesa"
+description = "Open-source OpenGL drivers"
+
+[[category.item]]
+id = "vulkan-radeon"
+description = "Open-source Vulkan driver for AMD GPUs"
+
+[[category.item]]
+id = "opencl-mesa"
+description = "Open-source OpenCL drivers"
+
+[[category.item]]
+id = "alacritty-kitty-git"
+description = "A cross-platform, GPU-accelerated terminal emulator (with kitty graphics protocol support)"
+pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/alacritty-kitty-git" }]
+
+[[category]]
+id = "g-fonts"
+name = "Gigas002: fonts"
+description = "Fonts for a graphical session."
+
+[[category.item]]
+id = "ttf-cascadia-code-nerd"
+description = "Patched font Cascadia Code (Caskaydia) from nerd fonts library"
+
+[[category.item]]
+id = "ttf-noto-nerd"
+description = "Patched font Noto from nerd fonts library"
+
+[[category.item]]
+id = "noto-fonts"
+description = "Google Noto TTF fonts"
+
+[[category.item]]
+id = "noto-fonts-cjk"
+description = "Google Noto CJK fonts"
+
+[[category.item]]
+id = "noto-fonts-emoji"
+description = "Google Noto Color Emoji font"
+
+[[category.item]]
+id = "noto-color-emoji-fontconfig"
+description = "Fontconfig to enable Noto Color Emoji fonts where emojis can be displayed"
+
+[[category.item]]
+id = "ttf-liberation"
+description = "Font family which aims at metric compatibility with Arial, Times New Roman, and Courier New"
+
+[[category.item]]
+id = "ttf-roboto"
+description = "Google's signature family of fonts"
+
+[[category.item]]
+id = "awesome-terminal-fonts"
+description = "fonts/icons for powerlines"
+
+[[category]]
+id = "g-sweet"
+name = "Gigas002: Sweet theme"
+description = "The Sweet theme family (AUR)."
+
+[[category.item]]
+id = "sweet-gtk-theme-git"
+description = "A dark, colorful theme for GTK 3, GTK 4 and GNOME Shell"
+aur = ["sweet-gtk-theme-git"]
+
+[[category.item]]
+id = "sweet-kvantum-git"
+description = "Sweet Kvantum theme for Qt applications"
+aur = ["sweet-kvantum-git"]
+
+[[category.item]]
+id = "sweet-cursors-git"
+description = "Sweet cursor theme: XCursor and KDE's SVG cursors"
+aur = ["sweet-cursors-git"]
+
+[[category.item]]
+id = "sweet-cursors-hyprcursor-git"
+description = "Sweet cursor theme for hyprcursor"
+aur = ["sweet-cursors-hyprcursor-git"]
+
+[[category.item]]
+id = "sweet-folders-git"
+description = "Folder icons from the Sweet GTK Theme for Linux desktop environments"
+aur = ["sweet-folders-git"]
+
+[[category.item]]
+id = "sweet-kde-theme-git"
+description = "Sweet KDE Plasma theme"
+aur = ["sweet-kde-theme-git"]
+
+[[category.item]]
+id = "candy-icons-git"
+description = "Sweet gradient icons"
+aur = ["candy-icons-git"]
+
+[[category]]
+id = "g-media"
+name = "Gigas002: media"
+description = "Media playback and capture."
+
+[[category.item]]
+id = "mpv"
+description = "a free, open source, and cross-platform media player"
+
+[[category.item]]
+id = "mpv-mpris"
+description = "MPRIS plugin for mpv"
+
+[[category.item]]
+id = "ff2mpv-rust"
+description = "Native messaging host for ff2mpv written in Rust"
+aur = ["ff2mpv-rust"]
+
+[[category.item]]
+id = "obs-studio"
+description = "Free, open source software for live streaming and recording"
+
+[[category.item]]
+id = "gst-libav"
+description = "Multimedia graph framework - libav plugin"
+
+[[category.item]]
+id = "gst-plugin-pipewire"
+description = "Multimedia graph framework - pipewire plugin"
+
+[[category.item]]
+id = "gst-plugin-va"
+description = "Multimedia graph framework - va plugin"
+
+[[category.item]]
+id = "gst-plugins-base"
+description = "Multimedia graph framework - base plugins"
+
+[[category.item]]
+id = "gst-plugins-good"
+description = "Multimedia graph framework - good plugins"
+
+[[category.item]]
+id = "gst-plugins-bad"
+description = "Multimedia graph framework - bad plugins"
+
+[[category.item]]
+id = "gst-plugins-ugly"
+description = "Multimedia graph framework - ugly plugins"
+
+[[category.item]]
+id = "libvips"
+description = "A fast image processing library with low memory needs"
+
+[[category.item]]
+id = "libwebp-utils"
+description = "WebP image codec library"
+
+[[category.item]]
+id = "libopenraw"
+description = "Library for decoding RAW files"
+
+[[category.item]]
+id = "poppler-glib"
+description = "Poppler glib bindings"
+
+[[category]]
+id = "g-apps"
+name = "Gigas002: applications"
+description = "Graphical applications."
+
+[[category.item]]
+id = "firefox"
+description = "Fast, Private & Safe Web Browser"
+
+[[category.item]]
+id = "thorium-browser-bin"
+description = "Chromium fork focused on high performance and security"
+aur = ["thorium-browser-bin"]
+
+[[category.item]]
+id = "telegram-desktop"
+description = "Official Telegram Desktop client"
+
+[[category.item]]
+id = "telegram-tdlib"
+description = "Cross-platform library for building Telegram clients"
+aur = ["telegram-tdlib"]
+
+[[category.item]]
+id = "zed"
+description = "A high-performance, multiplayer code editor from the creators of Atom and Tree-sitter"
+
+[[category]]
+id = "g-gaming"
+name = "Gigas002: gaming"
+description = "Gaming stack."
+
+[[category.item]]
+id = "gamemode"
+description = "A daemon/lib combo that allows games to request a set of optimisations be temporarily applied to the host OS"
+
+[[category.item]]
+id = "gamescope"
+description = "SteamOS session compositing window manager"
+
+[[category.item]]
+id = "mangohud"
+description = "A Vulkan overlay layer for monitoring FPS, temperatures, CPU/GPU load and more."
+
+[[category.item]]
+id = "proton-cachyos-native"
+description = "A compatibility tool for Steam Play based on Wine and additional components, experimental branch with extra CachyOS flavour (native build)"
+
+[[category.item]]
+id = "protontricks"
+description = "Run Winetricks commands for Steam Play/Proton games among other common Wine features"
+
+[[category.item]]
+id = "wine-cachyos"
+description = "A compatibility layer for running Windows programs, with extra CachyOS flavour"
+
+[[category.item]]
+id = "steam-nolib32"
+description = "Steam without lib32 dependencies (also builds steam-devices)"
+pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/steam-nolib32" }]
+
+[[category.item]]
+id = "umu-launcher-nolib32"
+description = "The Unified Launcher for Windows Games on Linux, to run Proton with fixes outside of Steam (no lib32 deps)"
+pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/umu-launcher-nolib32" }]
+
+[[category.item]]
+id = "dwproton-slim-bin"
+description = "Proton builds with the latest Dawn Winery fixes for gacha games, based on Proton-CachyOS."
+pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/dwproton-slim-bin" }]
+
+[[category.item]]
+id = "kron4ek-wine-tkg-staging-wow64-bin"
+description = "A compatibility layer for running Windows programs (WOW64 with TkG-Staging patches)"
+pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/kron4ek-wine-tkg-staging-wow64-bin" }]
+
+[[category.item]]
+id = "osu-lazer-bin"
+description = "The future of osu! and the beginning of an open era! Commonly known by the codename osu!lazer. Pew pew."
+aur = ["osu-lazer-bin"]
+
+[[category.item]]
+id = "samrewritten"
+description = "Unlock achievements and stats on Steam, and more!"
+aur = ["samrewritten"]
+
+[[category.item]]
+id = "vcmi"
+description = "Open-source engine for Heroes of Might and Magic III"
+aur = ["vcmi"]
+
+[[category.item]]
+id = "dualsensectl"
+description = "Tool for controlling SONY PlayStation DualSense gamepad on Linux"
+aur = ["dualsensectl"]
+
+[[category]]
+id = "g-dotfiles"
+name = "Gigas002: dotfiles"
+description = "Your configuration files from software-and-services."
+
+[[category.item]]
+id = "dotfiles"
+name = "software-and-services ~/ dotfiles"
+description = "Copies dotfiles/HOME from github.com/Gigas002/software-and-services into the new home (existing files kept)"
+packages = ["git"]
+user_commands = [["git", "clone", "--depth", "1", "https://github.com/Gigas002/software-and-services.git", ".cache/cachyinstall/software-and-services"], ["cp", "-rn", ".cache/cachyinstall/software-and-services/dotfiles/HOME/.", "."]]

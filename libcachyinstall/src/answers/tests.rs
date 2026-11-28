@@ -1,0 +1,191 @@
+use super::*;
+
+fn valid() -> Answers {
+    let mut a = Answers::default();
+    a.user.name = "gigas".into();
+    a.user.password = Secret::new("pw");
+    a.disk = Layout::Wipe {
+        disk: Member::new("/dev/sda"),
+        esp_size_mib: 2048,
+        extra: Vec::new(),
+    };
+    a
+}
+
+fn problems(a: &Answers) -> Vec<String> {
+    a.problems(&Catalog::builtin(), &Hardware::demo())
+}
+
+fn has(p: &[String], s: &str) {
+    assert!(p.iter().any(|x| x.contains(s)), "missing `{s}` in {p:#?}");
+}
+
+#[test]
+fn valid_answers_have_no_problems() {
+    assert_eq!(problems(&valid()), Vec::<String>::new());
+}
+
+#[test]
+fn toml_round_trip_drops_passwords() {
+    let mut a = valid();
+    a.user.password_hash = Some("$6$salt$hash".into());
+    a.bcachefs.passphrase = Secret::new("secret");
+    let t = a.to_toml();
+    assert!(!t.contains("pw\""), "{t}");
+    assert!(!t.contains("secret"), "{t}");
+    assert!(t.contains("$6$salt$hash"));
+    let back = Answers::parse(&t, "test").unwrap();
+    assert!(back.user.password.is_empty());
+    assert_eq!(back.user.password_hash, a.user.password_hash);
+    assert_eq!(back.disk, a.disk);
+    assert_eq!(back.bcachefs.compression, a.bcachefs.compression);
+}
+
+#[test]
+fn partial_files_take_defaults() {
+    let a = Answers::parse("hostname = \"box\"\n[user]\nname = \"me\"\n", "test").unwrap();
+    assert_eq!(a.hostname, "box");
+    assert_eq!(a.user.name, "me");
+    assert_eq!(a.locale.lang, "en_US.UTF-8");
+    assert_eq!(a.boot.kernels, ["linux-cachyos", "linux-cachyos-lts"]);
+}
+
+#[test]
+fn unknown_keys_are_rejected() {
+    let e = Answers::parse("hostnam = \"x\"", "answers.toml")
+        .unwrap_err()
+        .to_string();
+    assert!(e.starts_with("cannot parse answers.toml"), "{e}");
+    assert!(e.contains("hostnam"), "{e}");
+}
+
+#[test]
+fn selection_defaults_to_catalog() {
+    let c = Catalog::builtin();
+    let mut a = valid();
+    assert_eq!(a.selection(&c), c.defaults());
+    let mut s = BTreeSet::new();
+    s.insert(ItemRef::new("shell", "fish"));
+    a.set_selection(&s);
+    assert_eq!(
+        a.packages.selected.as_deref(),
+        Some(&["shell/fish".to_owned()][..])
+    );
+    assert_eq!(a.selection(&c), s);
+}
+
+#[test]
+fn user_problems() {
+    let mut a = valid();
+    a.user.name = "Root".into();
+    a.user.password = Secret::default();
+    a.user.root = RootLogin::Separate;
+    a.user.full_name = "a:b".into();
+    a.user.root_password_hash = Some("plain".into());
+    let p = problems(&a);
+    has(&p, "username `Root`");
+    has(&p, "full name can't contain");
+    has(&p, "the user needs a password");
+    has(&p, "root_password_hash must be a crypt(3) hash");
+    a.user.name = "root".into();
+    has(&problems(&a), "username `root` is reserved");
+}
+
+#[test]
+fn locale_problems() {
+    let mut a = valid();
+    a.locale.lang = "xx_XX.UTF-8".into();
+    a.locale.timezone = "../etc/passwd".into();
+    a.locale.keymap = "nope".into();
+    a.hostname = "My Box".into();
+    let p = problems(&a);
+    has(&p, "unknown language `xx_XX.UTF-8`");
+    has(&p, "unknown timezone");
+    has(&p, "unknown keymap `nope`");
+    has(&p, "hostname `My Box`");
+}
+
+#[test]
+fn wipe_problems() {
+    let mut a = valid();
+    a.disk = Layout::Wipe {
+        disk: Member::new("/dev/sdc"),
+        esp_size_mib: 100,
+        extra: vec![Member::new("/dev/sdc"), Member::new("/dev/zz")],
+    };
+    a.filesystem = Filesystem::Ext4;
+    let p = problems(&a);
+    has(&p, "`/dev/sdc` is in use");
+    has(&p, "`/dev/sdc` is listed twice");
+    has(&p, "`/dev/zz` is not a disk");
+    has(&p, "at least 512 MiB");
+    has(&p, "only bcachefs can span several devices, not ext4");
+    a.disk = Layout::Wipe {
+        disk: Member::default(),
+        esp_size_mib: 2048,
+        extra: vec![],
+    };
+    has(&problems(&a), "pick a disk to install to");
+}
+
+#[test]
+fn manual_problems() {
+    let mut a = valid();
+    a.disk = Layout::Manual {
+        esp: "/dev/nvme0n1p3".into(),
+        format_esp: false,
+        root: vec![Member::new("/dev/nvme0n1p3")],
+    };
+    let p = problems(&a);
+    has(&p, "`/dev/nvme0n1p3` is not FAT");
+    has(&p, "can't be both the EFI and a root partition");
+    a.disk = Layout::Manual {
+        esp: "/dev/nvme0n1p1".into(),
+        format_esp: false,
+        root: vec![],
+    };
+    has(&problems(&a), "pick a root partition");
+}
+
+#[test]
+fn boot_and_package_problems() {
+    let mut a = valid();
+    a.boot.kernels = vec!["linux-zen".into()];
+    a.boot.cmdline = "quiet\"".into();
+    a.packages.selected = Some(vec![
+        "g-tools/abar-git".into(),
+        "shell/bash".into(),
+        "aur-helper/none".into(),
+        "bogus".into(),
+    ]);
+    a.packages.extra = vec!["Bad Name".into()];
+    let p = problems(&a);
+    has(&p, "unknown kernel `linux-zen`");
+    has(&p, "can't contain quotes");
+    has(&p, "AUR packages need an AUR helper: abar-git");
+    has(&p, "`bogus` must look like `category/item`");
+    has(&p, "`Bad Name` is not a valid package name");
+    a.boot.kernels.clear();
+    has(&problems(&a), "pick at least one kernel");
+}
+
+#[test]
+fn bios_machines_are_refused() {
+    let mut hw = Hardware::demo();
+    hw.uefi = false;
+    let p = valid().problems(&Catalog::builtin(), &hw);
+    has(&p, "only UEFI installs");
+}
+
+#[test]
+fn validate_wraps_problems() {
+    let e = Answers::default()
+        .validate(&Catalog::builtin(), &Hardware::demo())
+        .unwrap_err();
+    assert!(e.to_string().starts_with("invalid answers:"));
+}
+
+#[test]
+fn secret_debug_is_hidden() {
+    assert_eq!(format!("{:?}", Secret::new("x")), "Secret(<hidden>)");
+}

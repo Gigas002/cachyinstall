@@ -1,0 +1,465 @@
+//! The package catalog: categories of optional software the user picks from.
+//!
+//! The built-in catalog (`default.toml`) holds CachyOS's netinstall groups without the
+//! graphical ones, plus extra categories. Required packages are not part of it: the plan
+//! always adds them (see [`crate::pacman`]).
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
+
+use serde::{Deserialize, Serialize};
+
+use crate::error::{Error, Result};
+
+/// The catalog compiled into the binary.
+pub const BUILTIN: &str = include_str!("default.toml");
+
+/// A list of categories.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Catalog {
+    /// Categories, in display order.
+    #[serde(rename = "category", default)]
+    pub categories: Vec<Category>,
+}
+
+/// A group of items.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Category {
+    /// Stable id, used in answer files (`<category>/<item>`).
+    pub id: String,
+    /// Display name.
+    pub name: String,
+    /// One line shown above the items.
+    #[serde(default)]
+    pub description: String,
+    /// Whether any number of items or exactly one can be picked.
+    #[serde(default)]
+    pub choice: Choice,
+    /// Items, in display order.
+    #[serde(rename = "item", default)]
+    pub items: Vec<Item>,
+}
+
+/// How many items of a category can be picked.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Choice {
+    /// Any number (checkboxes).
+    #[default]
+    Many,
+    /// Exactly one (radio buttons).
+    One,
+}
+
+/// The AUR helpers the installer knows how to drive.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AurHelper {
+    /// paru (`-S`, `-Bi <dir>`).
+    Paru,
+    /// yay (`-S`, `-Bi <dir>`).
+    Yay,
+    /// aura (`-A`); PKGBUILDs are built with makepkg.
+    Aura,
+}
+
+impl AurHelper {
+    /// The helper's binary (and package) name.
+    pub fn command(self) -> &'static str {
+        match self {
+            Self::Paru => "paru",
+            Self::Yay => "yay",
+            Self::Aura => "aura",
+        }
+    }
+
+    /// Whether the helper can build a local PKGBUILD directory (`-Bi`).
+    pub fn builds_pkgbuilds(self) -> bool {
+        matches!(self, Self::Paru | Self::Yay)
+    }
+}
+
+/// A PKGBUILD in a git repository, built on the new system.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Pkgbuild {
+    /// `https://` URL of the git repository.
+    pub repo: String,
+    /// Directory of the PKGBUILD inside the repository.
+    pub path: String,
+}
+
+/// One selectable entry.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Item {
+    /// Stable id within the category.
+    pub id: String,
+    /// Display name; the id when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// One line.
+    #[serde(default)]
+    pub description: String,
+    /// Repository packages. Absent means `[id]` unless `aur` or `pkgbuilds` is set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub packages: Option<Vec<String>>,
+    /// AUR packages (need an AUR helper).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub aur: Vec<String>,
+    /// PKGBUILDs built from git.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pkgbuilds: Vec<Pkgbuild>,
+    /// Base-system packages this item replaces (left out of pacstrap), e.g. `sudo` for
+    /// `sudo-rs`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub replaces: Vec<String>,
+    /// System units to enable.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub services: Vec<String>,
+    /// User units to enable globally (`systemctl --global`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub user_services: Vec<String>,
+    /// Commands run as root in the new system, after all packages are installed.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub commands: Vec<Vec<String>>,
+    /// Commands run as the new user in their home, after `commands`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub user_commands: Vec<Vec<String>>,
+    /// Picked by default.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub selected: bool,
+    /// Makes this the new user's login shell.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub login_shell: Option<String>,
+    /// Makes this the AUR helper for `aur` and `pkgbuilds` of other items.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub aur_helper: Option<AurHelper>,
+}
+
+impl Item {
+    /// The name to display.
+    pub fn display_name(&self) -> &str {
+        self.name.as_deref().unwrap_or(&self.id)
+    }
+
+    /// Repository packages this item installs.
+    pub fn repo_packages(&self) -> Vec<&str> {
+        match &self.packages {
+            Some(p) => p.iter().map(String::as_str).collect(),
+            None if self.aur.is_empty() && self.pkgbuilds.is_empty() => vec![self.id.as_str()],
+            None => Vec::new(),
+        }
+    }
+
+    /// Whether this item needs an AUR helper.
+    pub fn needs_aur(&self) -> bool {
+        !self.aur.is_empty()
+    }
+}
+
+/// A reference to an item: `<category>/<item>`.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ItemRef {
+    /// Category id.
+    pub category: String,
+    /// Item id.
+    pub item: String,
+}
+
+impl ItemRef {
+    /// A reference from its parts.
+    pub fn new(category: impl Into<String>, item: impl Into<String>) -> Self {
+        Self {
+            category: category.into(),
+            item: item.into(),
+        }
+    }
+
+    /// Parses `<category>/<item>`.
+    pub fn parse(s: &str) -> Option<Self> {
+        let (c, i) = s.split_once('/')?;
+        (!c.is_empty() && !i.is_empty() && !i.contains('/')).then(|| Self::new(c, i))
+    }
+}
+
+impl fmt::Display for ItemRef {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}/{}", self.category, self.item)
+    }
+}
+
+/// Everything a set of selected items adds up to.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Resolved {
+    /// Repository packages.
+    pub packages: BTreeSet<String>,
+    /// AUR packages.
+    pub aur: BTreeSet<String>,
+    /// PKGBUILDs, in catalog order.
+    pub pkgbuilds: Vec<Pkgbuild>,
+    /// Base packages to leave out.
+    pub replaces: BTreeSet<String>,
+    /// Packages of items that replace base packages: installed with the base system, so
+    /// they satisfy its dependencies (base-devel needs a `sudo`) instead of conflicting.
+    pub early: BTreeSet<String>,
+    /// System units.
+    pub services: Vec<String>,
+    /// Global user units.
+    pub user_services: Vec<String>,
+    /// Root commands, in catalog order.
+    pub commands: Vec<Vec<String>>,
+    /// User commands, in catalog order.
+    pub user_commands: Vec<Vec<String>>,
+    /// The login shell, if an item sets one.
+    pub login_shell: Option<String>,
+    /// The AUR helper, if an item sets one.
+    pub aur_helper: Option<AurHelper>,
+}
+
+impl Catalog {
+    /// The built-in catalog.
+    pub fn builtin() -> Self {
+        // The built-in catalog is validated by a unit test, so this can't fail.
+        Self::parse(BUILTIN, "built-in catalog").expect("built-in catalog is valid")
+    }
+
+    /// Parses and validates a catalog. `what` names the source in errors.
+    pub fn parse(text: &str, what: &str) -> Result<Self> {
+        let catalog: Self = toml::from_str(text).map_err(|source| Error::Toml {
+            what: what.to_owned(),
+            source,
+        })?;
+        catalog.validate()?;
+        Ok(catalog)
+    }
+
+    /// The catalog as TOML.
+    pub fn to_toml(&self) -> String {
+        // Serializing plain data structs to TOML can't fail.
+        toml::to_string_pretty(self).expect("catalog serializes")
+    }
+
+    /// Looks up a category by id.
+    pub fn category(&self, id: &str) -> Option<&Category> {
+        self.categories.iter().find(|c| c.id == id)
+    }
+
+    /// Looks up an item.
+    pub fn item(&self, r: &ItemRef) -> Option<&Item> {
+        self.category(&r.category)?
+            .items
+            .iter()
+            .find(|i| i.id == r.item)
+    }
+
+    /// The items selected by default.
+    pub fn defaults(&self) -> BTreeSet<ItemRef> {
+        self.categories
+            .iter()
+            .flat_map(|c| {
+                c.items
+                    .iter()
+                    .filter(|i| i.selected)
+                    .map(|i| ItemRef::new(&c.id, &i.id))
+            })
+            .collect()
+    }
+
+    /// Checks a selection and adds it up. Every problem is reported, not just the first.
+    pub fn resolve(
+        &self,
+        selection: &BTreeSet<ItemRef>,
+    ) -> std::result::Result<Resolved, Vec<String>> {
+        let mut problems = Vec::new();
+        for r in selection {
+            if self.item(r).is_none() {
+                problems.push(format!("unknown package selection `{r}`"));
+            }
+        }
+        let mut out = Resolved::default();
+        // Walk in catalog order so commands and PKGBUILDs keep the catalog's order.
+        for c in &self.categories {
+            let picked: Vec<&Item> = c
+                .items
+                .iter()
+                .filter(|i| selection.contains(&ItemRef::new(&c.id, &i.id)))
+                .collect();
+            if c.choice == Choice::One && picked.len() != 1 {
+                problems.push(format!(
+                    "pick exactly one item of `{}` ({} picked)",
+                    c.id,
+                    picked.len()
+                ));
+            }
+            for i in picked {
+                out.packages
+                    .extend(i.repo_packages().into_iter().map(str::to_owned));
+                out.aur.extend(i.aur.iter().cloned());
+                out.replaces.extend(i.replaces.iter().cloned());
+                if !i.replaces.is_empty() {
+                    out.early
+                        .extend(i.repo_packages().into_iter().map(str::to_owned));
+                }
+                for p in &i.pkgbuilds {
+                    if !out.pkgbuilds.contains(p) {
+                        out.pkgbuilds.push(p.clone());
+                    }
+                }
+                push_unique(&mut out.services, &i.services);
+                push_unique(&mut out.user_services, &i.user_services);
+                out.commands.extend(i.commands.iter().cloned());
+                out.user_commands.extend(i.user_commands.iter().cloned());
+                if let Some(s) = &i.login_shell {
+                    out.login_shell = Some(s.clone());
+                }
+                if let Some(h) = i.aur_helper {
+                    out.aur_helper = Some(h);
+                    out.packages.insert(h.command().to_owned());
+                }
+            }
+        }
+        if !out.aur.is_empty() && out.aur_helper.is_none() {
+            problems.push(format!(
+                "AUR packages need an AUR helper: {}",
+                out.aur.iter().cloned().collect::<Vec<_>>().join(", ")
+            ));
+        }
+        if problems.is_empty() {
+            Ok(out)
+        } else {
+            Err(problems)
+        }
+    }
+
+    fn validate(&self) -> Result<()> {
+        let bad = |m: String| Err(Error::Catalog(m));
+        if self.categories.is_empty() {
+            return bad("no categories".into());
+        }
+        let mut seen = BTreeSet::new();
+        for c in &self.categories {
+            if !is_id(&c.id) {
+                return bad(format!(
+                    "category id `{}` must be lowercase letters, digits and dashes",
+                    c.id
+                ));
+            }
+            if !seen.insert(c.id.as_str()) {
+                return bad(format!("duplicate category `{}`", c.id));
+            }
+            if c.items.is_empty() {
+                return bad(format!("category `{}` has no items", c.id));
+            }
+            let mut items = BTreeSet::new();
+            for i in &c.items {
+                let at = format!("{}/{}", c.id, i.id);
+                if !is_id(&i.id) {
+                    return bad(format!(
+                        "item id `{at}` must be lowercase letters, digits, dashes, dots and underscores"
+                    ));
+                }
+                if !items.insert(i.id.as_str()) {
+                    return bad(format!("duplicate item `{at}`"));
+                }
+                for p in i
+                    .repo_packages()
+                    .into_iter()
+                    .chain(i.aur.iter().map(String::as_str))
+                    .chain(i.replaces.iter().map(String::as_str))
+                {
+                    if !is_package_name(p) {
+                        return bad(format!("`{at}`: invalid package name `{p}`"));
+                    }
+                }
+                for p in &i.pkgbuilds {
+                    if !p.repo.starts_with("https://") {
+                        return bad(format!("`{at}`: PKGBUILD repo must be an https:// URL"));
+                    }
+                    if p.path.starts_with('/')
+                        || p.path.split('/').any(|s| s == ".." || s.is_empty())
+                    {
+                        return bad(format!(
+                            "`{at}`: PKGBUILD path `{}` must be relative and inside the repo",
+                            p.path
+                        ));
+                    }
+                }
+                for cmd in i.commands.iter().chain(&i.user_commands) {
+                    if cmd.is_empty() || cmd[0].is_empty() {
+                        return bad(format!("`{at}`: empty command"));
+                    }
+                }
+                for u in i.services.iter().chain(&i.user_services) {
+                    if !is_unit_name(u) {
+                        return bad(format!("`{at}`: invalid unit name `{u}`"));
+                    }
+                }
+                if let Some(s) = &i.login_shell
+                    && !s.starts_with('/')
+                {
+                    return bad(format!("`{at}`: login_shell must be an absolute path"));
+                }
+            }
+            if c.choice == Choice::One {
+                let n = c.items.iter().filter(|i| i.selected).count();
+                if n != 1 {
+                    return bad(format!(
+                        "category `{}` picks one item, so exactly one must be `selected` ({n} are)",
+                        c.id
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+fn push_unique(into: &mut Vec<String>, from: &[String]) {
+    for s in from {
+        if !into.contains(s) {
+            into.push(s.clone());
+        }
+    }
+}
+
+fn is_id(s: &str) -> bool {
+    !s.is_empty()
+        && s.bytes().all(|b| {
+            b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'-' | b'.' | b'_')
+        })
+}
+
+/// Arch package names: lowercase alphanumerics and `@._+-`, not starting with `-` or `.`.
+pub fn is_package_name(s: &str) -> bool {
+    !s.is_empty()
+        && !s.starts_with(['-', '.'])
+        && s.bytes().all(|b| {
+            b.is_ascii_lowercase()
+                || b.is_ascii_digit()
+                || matches!(b, b'@' | b'.' | b'_' | b'+' | b'-')
+        })
+}
+
+fn is_unit_name(s: &str) -> bool {
+    !s.is_empty()
+        && !s.starts_with('-')
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'@' | b'.' | b'_' | b'-' | b':'))
+}
+
+/// Selected items grouped by category, for display.
+pub fn group(selection: &BTreeSet<ItemRef>) -> BTreeMap<&str, Vec<&str>> {
+    let mut m: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for r in selection {
+        m.entry(r.category.as_str())
+            .or_default()
+            .push(r.item.as_str());
+    }
+    m
+}
+
+#[cfg(test)]
+mod tests;

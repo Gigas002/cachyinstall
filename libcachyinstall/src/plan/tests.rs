@@ -1,0 +1,466 @@
+use std::collections::BTreeSet;
+
+use super::*;
+use crate::answers::{Layout, Member};
+use crate::catalog::ItemRef;
+
+fn ctx() -> Context {
+    Context {
+        target: "/mnt".into(),
+        machine_id: "0123456789abcdef0123456789abcdef".into(),
+        root_uuid: "11111111-2222-3333-4444-555555555555".into(),
+        run_dir: "/run/cachyinstall".into(),
+    }
+}
+
+fn answers() -> Answers {
+    let mut a = Answers::default();
+    a.user.name = "gigas".into();
+    a.user.password = Secret::new("hunter2");
+    a.disk = Layout::Wipe {
+        disk: Member::new("/dev/sda"),
+        esp_size_mib: 2048,
+        extra: vec![],
+    };
+    a
+}
+
+fn select(a: &mut Answers, refs: &[&str]) {
+    let c = Catalog::builtin();
+    let mut s = c.defaults();
+    for r in refs {
+        let r = ItemRef::parse(r).unwrap();
+        // Single-choice categories: replace the default.
+        if c.category(&r.category).unwrap().choice == crate::catalog::Choice::One {
+            s.retain(|x| x.category != r.category);
+        }
+        s.insert(r);
+    }
+    a.set_selection(&s);
+}
+
+fn plan(a: &Answers) -> Plan {
+    build(a, &Catalog::builtin(), &Hardware::demo(), &ctx()).unwrap()
+}
+
+fn lines(p: &Plan) -> Vec<String> {
+    p.steps
+        .iter()
+        .flat_map(|s| s.actions.iter().map(|a| a.describe("/mnt")))
+        .collect()
+}
+
+fn has_line(p: &Plan, needle: &str) -> String {
+    lines(p)
+        .into_iter()
+        .find(|l| l.contains(needle))
+        .unwrap_or_else(|| panic!("no action contains `{needle}`:\n{}", lines(p).join("\n")))
+}
+
+fn no_line(p: &Plan, needle: &str) {
+    if let Some(l) = lines(p).into_iter().find(|l| l.contains(needle)) {
+        panic!("unexpected `{needle}` in `{l}`");
+    }
+}
+
+#[test]
+fn default_plan_follows_the_calamares_sequence() {
+    let p = plan(&answers());
+    let titles: Vec<&str> = p.steps.iter().map(|s| s.title.as_str()).collect();
+    assert_eq!(
+        titles,
+        [
+            "Prepare the live system",
+            "Partition disks",
+            "Format partitions",
+            "Mount filesystems",
+            "Initialize pacman and rank mirrors",
+            "Configure repositories (znver4)",
+            "Install the base system",
+            "Configure the system",
+            "Install drivers (chwd)",
+            "Install selected packages",
+            "Create user gigas",
+            "Write the filesystem table",
+            "Build the initramfs",
+            "Install systemd-boot",
+            "Enable services",
+            "Run package setup commands",
+            "Finish",
+        ]
+    );
+    let pacstrap = has_line(
+        &p,
+        "pacstrap -C /mnt/etc/pacman.conf -G -M /mnt base base-devel",
+    );
+    for pkg in [
+        "bcachefs-dkms",
+        "linux-cachyos-lts-headers",
+        "amd-ucode",
+        "systemd-boot-manager",
+    ] {
+        assert!(
+            pacstrap.split(' ').any(|w| w == pkg),
+            "{pkg} not in {pacstrap}"
+        );
+    }
+    has_line(
+        &p,
+        "bcachefs format --force --uuid=11111111-2222-3333-4444-555555555555 --fs_label=cachyos",
+    );
+    has_line(&p, "mount --mkdir -t bcachefs -o noatime /dev/sda2 /mnt");
+    has_line(&p, "mount --mkdir -o umask=0077 /dev/sda1 /mnt/boot");
+    has_line(&p, "arch-chroot /mnt pacman -Syu --noconfirm --needed");
+    has_line(&p, "arch-chroot /mnt chwd --autoconfigure");
+    has_line(
+        &p,
+        "useradd --create-home --groups wheel,rfkill,sys,users,lp,video,network,storage,audio --shell /bin/bash",
+    );
+    has_line(&p, "arch-chroot /mnt passwd --lock root");
+    has_line(
+        &p,
+        "arch-chroot /mnt systemctl enable systemd-timesyncd.service fstrim.timer NetworkManager ufw bluetooth",
+    );
+    has_line(
+        &p,
+        "set LINUX_OPTIONS=\"nowatchdog quiet\" in /mnt/etc/sdboot-manage.conf",
+    );
+    has_line(&p, "arch-chroot /mnt sdboot-manage gen");
+    // ufw's setup commands from the catalog.
+    has_line(&p, "arch-chroot /mnt ufw default deny incoming");
+    no_line(&p, "paru");
+    no_line(&p, "sudoers.d/99-cachyinstall-build");
+}
+
+#[test]
+fn passwords_stay_out_of_commands_and_scripts() {
+    let mut a = answers();
+    a.user.root = RootLogin::Same;
+    a.bcachefs.encrypted = true;
+    a.bcachefs.passphrase = Secret::new("s3cret-phrase");
+    let p = plan(&a);
+    let script = p.to_script("/mnt");
+    for secret in ["hunter2", "s3cret-phrase"] {
+        assert!(!script.contains(secret), "{secret} in script");
+        assert!(
+            !lines(&p).iter().any(|l| l.contains(secret)),
+            "{secret} in a description"
+        );
+        assert!(!format!("{p:?}").contains(secret), "{secret} in Debug");
+    }
+    assert!(script.contains("printf '%s\\n' '<hidden>' | arch-chroot /mnt chpasswd"));
+    // The user's and root's chpasswd both get the secret through stdin.
+    let stdin: Vec<&Secret> = p
+        .steps
+        .iter()
+        .flat_map(|s| &s.actions)
+        .filter_map(|a| match a {
+            Action::Chroot { stdin: Some(s), .. } => Some(s),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(stdin.len(), 2);
+    assert_eq!(stdin[0].expose(), "gigas:hunter2\n");
+    assert_eq!(stdin[1].expose(), "root:hunter2\n");
+}
+
+#[test]
+fn encrypted_bcachefs_uses_a_tmpfs_passphrase_file() {
+    let mut a = answers();
+    a.bcachefs.encrypted = true;
+    a.bcachefs.passphrase = Secret::new("pp");
+    let p = plan(&a);
+    let actions: Vec<&Action> = p.steps.iter().flat_map(|s| &s.actions).collect();
+    let w = actions
+        .iter()
+        .position(|a| matches!(a, Action::Write { path, mode: 0o600, content: Content::Secret(_) } if path == "/run/cachyinstall/passphrase"))
+        .expect("passphrase file");
+    let fmt = actions
+        .iter()
+        .position(|a| {
+            a.describe("/mnt")
+                .contains("--encrypted --passphrase_file=/run/cachyinstall/passphrase")
+        })
+        .expect("format");
+    let mount = actions
+        .iter()
+        .position(|a| {
+            a.describe("/mnt")
+                .starts_with("bcachefs mount --passphrase-file /run/cachyinstall/passphrase")
+        })
+        .expect("mount");
+    let rm = actions
+        .iter()
+        .position(
+            |a| matches!(a, Action::Remove { path } if path == "/run/cachyinstall/passphrase"),
+        )
+        .expect("remove");
+    assert!(w < fmt && fmt < mount && mount < rm);
+}
+
+#[test]
+fn multi_device_bcachefs() {
+    let mut a = answers();
+    a.disk = Layout::Wipe {
+        disk: Member {
+            label: Some("ssd".into()),
+            ..Member::new("/dev/nvme0n1")
+        },
+        esp_size_mib: 1024,
+        extra: vec![Member {
+            label: Some("hdd".into()),
+            ..Member::new("/dev/sdb")
+        }],
+    };
+    a.bcachefs.foreground_target = Some("ssd".into());
+    a.bcachefs.background_target = Some("hdd".into());
+    let p = plan(&a);
+    has_line(&p, "sgdisk --zap-all /dev/sdb");
+    has_line(
+        &p,
+        "--label=ssd --discard /dev/nvme0n1p2 --label=hdd --discard /dev/sdb1",
+    );
+    has_line(&p, "--foreground_target=ssd --background_target=hdd");
+    has_line(
+        &p,
+        "mount --mkdir -t bcachefs -o noatime /dev/nvme0n1p2:/dev/sdb1 /mnt",
+    );
+    let fstab = p
+        .steps
+        .iter()
+        .flat_map(|s| &s.actions)
+        .find_map(|a| match a {
+            Action::Fstab { root, esp, .. } => Some((root.clone(), esp.clone())),
+            _ => None,
+        })
+        .unwrap();
+    assert!(fstab.0.source.starts_with("OLD_BLKID_UUID="));
+    assert_eq!(fstab.1, "/dev/nvme0n1p1");
+}
+
+#[test]
+fn ext4_with_grub() {
+    let mut a = answers();
+    a.filesystem = Filesystem::Ext4;
+    a.boot.loader = Bootloader::Grub;
+    let p = plan(&a);
+    has_line(
+        &p,
+        "mkfs.ext4 -F -L cachyos -U 11111111-2222-3333-4444-555555555555 /dev/sda2",
+    );
+    has_line(
+        &p,
+        "grub-install --target=x86_64-efi --efi-directory=/boot --bootloader-id=cachyos",
+    );
+    has_line(&p, "grub-mkconfig -o /boot/grub/grub.cfg");
+    has_line(&p, "GRUB_CMDLINE_LINUX_DEFAULT");
+    no_line(&p, "bcachefs");
+    let initramfs = p
+        .steps
+        .iter()
+        .find(|s| s.title == "Build the initramfs")
+        .unwrap();
+    match &initramfs.actions[0] {
+        Action::Write {
+            content: Content::Text(t),
+            ..
+        } => assert!(t.contains("HOOKS=(base systemd ")),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn limine_gets_machine_id_and_root_uuid() {
+    let mut a = answers();
+    a.boot.loader = Bootloader::Limine;
+    select(&mut a, &["plymouth/plymouth"]);
+    let p = plan(&a);
+    let writes: Vec<(String, String)> = p
+        .steps
+        .iter()
+        .flat_map(|s| &s.actions)
+        .filter_map(|a| match a {
+            Action::Write {
+                path,
+                content: Content::Text(t),
+                ..
+            } => Some((path.clone(), t.clone())),
+            _ => None,
+        })
+        .collect();
+    let get = |p: &str| {
+        writes
+            .iter()
+            .find(|(x, _)| x == p)
+            .map(|(_, t)| t.as_str())
+            .unwrap()
+    };
+    assert!(get("/mnt/boot/limine.conf").contains("machine-id=0123456789abcdef0123456789abcdef"));
+    assert!(
+        get("/mnt/etc/default/limine")
+            .contains("root=UUID=11111111-2222-3333-4444-555555555555 rw nowatchdog quiet splash")
+    );
+    assert!(get("/mnt/etc/mkinitcpio.conf.d/20-cachyinstall.conf").contains(" plymouth bcachefs "));
+    assert_eq!(
+        get("/mnt/etc/machine-id"),
+        "0123456789abcdef0123456789abcdef\n"
+    );
+    has_line(&p, "arch-chroot /mnt limine-install");
+    has_line(&p, "arch-chroot /mnt limine-update");
+}
+
+#[test]
+fn aur_and_pkgbuilds_with_paru() {
+    let mut a = answers();
+    select(
+        &mut a,
+        &[
+            "aur-helper/paru",
+            "g-tools/abar-git",
+            "g-tools/tgrs-git",
+            "g-tools/concord-client",
+            "shell/fish",
+        ],
+    );
+    let p = plan(&a);
+    has_line(
+        &p,
+        "useradd --create-home --groups wheel,rfkill,sys,users,lp,video,network,storage,audio --shell /bin/fish",
+    );
+    let pkgs = has_line(&p, "pacman -Syu");
+    for pkg in ["paru", "fish", "cachyos-fish-config", "git"] {
+        assert!(pkgs.split(' ').any(|w| w == pkg), "{pkg} not in {pkgs}");
+    }
+    has_line(&p, "write /mnt/etc/sudoers.d/99-cachyinstall-build (440)");
+    has_line(
+        &p,
+        "arch-chroot -u gigas /mnt env -C /home/gigas HOME=/home/gigas USER=gigas LOGNAME=gigas paru -S --noconfirm --needed --skipreview abar-git",
+    );
+    let clones: Vec<String> = lines(&p)
+        .into_iter()
+        .filter(|l| l.contains("git clone"))
+        .collect();
+    assert_eq!(clones.len(), 1, "one clone per repository: {clones:?}");
+    assert!(clones[0].ends_with("https://github.com/Gigas002/software-and-services.git /home/gigas/.cache/cachyinstall/software-and-services"));
+    has_line(
+        &p,
+        "paru -Bi --noconfirm --skipreview /home/gigas/.cache/cachyinstall/software-and-services/PKGBUILDs/private/tgrs-git",
+    );
+    has_line(&p, "rm -f /mnt/etc/sudoers.d/99-cachyinstall-build");
+}
+
+#[test]
+fn pkgbuilds_without_a_capable_helper_use_makepkg() {
+    let mut a = answers();
+    select(&mut a, &["aur-helper/aura", "g-tools/tgrs-git"]);
+    let p = plan(&a);
+    has_line(
+        &p,
+        "env -C /home/gigas/.cache/cachyinstall/software-and-services/PKGBUILDs/private/tgrs-git makepkg --syncdeps --install --noconfirm",
+    );
+}
+
+#[test]
+fn user_commands_run_in_the_home() {
+    let mut a = answers();
+    select(&mut a, &["g-dotfiles/dotfiles"]);
+    let p = plan(&a);
+    has_line(
+        &p,
+        "arch-chroot -u gigas /mnt env -C /home/gigas HOME=/home/gigas USER=gigas LOGNAME=gigas cp -rn .cache/cachyinstall/software-and-services/dotfiles/HOME/. .",
+    );
+}
+
+#[test]
+fn sudo_rs_replaces_sudo_in_the_base() {
+    let mut a = answers();
+    select(&mut a, &["g-system/sudo-rs"]);
+    let p = plan(&a);
+    let pacstrap = has_line(&p, "pacstrap ");
+    let words: BTreeSet<&str> = pacstrap.split(' ').collect();
+    assert!(words.contains("sudo-rs"));
+    assert!(!words.contains("sudo"));
+}
+
+#[test]
+fn manual_layout_keeps_disks() {
+    let mut a = answers();
+    a.disk = Layout::Manual {
+        esp: "/dev/nvme0n1p1".into(),
+        format_esp: false,
+        root: vec![Member::new("/dev/nvme0n1p4")],
+    };
+    let p = plan(&a);
+    assert!(!p.steps.iter().any(|s| s.title == "Partition disks"));
+    no_line(&p, "mkfs.fat");
+    no_line(&p, "wipefs");
+    has_line(
+        &p,
+        "mount --mkdir -t bcachefs -o noatime /dev/nvme0n1p4 /mnt",
+    );
+}
+
+#[test]
+fn options_turn_steps_off() {
+    let mut a = answers();
+    a.drivers = false;
+    a.rank_mirrors = false;
+    let p = plan(&a);
+    no_line(&p, "chwd --autoconfigure");
+    assert!(!lines(&p).iter().any(|l| l == "cachyos-rate-mirrors"));
+}
+
+#[test]
+fn invalid_answers_build_no_plan() {
+    let e = build(
+        &Answers::default(),
+        &Catalog::builtin(),
+        &Hardware::demo(),
+        &ctx(),
+    )
+    .unwrap_err();
+    assert!(e.to_string().contains("pick a disk"), "{e}");
+}
+
+#[test]
+fn script_renders_every_action_kind() {
+    let mut a = answers();
+    a.bcachefs.encrypted = true;
+    a.bcachefs.passphrase = Secret::new("x");
+    let script = plan(&a).to_script("/mnt");
+    assert!(script.starts_with("#!/usr/bin/env bash\n"));
+    assert!(script.contains("# === Format partitions ===\n"));
+    assert!(
+        script.contains("install -Dm600 /dev/stdin /run/cachyinstall/passphrase <<< '<hidden>'")
+    );
+    assert!(script.contains("install -Dm644 /dev/stdin /mnt/etc/hostname <<'EOF'\ncachyos\nEOF"));
+    assert!(script.contains("cat >> /mnt/etc/locale.gen <<'EOF'\nen_US.UTF-8 UTF-8\nEOF"));
+    assert!(script.contains("UUID=$(blkid -s UUID -o value /dev/sda1) /boot vfat"));
+    assert!(script.contains("timedatectl set-ntp true || true"));
+    assert!(script.contains("# retried"));
+    assert!(
+        script.contains(
+            "cp /etc/pacman-more.conf /mnt/etc/pacman.conf  # plus [znver4] repositories"
+        )
+    );
+}
+
+#[test]
+fn quoting() {
+    assert_eq!(shell_quote("plain-word_1.2/x:y=z"), "plain-word_1.2/x:y=z");
+    assert_eq!(shell_quote(""), "''");
+    assert_eq!(shell_quote("a b"), "'a b'");
+    assert_eq!(shell_quote("it's"), "'it'\\''s'");
+    assert_eq!(shell_quote("$(rm -rf /)"), "'$(rm -rf /)'");
+}
+
+#[test]
+fn repo_dirs() {
+    assert_eq!(
+        repo_dir("https://github.com/a/software-and-services.git"),
+        "software-and-services"
+    );
+    assert_eq!(repo_dir("https://h/x/repo/"), "repo");
+    assert_eq!(repo_dir("https://h/.."), "repo");
+    assert_eq!(repo_dir("https://h/a b$c"), "abc");
+}

@@ -1,0 +1,94 @@
+use super::*;
+
+#[test]
+fn bcachefs_hooks_use_udev_and_the_bcachefs_hook() {
+    assert_eq!(
+        mkinitcpio_hooks(Filesystem::Bcachefs, true).join(" "),
+        "base udev autodetect microcode modconf block keyboard keymap consolefont plymouth bcachefs filesystems fsck"
+    );
+    assert_eq!(
+        mkinitcpio_hooks(Filesystem::Ext4, false).join(" "),
+        "base systemd autodetect microcode modconf block keyboard sd-vconsole filesystems fsck"
+    );
+    assert!(mkinitcpio_conf(Filesystem::Bcachefs, false).ends_with("BINARIES+=(mount.bcachefs)\n"));
+    assert!(mkinitcpio_conf(Filesystem::Xfs, false).ends_with("HOOKS=(base systemd autodetect microcode modconf block keyboard sd-vconsole filesystems fsck)\n"));
+}
+
+#[test]
+fn kernel_params_add_splash_once() {
+    let mut a = Answers::default();
+    assert_eq!(kernel_params(&a, false), "nowatchdog quiet");
+    assert_eq!(kernel_params(&a, true), "nowatchdog quiet splash");
+    a.boot.cmdline = " quiet  splash ".into();
+    assert_eq!(kernel_params(&a, true), "quiet splash");
+}
+
+#[test]
+fn locale_files() {
+    let mut a = Answers::default();
+    assert_eq!(locale_gen(&a), "en_US.UTF-8 UTF-8\n");
+    assert_eq!(locale_conf(&a), "LANG=en_US.UTF-8\n");
+    a.locale.lang = "de_DE.UTF-8".into();
+    a.locale.formats = "ru_RU.UTF-8".into();
+    assert_eq!(
+        locale_gen(&a),
+        "de_DE.UTF-8 UTF-8\nru_RU.UTF-8 UTF-8\nen_US.UTF-8 UTF-8\n"
+    );
+    let c = locale_conf(&a);
+    assert!(c.starts_with("LANG=de_DE.UTF-8\n"));
+    assert!(c.contains("LC_TIME=ru_RU.UTF-8\n"));
+    assert!(!c.contains("LC_MESSAGES"));
+    assert_eq!(vconsole_conf(&a), "KEYMAP=us\n");
+}
+
+#[test]
+fn hosts_file() {
+    assert!(hosts("box").contains("127.0.1.1\tbox.localdomain\tbox\n"));
+}
+
+#[test]
+fn fstab_entries() {
+    let single = root_entry(Filesystem::Bcachefs, "u1", 1);
+    assert_eq!(single.source, "UUID=u1");
+    assert_eq!(single.pass, 0);
+    let multi = root_entry(Filesystem::Bcachefs, "u1", 2);
+    assert_eq!(multi.source, "OLD_BLKID_UUID=u1");
+    assert_eq!(root_entry(Filesystem::Ext4, "u", 1).pass, 1);
+    let t = fstab(&[single, esp_entry("AB-CD")]);
+    assert!(
+        t.contains("UUID=u1 / bcachefs defaults,noatime 0 0\n"),
+        "{t}"
+    );
+    assert!(
+        t.contains("UUID=AB-CD /boot vfat defaults,umask=0077 0 2\n"),
+        "{t}"
+    );
+    assert!(t.ends_with("tmpfs /tmp tmpfs defaults,noatime,mode=1777 0 0\n"));
+}
+
+#[test]
+fn shell_vars() {
+    let t = "# comment\nLINUX_OPTIONS=\"quiet\"\nOTHER=1\n";
+    assert_eq!(
+        set_shell_var(t, "LINUX_OPTIONS", "a b"),
+        "# comment\nLINUX_OPTIONS=\"a b\"\nOTHER=1\n"
+    );
+    // A commented-out default is replaced when there's no live one.
+    let t = "#GRUB_CMDLINE_LINUX_DEFAULT=\"x\"\nGRUB_TIMEOUT=5\n";
+    assert_eq!(
+        set_shell_var(t, "GRUB_CMDLINE_LINUX_DEFAULT", "q"),
+        "GRUB_CMDLINE_LINUX_DEFAULT=\"q\"\nGRUB_TIMEOUT=5\n"
+    );
+    // A longer key with the same prefix is left alone.
+    assert_eq!(set_shell_var("KEYX=1\n", "KEY", "2"), "KEYX=1\nKEY=\"2\"\n");
+    assert_eq!(set_shell_var("", "K", "v"), "K=\"v\"\n");
+}
+
+#[test]
+fn limine_files() {
+    assert!(limine_conf("abc").ends_with("comment: machine-id=abc\n/+CachyOS\n"));
+    assert_eq!(
+        limine_default("u", "quiet"),
+        "ESP_PATH=\"/boot\"\nKERNEL_CMDLINE[default]+=\"root=UUID=u rw quiet\"\n"
+    );
+}

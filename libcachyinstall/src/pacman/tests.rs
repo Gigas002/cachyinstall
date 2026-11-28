@@ -1,0 +1,82 @@
+use super::*;
+
+const CONF: &str = "[options]\nArchitecture = auto\n\n[cachyos]\nInclude = /etc/pacman.d/cachyos-mirrorlist\n\n[core]\nInclude = /etc/pacman.d/mirrorlist\n";
+
+#[test]
+fn repos_go_in_front_of_cachyos() {
+    let out = insert_repos(CONF, IsaLevel::V3).unwrap();
+    let v3 = out.find("[cachyos-v3]").unwrap();
+    let core_v3 = out.find("[cachyos-core-v3]").unwrap();
+    let cachyos = out.find("[cachyos]\n").unwrap();
+    assert!(v3 < core_v3 && core_v3 < cachyos, "{out}");
+    assert!(out.contains("[cachyos-extra-v3]\nInclude = /etc/pacman.d/cachyos-v3-mirrorlist\n"));
+    assert!(out.ends_with("[core]\nInclude = /etc/pacman.d/mirrorlist\n"));
+}
+
+#[test]
+fn znver4_uses_the_v4_mirrorlist() {
+    let out = insert_repos(CONF, IsaLevel::Znver4).unwrap();
+    assert!(out.contains("[cachyos-znver4]\nInclude = /etc/pacman.d/cachyos-v4-mirrorlist\n"));
+    assert!(!out.contains("[cachyos-v4]"));
+}
+
+#[test]
+fn generic_changes_nothing() {
+    assert_eq!(insert_repos(CONF, IsaLevel::Generic).unwrap(), CONF);
+}
+
+#[test]
+fn missing_cachyos_repo_is_an_error() {
+    let e = insert_repos("[core]\n", IsaLevel::V3)
+        .unwrap_err()
+        .to_string();
+    assert!(e.contains("no [cachyos] repository"), "{e}");
+}
+
+#[test]
+fn base_packages_follow_the_answers() {
+    let mut a = Answers::default();
+    let v = base_packages(&a, CpuVendor::Amd, &BTreeSet::new());
+    for p in [
+        "base",
+        "cachyos-settings",
+        "chwd",
+        "linux-cachyos",
+        "linux-cachyos-headers",
+        "linux-cachyos-lts-headers",
+        "amd-ucode",
+        "systemd-boot-manager",
+        "bcachefs-tools",
+        "bcachefs-dkms",
+    ] {
+        assert!(v.iter().any(|x| x == p), "{p} missing");
+    }
+    for p in [
+        "btrfs-progs",
+        "xfsprogs",
+        "plasma-desktop",
+        "grub",
+        "os-prober",
+    ] {
+        assert!(!v.iter().any(|x| x == p), "{p} should not be there");
+    }
+    a.boot.loader = Bootloader::Grub;
+    a.filesystem = Filesystem::Xfs;
+    a.boot.kernels = vec!["linux-cachyos-bore".into()];
+    let v = base_packages(&a, CpuVendor::Intel, &BTreeSet::from(["sudo".to_owned()]));
+    for p in [
+        "grub",
+        "os-prober",
+        "xfsprogs",
+        "intel-ucode",
+        "linux-cachyos-bore-headers",
+    ] {
+        assert!(v.iter().any(|x| x == p), "{p} missing");
+    }
+    assert!(!v.iter().any(|x| x == "bcachefs-dkms"));
+    assert!(
+        !v.iter().any(|x| x == "sudo"),
+        "replaced by a selected item"
+    );
+    assert!(!v.iter().any(|x| x == "linux-cachyos"));
+}

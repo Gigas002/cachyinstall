@@ -1,0 +1,232 @@
+//! Contents of the configuration files the installer writes into the new system.
+
+use crate::answers::{Answers, Filesystem};
+
+/// Groups the user joins: CachyOS Calamares' `users.conf` `defaultGroups`.
+pub const USER_GROUPS: &[&str] = &[
+    "wheel", "rfkill", "sys", "users", "lp", "video", "network", "storage", "audio",
+];
+
+/// Units every install enables (CachyOS's `services-systemd.conf`, those that are in the
+/// base system). Catalog items add their own.
+pub const BASE_SERVICES: &[&str] = &["systemd-timesyncd.service", "fstrim.timer"];
+
+/// mkinitcpio HOOKS, by CachyOS's rules: no systemd hook with bcachefs (its hook needs
+/// the udev-based init, and unlocks encrypted roots), no `kms`.
+pub fn mkinitcpio_hooks(fs: Filesystem, plymouth: bool) -> Vec<&'static str> {
+    let mut h = match fs {
+        Filesystem::Bcachefs => vec![
+            "base",
+            "udev",
+            "autodetect",
+            "microcode",
+            "modconf",
+            "block",
+            "keyboard",
+            "keymap",
+            "consolefont",
+        ],
+        Filesystem::Ext4 | Filesystem::Xfs => vec![
+            "base",
+            "systemd",
+            "autodetect",
+            "microcode",
+            "modconf",
+            "block",
+            "keyboard",
+            "sd-vconsole",
+        ],
+    };
+    if plymouth {
+        h.push("plymouth");
+    }
+    if fs == Filesystem::Bcachefs {
+        h.push("bcachefs");
+    }
+    h.extend(["filesystems", "fsck"]);
+    h
+}
+
+/// The mkinitcpio drop-in with the hooks. bcachefs also gets its mount helper, which
+/// assembles multi-device filesystems from the members it finds.
+pub fn mkinitcpio_conf(fs: Filesystem, plymouth: bool) -> String {
+    let mut s = format!(
+        "# Written by cachyinstall.\nHOOKS=({})\n",
+        mkinitcpio_hooks(fs, plymouth).join(" ")
+    );
+    if fs == Filesystem::Bcachefs {
+        s.push_str("BINARIES+=(mount.bcachefs)\n");
+    }
+    s
+}
+
+/// The kernel command line besides `root=` (and `rw`).
+pub fn kernel_params(a: &Answers, plymouth: bool) -> String {
+    let mut p: Vec<&str> = a.boot.cmdline.split_whitespace().collect();
+    if plymouth && !p.contains(&"splash") {
+        p.push("splash");
+    }
+    p.join(" ")
+}
+
+/// `/etc/locale.gen` lines to enable.
+pub fn locale_gen(a: &Answers) -> String {
+    let mut v = vec![a.locale.lang.as_str()];
+    if !a.locale.formats.is_empty() && a.locale.formats != a.locale.lang {
+        v.push(&a.locale.formats);
+    }
+    if !v.contains(&"en_US.UTF-8") {
+        // Tools and scripts assume it exists.
+        v.push("en_US.UTF-8");
+    }
+    v.iter().map(|l| format!("{l} UTF-8\n")).collect()
+}
+
+/// `/etc/locale.conf`.
+pub fn locale_conf(a: &Answers) -> String {
+    let mut s = format!("LANG={}\n", a.locale.lang);
+    let f = &a.locale.formats;
+    if !f.is_empty() && *f != a.locale.lang {
+        for var in [
+            "LC_ADDRESS",
+            "LC_IDENTIFICATION",
+            "LC_MEASUREMENT",
+            "LC_MONETARY",
+            "LC_NAME",
+            "LC_NUMERIC",
+            "LC_PAPER",
+            "LC_TELEPHONE",
+            "LC_TIME",
+        ] {
+            s.push_str(&format!("{var}={f}\n"));
+        }
+    }
+    s
+}
+
+/// `/etc/vconsole.conf`.
+pub fn vconsole_conf(a: &Answers) -> String {
+    format!("KEYMAP={}\n", a.locale.keymap)
+}
+
+/// `/etc/hosts`.
+pub fn hosts(hostname: &str) -> String {
+    format!(
+        "127.0.0.1\tlocalhost\n::1\t\tlocalhost\n127.0.1.1\t{hostname}.localdomain\t{hostname}\n"
+    )
+}
+
+/// One fstab line.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FstabEntry {
+    /// `UUID=...` or another source.
+    pub source: String,
+    /// Mount point.
+    pub target: String,
+    /// Filesystem type.
+    pub fstype: String,
+    /// Options.
+    pub options: String,
+    /// fsck pass.
+    pub pass: u8,
+}
+
+/// The root entry. Multi-device bcachefs uses `OLD_BLKID_UUID=`, so systemd leaves the
+/// device lookup to the bcachefs mount helper (bcachefs-mount(8)).
+pub fn root_entry(fs: Filesystem, uuid: &str, members: usize) -> FstabEntry {
+    let source = if fs == Filesystem::Bcachefs && members > 1 {
+        format!("OLD_BLKID_UUID={uuid}")
+    } else {
+        format!("UUID={uuid}")
+    };
+    FstabEntry {
+        source,
+        target: "/".into(),
+        fstype: fs.name().into(),
+        options: "defaults,noatime".into(),
+        // bcachefs and XFS check themselves at mount time.
+        pass: u8::from(fs == Filesystem::Ext4),
+    }
+}
+
+/// The ESP entry.
+pub fn esp_entry(uuid: &str) -> FstabEntry {
+    FstabEntry {
+        source: format!("UUID={uuid}"),
+        target: "/boot".into(),
+        fstype: "vfat".into(),
+        options: "defaults,umask=0077".into(),
+        pass: 2,
+    }
+}
+
+/// `/etc/fstab`, with `/tmp` on tmpfs (what CachyOS's fstab module does on SSDs).
+pub fn fstab(entries: &[FstabEntry]) -> String {
+    let mut s = String::from(
+        "# /etc/fstab, written by cachyinstall.\n# <source> <target> <type> <options> <dump> <pass>\n",
+    );
+    for e in entries {
+        s.push_str(&format!(
+            "{} {} {} {} 0 {}\n",
+            e.source, e.target, e.fstype, e.options, e.pass
+        ));
+    }
+    s.push_str("tmpfs /tmp tmpfs defaults,noatime,mode=1777 0 0\n");
+    s
+}
+
+/// Sets `KEY="value"` in a shell-style config file, replacing an existing (or
+/// commented-out) assignment, or appending one.
+pub fn set_shell_var(text: &str, key: &str, value: &str) -> String {
+    let line = format!("{key}=\"{value}\"");
+    let is_key = |l: &str| {
+        let t = l.trim_start().trim_start_matches('#').trim_start();
+        t.strip_prefix(key).is_some_and(|r| r.starts_with('='))
+    };
+    let mut out = String::with_capacity(text.len() + line.len() + 1);
+    let mut done = false;
+    for l in text.lines() {
+        // Replace the first live assignment; else the first commented one.
+        if !done && is_key(l) && !l.trim_start().starts_with('#') {
+            out.push_str(&line);
+            done = true;
+        } else {
+            out.push_str(l);
+        }
+        out.push('\n');
+    }
+    if !done {
+        let mut replaced = String::with_capacity(out.len());
+        for l in out.lines() {
+            if !done && is_key(l) {
+                replaced.push_str(&line);
+                done = true;
+            } else {
+                replaced.push_str(l);
+            }
+            replaced.push('\n');
+        }
+        out = replaced;
+    }
+    if !done {
+        out.push_str(&line);
+        out.push('\n');
+    }
+    out
+}
+
+/// `/boot/limine.conf` as CachyOS's installer starts it; `limine-update` fills in the
+/// entries below the `/+CachyOS` header.
+pub fn limine_conf(machine_id: &str) -> String {
+    format!(
+        "timeout: 5\ndefault_entry: 2\nremember_last_entry: yes\n\ncomment: machine-id={machine_id}\n/+CachyOS\n"
+    )
+}
+
+/// `/etc/default/limine`.
+pub fn limine_default(root_uuid: &str, params: &str) -> String {
+    format!("ESP_PATH=\"/boot\"\nKERNEL_CMDLINE[default]+=\"root=UUID={root_uuid} rw {params}\"\n")
+}
+
+#[cfg(test)]
+mod tests;

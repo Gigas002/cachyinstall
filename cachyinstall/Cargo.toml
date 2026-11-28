@@ -8,8 +8,7 @@ keywords.workspace = true
 repository.workspace = true
 
 [dependencies]
-libcachyinstall = { path = "../libcachyinstall", version = "0.1.0" }
+libcachyinstall.workspace = true
 
-[features]
-default = []
-extra = ["libcachyinstall/extra"]
+[lints]
+workspace = true

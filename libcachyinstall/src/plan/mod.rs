@@ -1,0 +1,970 @@
+//! The install plan: every action the installer performs, computed up front from the
+//! answers, the catalog and the hardware.
+//!
+//! Building a plan has no side effects. Real mode hands it to a
+//! [`crate::runner::Runner`]; `--dry-run` and `plan` print it with [`Plan::to_script`];
+//! `--demo` walks it with the demo runner. The order follows CachyOS Calamares' online
+//! sequence (`settings_online.conf`).
+
+use std::fmt::Write as _;
+
+use crate::answers::{Answers, Bootloader, Filesystem, RootLogin, Secret};
+use crate::catalog::{AurHelper, Catalog, Resolved};
+use crate::disk;
+use crate::error::{Error, Result};
+use crate::hardware::{Hardware, IsaLevel};
+use crate::pacman;
+use crate::system;
+
+/// Values the plan needs that come from outside: where to mount, and identifiers the
+/// app generates (random in real mode, fixed in tests).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Context {
+    /// Mount point of the new system.
+    pub target: String,
+    /// The new system's `/etc/machine-id` (32 hex digits).
+    pub machine_id: String,
+    /// UUID of the new root filesystem.
+    pub root_uuid: String,
+    /// Directory on tmpfs for the passphrase file.
+    pub run_dir: String,
+}
+
+/// File contents: text, or a secret that is never shown.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Content {
+    /// Shown in scripts and logs.
+    Text(String),
+    /// Written, but shown as `<hidden>`.
+    Secret(Secret),
+}
+
+/// One thing to do. Paths are on the live system (target paths include the mount point).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Action {
+    /// Runs a command on the live system.
+    Run {
+        /// Program and arguments.
+        argv: Vec<String>,
+        /// Fed to stdin.
+        stdin: Option<Secret>,
+        /// A failure is a warning, not the end of the install.
+        optional: bool,
+        /// Extra attempts after a failure (network operations).
+        retries: u8,
+    },
+    /// Runs a command inside the new system (`arch-chroot`), as root or as a user in
+    /// their home.
+    Chroot {
+        /// Program and arguments.
+        argv: Vec<String>,
+        /// Run as this user, in their home.
+        user: Option<String>,
+        /// Fed to stdin.
+        stdin: Option<Secret>,
+        /// A failure is a warning.
+        optional: bool,
+        /// Extra attempts after a failure.
+        retries: u8,
+    },
+    /// Writes a file (creating parent directories).
+    Write {
+        /// The file.
+        path: String,
+        /// Its contents.
+        content: Content,
+        /// Permission bits.
+        mode: u32,
+    },
+    /// Appends text to a file.
+    Append {
+        /// The file.
+        path: String,
+        /// The text.
+        text: String,
+    },
+    /// Sets `KEY="value"` in a shell-style config file.
+    SetVar {
+        /// The file.
+        path: String,
+        /// Variable name.
+        key: String,
+        /// Value.
+        value: String,
+    },
+    /// Copies the live `pacman.conf`, adding the optimized repositories for `isa`.
+    PacmanConf {
+        /// The live system's config to start from.
+        source: String,
+        /// Where the new system's goes.
+        dest: String,
+        /// Repository level.
+        isa: IsaLevel,
+    },
+    /// Writes `/etc/fstab`; the ESP's UUID is read with `blkid` when it runs.
+    Fstab {
+        /// The file.
+        dest: String,
+        /// The root entry.
+        root: system::FstabEntry,
+        /// The ESP partition.
+        esp: String,
+    },
+    /// Removes a file if it exists.
+    Remove {
+        /// The file.
+        path: String,
+    },
+    /// Copies the installer's log into the new system.
+    SaveLog {
+        /// The destination.
+        dest: String,
+    },
+}
+
+/// A titled group of actions (one line of the progress screen).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Step {
+    /// Shown while it runs.
+    pub title: String,
+    /// What it does.
+    pub actions: Vec<Action>,
+}
+
+/// The whole install.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Plan {
+    /// Steps, in order.
+    pub steps: Vec<Step>,
+}
+
+fn s(v: &[&str]) -> Vec<String> {
+    v.iter().map(|x| (*x).to_owned()).collect()
+}
+
+fn run(argv: Vec<String>) -> Action {
+    Action::Run {
+        argv,
+        stdin: None,
+        optional: false,
+        retries: 0,
+    }
+}
+
+fn chroot(argv: Vec<String>) -> Action {
+    Action::Chroot {
+        argv,
+        user: None,
+        stdin: None,
+        optional: false,
+        retries: 0,
+    }
+}
+
+fn optional(mut a: Action) -> Action {
+    match &mut a {
+        Action::Run { optional, .. } | Action::Chroot { optional, .. } => *optional = true,
+        _ => {}
+    }
+    a
+}
+
+fn retry(mut a: Action, n: u8) -> Action {
+    match &mut a {
+        Action::Run { retries, .. } | Action::Chroot { retries, .. } => *retries = n,
+        _ => {}
+    }
+    a
+}
+
+fn as_user(mut a: Action, name: &str) -> Action {
+    if let Action::Chroot { user, .. } = &mut a {
+        *user = Some(name.to_owned());
+    }
+    a
+}
+
+fn write(path: String, text: String) -> Action {
+    Action::Write {
+        path,
+        content: Content::Text(text),
+        mode: 0o644,
+    }
+}
+
+/// Builds the plan. The answers are validated first.
+pub fn build(a: &Answers, catalog: &Catalog, hw: &Hardware, ctx: &Context) -> Result<Plan> {
+    a.validate(catalog, hw)?;
+    let resolved = catalog
+        .resolve(&a.selection(catalog))
+        .map_err(Error::Answers)?;
+    Ok(Builder {
+        a,
+        hw,
+        ctx,
+        r: &resolved,
+    }
+    .plan())
+}
+
+struct Builder<'a> {
+    a: &'a Answers,
+    hw: &'a Hardware,
+    ctx: &'a Context,
+    r: &'a Resolved,
+}
+
+impl Builder<'_> {
+    fn t(&self, path: &str) -> String {
+        format!("{}{path}", self.ctx.target)
+    }
+
+    fn plymouth(&self) -> bool {
+        self.r.packages.contains("plymouth")
+            || self.a.packages.extra.iter().any(|p| p == "plymouth")
+    }
+
+    fn passphrase_file(&self) -> String {
+        format!("{}/passphrase", self.ctx.run_dir)
+    }
+
+    fn plan(&self) -> Plan {
+        let mut steps = vec![
+            self.prepare(),
+            self.partition(),
+            self.format(),
+            self.mount(),
+            self.init_pacman(),
+            self.repositories(),
+            self.pacstrap(),
+            self.configure(),
+        ];
+        if self.a.drivers {
+            steps.push(Step {
+                title: "Install drivers (chwd)".into(),
+                actions: vec![retry(chroot(s(&["chwd", "--autoconfigure"])), 2)],
+            });
+        }
+        if let Some(step) = self.packages() {
+            steps.push(step);
+        }
+        steps.push(self.user());
+        steps.push(self.fstab());
+        steps.push(self.initramfs());
+        steps.push(self.bootloader());
+        steps.push(self.services());
+        if let Some(step) = self.aur() {
+            steps.push(step);
+        }
+        if let Some(step) = self.commands() {
+            steps.push(step);
+        }
+        steps.push(self.finish());
+        steps.retain(|s| !s.actions.is_empty());
+        Plan { steps }
+    }
+
+    fn prepare(&self) -> Step {
+        Step {
+            title: "Prepare the live system".into(),
+            actions: vec![
+                optional(run(s(&["timedatectl", "set-ntp", "true"]))),
+                // Leftovers of an earlier attempt.
+                optional(run(vec![
+                    "umount".into(),
+                    "--recursive".into(),
+                    self.ctx.target.clone(),
+                ])),
+            ],
+        }
+    }
+
+    fn partition(&self) -> Step {
+        let plan = disk::plan(self.a);
+        let mut actions = Vec::new();
+        for w in &plan.wipe {
+            actions.push(run(s(&["wipefs", "--all", "--force", &w.disk])));
+            actions.push(run(s(&["sgdisk", "--zap-all", &w.disk])));
+            actions.push(run(disk::sgdisk_args(w)));
+            actions.push(optional(run(s(&["partprobe", &w.disk]))));
+        }
+        if !actions.is_empty() {
+            actions.push(run(s(&["udevadm", "settle"])));
+        }
+        Step {
+            title: "Partition disks".into(),
+            actions,
+        }
+    }
+
+    fn format(&self) -> Step {
+        let plan = disk::plan(self.a);
+        let mut actions = Vec::new();
+        if plan.format_esp {
+            actions.push(run(disk::mkfs_esp_args(&plan.esp)));
+        }
+        match self.a.filesystem {
+            Filesystem::Bcachefs => {
+                let o = &self.a.bcachefs;
+                if o.encrypted {
+                    actions.push(Action::Write {
+                        path: self.passphrase_file(),
+                        content: Content::Secret(o.passphrase.clone()),
+                        mode: 0o600,
+                    });
+                }
+                let devs: Vec<(&str, &crate::answers::Member)> =
+                    plan.root.iter().map(|(d, m)| (d.as_str(), m)).collect();
+                actions.push(run(o.format_args(
+                    &devs,
+                    &self.ctx.root_uuid,
+                    &self.passphrase_file(),
+                )));
+            }
+            fs => actions.push(run(disk::mkfs_args(
+                fs,
+                &plan.root[0].0,
+                &self.ctx.root_uuid,
+            ))),
+        }
+        Step {
+            title: "Format partitions".into(),
+            actions,
+        }
+    }
+
+    fn mount(&self) -> Step {
+        let plan = disk::plan(self.a);
+        let target = self.ctx.target.clone();
+        let mut actions = Vec::new();
+        let devices = plan
+            .root
+            .iter()
+            .map(|(d, _)| d.as_str())
+            .collect::<Vec<_>>()
+            .join(":");
+        match self.a.filesystem {
+            Filesystem::Bcachefs if self.a.bcachefs.encrypted => {
+                actions.push(run(vec![
+                    "bcachefs".into(),
+                    "mount".into(),
+                    "--passphrase-file".into(),
+                    self.passphrase_file(),
+                    "-o".into(),
+                    "noatime".into(),
+                    devices,
+                    target.clone(),
+                ]));
+                actions.push(Action::Remove {
+                    path: self.passphrase_file(),
+                });
+            }
+            fs => actions.push(run(vec![
+                "mount".into(),
+                "--mkdir".into(),
+                "-t".into(),
+                fs.name().into(),
+                "-o".into(),
+                "noatime".into(),
+                devices,
+                target.clone(),
+            ])),
+        }
+        actions.push(run(vec![
+            "mount".into(),
+            "--mkdir".into(),
+            "-o".into(),
+            "umask=0077".into(),
+            plan.esp,
+            format!("{target}/boot"),
+        ]));
+        Step {
+            title: "Mount filesystems".into(),
+            actions,
+        }
+    }
+
+    fn init_pacman(&self) -> Step {
+        // CachyOS's create-pacman-keyring and update-mirrorlist scripts.
+        let mut actions = vec![
+            run(s(&["pacman-key", "--init"])),
+            retry(
+                run(s(&[
+                    "pacman",
+                    "-Sy",
+                    "--noconfirm",
+                    "--needed",
+                    "cachyos-keyring",
+                ])),
+                4,
+            ),
+            retry(
+                run(s(&[
+                    "pacman",
+                    "-Sy",
+                    "--noconfirm",
+                    "--needed",
+                    "archlinux-keyring",
+                ])),
+                4,
+            ),
+            run(s(&["pacman-key", "--populate"])),
+        ];
+        if self.a.rank_mirrors {
+            actions.push(optional(run(s(&["cachyos-rate-mirrors"]))));
+        }
+        Step {
+            title: "Initialize pacman and rank mirrors".into(),
+            actions,
+        }
+    }
+
+    fn repositories(&self) -> Step {
+        let mut actions = vec![run(vec![
+            "mkdir".into(),
+            "-p".into(),
+            self.t("/etc/pacman.d"),
+        ])];
+        for m in pacman::MIRRORLISTS {
+            actions.push(run(vec![
+                "cp".into(),
+                format!("/etc/pacman.d/{m}"),
+                self.t(&format!("/etc/pacman.d/{m}")),
+            ]));
+        }
+        actions.push(run(vec![
+            "cp".into(),
+            "-a".into(),
+            "/etc/pacman.d/gnupg".into(),
+            self.t("/etc/pacman.d/"),
+        ]));
+        actions.push(Action::PacmanConf {
+            source: "/etc/pacman-more.conf".into(),
+            dest: self.t("/etc/pacman.conf"),
+            isa: self.hw.isa,
+        });
+        Step {
+            title: format!("Configure repositories ({})", self.hw.isa.name()),
+            actions,
+        }
+    }
+
+    fn pacstrap(&self) -> Step {
+        let mut argv = s(&["pacstrap", "-C"]);
+        argv.push(self.t("/etc/pacman.conf"));
+        // -G/-M: keyring and mirror lists are already in place.
+        argv.extend(s(&["-G", "-M"]));
+        argv.push(self.ctx.target.clone());
+        argv.extend(pacman::base_packages(self.a, self.hw.cpu, &self.r.replaces));
+        argv.extend(self.r.early.iter().cloned());
+        Step {
+            title: "Install the base system".into(),
+            actions: vec![retry(run(argv), 2)],
+        }
+    }
+
+    fn configure(&self) -> Step {
+        let a = self.a;
+        Step {
+            title: "Configure the system".into(),
+            actions: vec![
+                write(
+                    self.t("/etc/machine-id"),
+                    format!("{}\n", self.ctx.machine_id),
+                ),
+                write(self.t("/etc/hostname"), format!("{}\n", a.hostname)),
+                write(self.t("/etc/hosts"), system::hosts(&a.hostname)),
+                Action::Append {
+                    path: self.t("/etc/locale.gen"),
+                    text: system::locale_gen(a),
+                },
+                chroot(s(&["locale-gen"])),
+                write(self.t("/etc/locale.conf"), system::locale_conf(a)),
+                write(self.t("/etc/vconsole.conf"), system::vconsole_conf(a)),
+                chroot(vec![
+                    "ln".into(),
+                    "-sf".into(),
+                    format!("/usr/share/zoneinfo/{}", a.locale.timezone),
+                    "/etc/localtime".into(),
+                ]),
+                optional(chroot(s(&["hwclock", "--systohc"]))),
+            ],
+        }
+    }
+
+    fn packages(&self) -> Option<Step> {
+        let mut pkgs: Vec<String> = self.r.packages.iter().cloned().collect();
+        for p in &self.a.packages.extra {
+            if !pkgs.contains(p) {
+                pkgs.push(p.clone());
+            }
+        }
+        if !self.r.pkgbuilds.is_empty() && !pkgs.iter().any(|p| p == "git") {
+            pkgs.push("git".into());
+        }
+        if pkgs.is_empty() {
+            return None;
+        }
+        let mut argv = s(&["pacman", "-Syu", "--noconfirm", "--needed"]);
+        argv.extend(pkgs);
+        Some(Step {
+            title: "Install selected packages".into(),
+            actions: vec![retry(chroot(argv), 2)],
+        })
+    }
+
+    fn user(&self) -> Step {
+        let u = &self.a.user;
+        let shell = self
+            .r
+            .login_shell
+            .clone()
+            .unwrap_or_else(|| "/bin/bash".into());
+        let mut actions = vec![chroot(vec![
+            "useradd".into(),
+            "--create-home".into(),
+            "--groups".into(),
+            system::USER_GROUPS.join(","),
+            "--shell".into(),
+            shell,
+            "--comment".into(),
+            u.full_name.clone(),
+            u.name.clone(),
+        ])];
+        let (pw, hashed) = match &u.password_hash {
+            Some(h) => (h.clone(), true),
+            None => (u.password.expose().to_owned(), false),
+        };
+        actions.push(chpasswd(&u.name, &pw, hashed));
+        match u.root {
+            RootLogin::Locked => actions.push(chroot(s(&["passwd", "--lock", "root"]))),
+            RootLogin::Same => actions.push(chpasswd("root", &pw, hashed)),
+            RootLogin::Separate => match &u.root_password_hash {
+                Some(h) => actions.push(chpasswd("root", h, true)),
+                None => actions.push(chpasswd("root", u.root_password.expose(), false)),
+            },
+        }
+        // What Calamares' users module writes.
+        actions.push(Action::Write {
+            path: self.t("/etc/sudoers.d/10-installer"),
+            content: Content::Text("%wheel ALL=(ALL) ALL\n".into()),
+            mode: 0o440,
+        });
+        Step {
+            title: format!("Create user {}", u.name),
+            actions,
+        }
+    }
+
+    fn fstab(&self) -> Step {
+        let plan = disk::plan(self.a);
+        Step {
+            title: "Write the filesystem table".into(),
+            actions: vec![Action::Fstab {
+                dest: self.t("/etc/fstab"),
+                root: system::root_entry(self.a.filesystem, &self.ctx.root_uuid, plan.root.len()),
+                esp: plan.esp,
+            }],
+        }
+    }
+
+    fn initramfs(&self) -> Step {
+        Step {
+            title: "Build the initramfs".into(),
+            actions: vec![
+                write(
+                    self.t("/etc/mkinitcpio.conf.d/20-cachyinstall.conf"),
+                    system::mkinitcpio_conf(self.a.filesystem, self.plymouth()),
+                ),
+                chroot(s(&["mkinitcpio", "-P"])),
+            ],
+        }
+    }
+
+    fn bootloader(&self) -> Step {
+        let params = system::kernel_params(self.a, self.plymouth());
+        let loader = self.a.boot.loader;
+        let actions = match loader {
+            Bootloader::SystemdBoot => vec![
+                chroot(s(&["bootctl", "install"])),
+                Action::SetVar {
+                    path: self.t("/etc/sdboot-manage.conf"),
+                    key: "LINUX_OPTIONS".into(),
+                    value: params,
+                },
+                chroot(s(&["sdboot-manage", "gen"])),
+            ],
+            Bootloader::Limine => vec![
+                write(
+                    self.t("/boot/limine.conf"),
+                    system::limine_conf(&self.ctx.machine_id),
+                ),
+                write(
+                    self.t("/etc/default/limine"),
+                    system::limine_default(&self.ctx.root_uuid, &params),
+                ),
+                chroot(s(&["limine-install"])),
+                chroot(s(&["limine-update"])),
+            ],
+            Bootloader::Grub => vec![
+                Action::SetVar {
+                    path: self.t("/etc/default/grub"),
+                    key: "GRUB_CMDLINE_LINUX_DEFAULT".into(),
+                    value: params,
+                },
+                chroot(s(&[
+                    "grub-install",
+                    "--target=x86_64-efi",
+                    "--efi-directory=/boot",
+                    "--bootloader-id=cachyos",
+                    "--recheck",
+                ])),
+                chroot(s(&["grub-mkconfig", "-o", "/boot/grub/grub.cfg"])),
+            ],
+        };
+        Step {
+            title: format!("Install {}", loader.name()),
+            actions,
+        }
+    }
+
+    fn services(&self) -> Step {
+        let mut units: Vec<String> = system::BASE_SERVICES
+            .iter()
+            .map(|u| (*u).to_owned())
+            .collect();
+        for u in &self.r.services {
+            if !units.contains(u) {
+                units.push(u.clone());
+            }
+        }
+        let mut argv = s(&["systemctl", "enable"]);
+        argv.extend(units);
+        let mut actions = vec![chroot(argv)];
+        if !self.r.user_services.is_empty() {
+            let mut argv = s(&["systemctl", "--global", "enable"]);
+            argv.extend(self.r.user_services.iter().cloned());
+            actions.push(chroot(argv));
+        }
+        Step {
+            title: "Enable services".into(),
+            actions,
+        }
+    }
+
+    fn aur(&self) -> Option<Step> {
+        let r = self.r;
+        if r.aur.is_empty() && r.pkgbuilds.is_empty() {
+            return None;
+        }
+        let user = &self.a.user.name;
+        let home = format!("/home/{user}");
+        let sudoers = self.t("/etc/sudoers.d/99-cachyinstall-build");
+        let mut actions = vec![Action::Write {
+            path: sudoers.clone(),
+            content: Content::Text(format!("{user} ALL=(ALL) NOPASSWD: ALL\n")),
+            mode: 0o440,
+        }];
+        let helper = r.aur_helper;
+        if !r.aur.is_empty()
+            && let Some(h) = helper
+        {
+            let mut argv: Vec<String> = match h {
+                AurHelper::Paru => s(&["paru", "-S", "--noconfirm", "--needed", "--skipreview"]),
+                AurHelper::Yay => s(&[
+                    "yay",
+                    "-S",
+                    "--noconfirm",
+                    "--needed",
+                    "--answerdiff",
+                    "None",
+                    "--answerclean",
+                    "None",
+                ]),
+                AurHelper::Aura => s(&["aura", "-A", "--noconfirm", "--needed"]),
+            };
+            argv.extend(r.aur.iter().cloned());
+            actions.push(retry(as_user(chroot(argv), user), 1));
+        }
+        let mut cloned: Vec<&str> = Vec::new();
+        for p in &r.pkgbuilds {
+            let dir = format!("{home}/.cache/cachyinstall/{}", repo_dir(&p.repo));
+            if !cloned.contains(&p.repo.as_str()) {
+                cloned.push(&p.repo);
+                actions.push(retry(
+                    as_user(
+                        chroot(vec![
+                            "git".into(),
+                            "clone".into(),
+                            "--depth".into(),
+                            "1".into(),
+                            p.repo.clone(),
+                            dir.clone(),
+                        ]),
+                        user,
+                    ),
+                    2,
+                ));
+            }
+            let pkgdir = format!("{dir}/{}", p.path);
+            let argv = match helper {
+                Some(h) if h.builds_pkgbuilds() => {
+                    let mut v = vec![h.command().to_owned(), "-Bi".into(), "--noconfirm".into()];
+                    if h == AurHelper::Paru {
+                        v.push("--skipreview".into());
+                    }
+                    v.push(pkgdir);
+                    v
+                }
+                _ => vec![
+                    "env".into(),
+                    "-C".into(),
+                    pkgdir,
+                    "makepkg".into(),
+                    "--syncdeps".into(),
+                    "--install".into(),
+                    "--noconfirm".into(),
+                ],
+            };
+            actions.push(as_user(chroot(argv), user));
+        }
+        actions.push(Action::Remove { path: sudoers });
+        Some(Step {
+            title: "Build AUR packages and PKGBUILDs".into(),
+            actions,
+        })
+    }
+
+    fn commands(&self) -> Option<Step> {
+        let mut actions: Vec<Action> = self.r.commands.iter().map(|c| chroot(c.clone())).collect();
+        for c in &self.r.user_commands {
+            actions.push(as_user(chroot(c.clone()), &self.a.user.name));
+        }
+        (!actions.is_empty()).then(|| Step {
+            title: "Run package setup commands".into(),
+            actions,
+        })
+    }
+
+    fn finish(&self) -> Step {
+        Step {
+            title: "Finish".into(),
+            actions: vec![
+                Action::SaveLog {
+                    dest: self.t("/var/log/cachyinstall.log"),
+                },
+                run(s(&["sync"])),
+                optional(run(vec![
+                    "umount".into(),
+                    "--recursive".into(),
+                    self.ctx.target.clone(),
+                ])),
+            ],
+        }
+    }
+}
+
+fn chpasswd(user: &str, password: &str, hashed: bool) -> Action {
+    let mut argv = vec!["chpasswd".to_owned()];
+    if hashed {
+        argv.push("--encrypted".into());
+    }
+    Action::Chroot {
+        argv,
+        user: None,
+        stdin: Some(Secret::new(format!("{user}:{password}\n"))),
+        optional: false,
+        retries: 0,
+    }
+}
+
+/// A directory name for a git URL: its last path segment without `.git`.
+pub fn repo_dir(url: &str) -> String {
+    let last = url
+        .trim_end_matches('/')
+        .rsplit('/')
+        .next()
+        .unwrap_or("repo");
+    let name = last.strip_suffix(".git").unwrap_or(last);
+    let clean: String = name
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+        .collect();
+    if clean.is_empty() || clean.starts_with('.') {
+        "repo".into()
+    } else {
+        clean
+    }
+}
+
+/// Quotes a word for a POSIX shell.
+pub fn shell_quote(w: &str) -> String {
+    if !w.is_empty()
+        && w.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-_./:=+,@%".contains(&b))
+    {
+        w.to_owned()
+    } else {
+        format!("'{}'", w.replace('\'', r"'\''"))
+    }
+}
+
+/// A command line, quoted for a POSIX shell.
+pub fn shell_quote_all(argv: &[String]) -> String {
+    argv.iter()
+        .map(|w| shell_quote(w))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn join(argv: &[String]) -> String {
+    shell_quote_all(argv)
+}
+
+impl Action {
+    /// The command line this action runs (for chroot actions: the full `arch-chroot`
+    /// line). `None` for actions the installer performs itself.
+    pub fn command(&self, target: &str) -> Option<Vec<String>> {
+        match self {
+            Self::Run { argv, .. } => Some(argv.clone()),
+            Self::Chroot { argv, user, .. } => {
+                let mut v = vec!["arch-chroot".to_owned()];
+                if let Some(u) = user {
+                    v.extend(["-u".into(), u.clone(), target.into()]);
+                    v.extend([
+                        "env".into(),
+                        "-C".into(),
+                        format!("/home/{u}"),
+                        format!("HOME=/home/{u}"),
+                        format!("USER={u}"),
+                        format!("LOGNAME={u}"),
+                    ]);
+                } else {
+                    v.push(target.into());
+                }
+                v.extend(argv.iter().cloned());
+                Some(v)
+            }
+            _ => None,
+        }
+    }
+
+    /// One line for logs and the progress screen. Secrets are hidden.
+    pub fn describe(&self, target: &str) -> String {
+        if let Some(cmd) = self.command(target) {
+            return join(&cmd);
+        }
+        match self {
+            Self::Write { path, mode, .. } => format!("write {path} ({mode:o})"),
+            Self::Append { path, .. } => format!("append to {path}"),
+            Self::SetVar { path, key, value } => format!("set {key}=\"{value}\" in {path}"),
+            Self::PacmanConf { source, dest, isa } => {
+                format!("{source} -> {dest} with {} repositories", isa.name())
+            }
+            Self::Fstab { dest, .. } => format!("write {dest}"),
+            Self::Remove { path } => format!("rm -f {path}"),
+            Self::SaveLog { dest } => format!("save log to {dest}"),
+            Self::Run { .. } | Self::Chroot { .. } => unreachable!("handled above"),
+        }
+    }
+}
+
+impl Plan {
+    /// Number of actions.
+    pub fn len(&self) -> usize {
+        self.steps.iter().map(|s| s.actions.len()).sum()
+    }
+
+    /// Whether there is nothing to do.
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// The plan as a readable bash script. Secrets show as `<hidden>`; actions the
+    /// installer performs itself are shown as their shell equivalent.
+    pub fn to_script(&self, target: &str) -> String {
+        let mut out = String::from(
+            "#!/usr/bin/env bash\n# Install plan written by cachyinstall. Secrets are shown as <hidden>.\nset -euo pipefail\n",
+        );
+        for step in &self.steps {
+            let _ = write!(out, "\n# === {} ===\n", step.title);
+            for a in &step.actions {
+                out.push_str(&script_line(a, target));
+                out.push('\n');
+            }
+        }
+        out
+    }
+}
+
+fn script_line(a: &Action, target: &str) -> String {
+    match a {
+        Action::Run {
+            stdin,
+            optional,
+            retries,
+            ..
+        }
+        | Action::Chroot {
+            stdin,
+            optional,
+            retries,
+            ..
+        } => {
+            let mut line = join(&a.command(target).unwrap_or_default());
+            if stdin.is_some() {
+                line = format!("printf '%s\\n' '<hidden>' | {line}");
+            }
+            if *retries > 0 {
+                line = format!("{line}  # retried {retries}x");
+            }
+            if *optional {
+                line = format!("{line} || true");
+            }
+            line
+        }
+        Action::Write {
+            path,
+            content,
+            mode,
+        } => match content {
+            Content::Text(t) => format!(
+                "install -Dm{mode:o} /dev/stdin {} <<'EOF'\n{}EOF",
+                shell_quote(path),
+                if t.ends_with('\n') {
+                    t.clone()
+                } else {
+                    format!("{t}\n")
+                }
+            ),
+            Content::Secret(_) => format!(
+                "install -Dm{mode:o} /dev/stdin {} <<< '<hidden>'",
+                shell_quote(path)
+            ),
+        },
+        Action::Append { path, text } => format!("cat >> {} <<'EOF'\n{text}EOF", shell_quote(path)),
+        Action::SetVar { path, key, value } => format!(
+            "sed -i 's|^#\\?{key}=.*|{key}=\"{value}\"|' {}",
+            shell_quote(path)
+        ),
+        Action::PacmanConf { source, dest, isa } => format!(
+            "cp {source} {}  # plus [{}] repositories in front of [cachyos]",
+            shell_quote(dest),
+            isa.name()
+        ),
+        Action::Fstab { dest, root, esp } => format!(
+            "cat > {} <<EOF\n{} {} {} {} 0 {}\nUUID=$(blkid -s UUID -o value {esp}) /boot vfat defaults,umask=0077 0 2\ntmpfs /tmp tmpfs defaults,noatime,mode=1777 0 0\nEOF",
+            shell_quote(dest),
+            root.source,
+            root.target,
+            root.fstype,
+            root.options,
+            root.pass
+        ),
+        Action::Remove { path } => format!("rm -f {}", shell_quote(path)),
+        Action::SaveLog { dest } => format!("cp /var/log/cachyinstall.log {}", shell_quote(dest)),
+    }
+}
+
+#[cfg(test)]
+mod tests;

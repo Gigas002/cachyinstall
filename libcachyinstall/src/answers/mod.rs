@@ -1,0 +1,604 @@
+//! What the user chose: everything the plan is built from.
+//!
+//! Answers round-trip through TOML (`--answers`, F2 in the TUI). Passwords are never
+//! written: a file carries crypt(3) hashes (`*_hash`) at most, and the TUI keeps typed
+//! passwords in [`Secret`]s that serialization skips.
+
+use std::collections::BTreeSet;
+use std::fmt;
+
+use serde::{Deserialize, Serialize};
+
+use crate::bcachefs::BcachefsOptions;
+use crate::catalog::{Catalog, ItemRef, is_package_name};
+use crate::error::{Error, Result};
+use crate::hardware::Hardware;
+
+/// Kernels the installer offers. Each is installed with its `-headers` package, which the
+/// bcachefs DKMS module needs.
+pub const KERNELS: &[&str] = &[
+    "linux-cachyos",
+    "linux-cachyos-lts",
+    "linux-cachyos-bore",
+    "linux-cachyos-eevdf",
+    "linux-cachyos-bmq",
+    "linux-cachyos-rt-bore",
+    "linux-cachyos-server",
+    "linux-cachyos-hardened",
+    "linux-cachyos-rc",
+];
+
+/// Usernames that already exist on a fresh system or have special meaning.
+const RESERVED_USERS: &[&str] = &[
+    "root",
+    "bin",
+    "daemon",
+    "mail",
+    "ftp",
+    "http",
+    "nobody",
+    "dbus",
+    "polkitd",
+    "git",
+    "systemd-coredump",
+    "systemd-network",
+    "systemd-oom",
+    "systemd-journal-remote",
+    "systemd-resolve",
+    "systemd-timesync",
+    "tss",
+    "uuidd",
+    "avahi",
+    "greeter",
+    "alpm",
+];
+
+/// A password or passphrase typed in the TUI. Never printed, logged or serialized.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct Secret(String);
+
+impl Secret {
+    /// Wraps a value.
+    pub fn new(s: impl Into<String>) -> Self {
+        Self(s.into())
+    }
+
+    /// The value, for feeding to a process's stdin.
+    pub fn expose(&self) -> &str {
+        &self.0
+    }
+
+    /// Whether nothing was typed.
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+}
+
+impl fmt::Debug for Secret {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Secret(<hidden>)")
+    }
+}
+
+/// All answers.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Answers {
+    /// Language, formats, keymap, timezone.
+    pub locale: Locale,
+    /// The machine's name.
+    pub hostname: String,
+    /// The user account.
+    pub user: User,
+    /// Partitioning.
+    pub disk: Layout,
+    /// Root filesystem.
+    pub filesystem: Filesystem,
+    /// bcachefs options (used when `filesystem = "bcachefs"`).
+    pub bcachefs: BcachefsOptions,
+    /// Bootloader and kernels.
+    pub boot: Boot,
+    /// Optional software.
+    pub packages: Packages,
+    /// Rank mirrors before installing (`cachyos-rate-mirrors`), as CachyOS does.
+    pub rank_mirrors: bool,
+    /// Install drivers with `chwd --autoconfigure`, as CachyOS does.
+    pub drivers: bool,
+}
+
+/// Locale settings.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Locale {
+    /// `LANG`, e.g. `en_US.UTF-8`.
+    pub lang: String,
+    /// Locale for numbers, dates, units (`LC_*` except messages); `lang` when empty.
+    pub formats: String,
+    /// Console keymap (`/etc/vconsole.conf`).
+    pub keymap: String,
+    /// `Region/City`.
+    pub timezone: String,
+}
+
+/// The user account.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct User {
+    /// Login name.
+    pub name: String,
+    /// GECOS full name; may be empty.
+    pub full_name: String,
+    /// Password typed in the TUI.
+    #[serde(skip)]
+    pub password: Secret,
+    /// crypt(3) hash, for unattended installs (`openssl passwd -6`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub password_hash: Option<String>,
+    /// How root logs in.
+    pub root: RootLogin,
+    /// Root's password when `root = "separate"`.
+    #[serde(skip)]
+    pub root_password: Secret,
+    /// Root's crypt(3) hash when `root = "separate"`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub root_password_hash: Option<String>,
+}
+
+/// Root's password.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum RootLogin {
+    /// Locked; use sudo.
+    #[default]
+    Locked,
+    /// The user's password.
+    Same,
+    /// Its own password.
+    Separate,
+}
+
+/// Partitioning.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields, tag = "mode", rename_all = "lowercase")]
+pub enum Layout {
+    /// Erase `disk`: a new GPT with an ESP and one root partition. `extra` disks are
+    /// erased too and join a bcachefs root as members.
+    Wipe {
+        /// The disk getting the ESP.
+        disk: Member,
+        /// ESP size in MiB.
+        esp_size_mib: u64,
+        /// More whole disks for a multi-device bcachefs.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        extra: Vec<Member>,
+    },
+    /// Use existing partitions.
+    Manual {
+        /// The EFI system partition.
+        esp: String,
+        /// Format the ESP (otherwise it's reused, e.g. for dual boot).
+        format_esp: bool,
+        /// Root partitions; more than one only for bcachefs.
+        root: Vec<Member>,
+    },
+}
+
+/// A device of the root filesystem, with its bcachefs device options.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Member {
+    /// Disk (wipe) or partition (manual).
+    pub device: String,
+    /// bcachefs device label, e.g. `ssd.fast` (targets refer to it).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    /// bcachefs durability.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub durability: Option<u8>,
+}
+
+impl Member {
+    /// A member with default options.
+    pub fn new(device: impl Into<String>) -> Self {
+        Self {
+            device: device.into(),
+            ..Self::default()
+        }
+    }
+}
+
+/// Root filesystem type.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Filesystem {
+    /// bcachefs (DKMS module).
+    #[default]
+    Bcachefs,
+    /// ext4.
+    Ext4,
+    /// XFS.
+    Xfs,
+}
+
+impl Filesystem {
+    /// All, in display order.
+    pub const ALL: [Self; 3] = [Self::Bcachefs, Self::Ext4, Self::Xfs];
+
+    /// The name `mount -t` and fstab use.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Bcachefs => "bcachefs",
+            Self::Ext4 => "ext4",
+            Self::Xfs => "xfs",
+        }
+    }
+}
+
+/// Bootloader.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Bootloader {
+    /// systemd-boot with CachyOS's `sdboot-manage`.
+    #[default]
+    SystemdBoot,
+    /// Limine with `limine-mkinitcpio-hook`.
+    Limine,
+    /// GRUB.
+    Grub,
+}
+
+impl Bootloader {
+    /// All, in display order.
+    pub const ALL: [Self; 3] = [Self::SystemdBoot, Self::Limine, Self::Grub];
+
+    /// Display name.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::SystemdBoot => "systemd-boot",
+            Self::Limine => "Limine",
+            Self::Grub => "GRUB",
+        }
+    }
+}
+
+/// Bootloader and kernels.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Boot {
+    /// Bootloader.
+    pub loader: Bootloader,
+    /// Kernels, from [`KERNELS`].
+    pub kernels: Vec<String>,
+    /// Kernel parameters besides `root=` (and `splash` with plymouth).
+    pub cmdline: String,
+}
+
+/// Optional software.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Packages {
+    /// Catalog items, `<category>/<item>`. Absent: the catalog's defaults.
+    pub selected: Option<Vec<String>>,
+    /// More repository packages.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub extra: Vec<String>,
+}
+
+impl Default for Answers {
+    fn default() -> Self {
+        Self {
+            locale: Locale::default(),
+            hostname: "cachyos".into(),
+            user: User::default(),
+            disk: Layout::Wipe {
+                disk: Member::default(),
+                esp_size_mib: 2048,
+                extra: Vec::new(),
+            },
+            filesystem: Filesystem::default(),
+            bcachefs: BcachefsOptions::default(),
+            boot: Boot::default(),
+            packages: Packages::default(),
+            rank_mirrors: true,
+            drivers: true,
+        }
+    }
+}
+
+impl Default for Locale {
+    fn default() -> Self {
+        Self {
+            lang: "en_US.UTF-8".into(),
+            formats: String::new(),
+            keymap: "us".into(),
+            timezone: "UTC".into(),
+        }
+    }
+}
+
+impl Default for User {
+    fn default() -> Self {
+        Self {
+            name: String::new(),
+            full_name: String::new(),
+            password: Secret::default(),
+            password_hash: None,
+            root: RootLogin::Locked,
+            root_password: Secret::default(),
+            root_password_hash: None,
+        }
+    }
+}
+
+impl Default for Boot {
+    fn default() -> Self {
+        Self {
+            loader: Bootloader::default(),
+            // What CachyOS installs.
+            kernels: vec!["linux-cachyos".into(), "linux-cachyos-lts".into()],
+            cmdline: "nowatchdog quiet".into(),
+        }
+    }
+}
+
+impl Answers {
+    /// Parses answers. `what` names the source in errors.
+    pub fn parse(text: &str, what: &str) -> Result<Self> {
+        toml::from_str(text).map_err(|source| Error::Toml {
+            what: what.to_owned(),
+            source,
+        })
+    }
+
+    /// The answers as TOML. Passwords are left out; hashes are kept.
+    pub fn to_toml(&self) -> String {
+        // Plain data structs always serialize.
+        toml::to_string_pretty(self).expect("answers serialize")
+    }
+
+    /// The selected catalog items (the catalog's defaults when none are listed).
+    /// Unparsable entries are kept out here and reported by [`Answers::validate`].
+    pub fn selection(&self, catalog: &Catalog) -> BTreeSet<ItemRef> {
+        match &self.packages.selected {
+            None => catalog.defaults(),
+            Some(list) => list.iter().filter_map(|s| ItemRef::parse(s)).collect(),
+        }
+    }
+
+    /// Stores a selection.
+    pub fn set_selection(&mut self, selection: &BTreeSet<ItemRef>) {
+        self.packages.selected = Some(selection.iter().map(ToString::to_string).collect());
+    }
+
+    /// The root filesystem's members, in order (the ESP disk's member first).
+    pub fn members(&self) -> Vec<&Member> {
+        match &self.disk {
+            Layout::Wipe { disk, extra, .. } => std::iter::once(disk).chain(extra).collect(),
+            Layout::Manual { root, .. } => root.iter().collect(),
+        }
+    }
+
+    /// Every problem that keeps these answers from being installed on `hw`.
+    pub fn problems(&self, catalog: &Catalog, hw: &Hardware) -> Vec<String> {
+        let mut p = Vec::new();
+        self.check_locale(hw, &mut p);
+        self.check_user(&mut p);
+        self.check_disk(hw, &mut p);
+        self.check_boot(&mut p);
+        if self.filesystem == Filesystem::Bcachefs {
+            p.extend(self.bcachefs.problems(&self.members()));
+        }
+        self.check_packages(catalog, &mut p);
+        if !hw.uefi {
+            p.push("this machine booted without UEFI; only UEFI installs are supported".into());
+        }
+        p
+    }
+
+    /// [`Answers::problems`] as a result.
+    pub fn validate(&self, catalog: &Catalog, hw: &Hardware) -> Result<()> {
+        let p = self.problems(catalog, hw);
+        if p.is_empty() {
+            Ok(())
+        } else {
+            Err(Error::Answers(p))
+        }
+    }
+
+    fn check_locale(&self, hw: &Hardware, p: &mut Vec<String>) {
+        let l = &self.locale;
+        let known = |list: &[String], v: &str| list.is_empty() || list.iter().any(|x| x == v);
+        if !known(&hw.locales, &l.lang) {
+            p.push(format!("unknown language `{}`", l.lang));
+        }
+        if !l.formats.is_empty() && !known(&hw.locales, &l.formats) {
+            p.push(format!("unknown formats locale `{}`", l.formats));
+        }
+        if !known(&hw.keymaps, &l.keymap) {
+            p.push(format!("unknown keymap `{}`", l.keymap));
+        }
+        if !known(&hw.timezones, &l.timezone)
+            || l.timezone.contains("..")
+            || l.timezone.starts_with('/')
+        {
+            p.push(format!("unknown timezone `{}`", l.timezone));
+        }
+        let h = &self.hostname;
+        if h.is_empty()
+            || h.len() > 63
+            || h.starts_with('-')
+            || !h
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+        {
+            p.push(format!(
+                "hostname `{h}` must be 1-63 lowercase letters, digits and dashes"
+            ));
+        }
+    }
+
+    fn check_user(&self, p: &mut Vec<String>) {
+        let u = &self.user;
+        let n = &u.name;
+        let valid = !n.is_empty()
+            && n.len() <= 32
+            && n.starts_with(|c: char| c.is_ascii_lowercase() || c == '_')
+            && n.bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-');
+        if !valid {
+            p.push(format!("username `{n}` must start with a lowercase letter and have only lowercase letters, digits, - and _"));
+        } else if RESERVED_USERS.contains(&n.as_str()) {
+            p.push(format!("username `{n}` is reserved"));
+        }
+        if u.full_name.contains([':', '\n', ',']) {
+            p.push("full name can't contain `:`, `,` or line breaks".into());
+        }
+        if u.password.is_empty() && u.password_hash.is_none() {
+            p.push("the user needs a password".into());
+        }
+        if u.root == RootLogin::Separate
+            && u.root_password.is_empty()
+            && u.root_password_hash.is_none()
+        {
+            p.push("root needs a password (or lock it / reuse the user's)".into());
+        }
+        for (what, h) in [
+            ("password_hash", &u.password_hash),
+            ("root_password_hash", &u.root_password_hash),
+        ] {
+            if let Some(h) = h
+                && (!h.starts_with('$') || h.contains([':', '\n']))
+            {
+                p.push(format!(
+                    "{what} must be a crypt(3) hash such as `openssl passwd -6` prints"
+                ));
+            }
+        }
+    }
+
+    fn check_disk(&self, hw: &Hardware, p: &mut Vec<String>) {
+        let members = self.members();
+        let mut seen = BTreeSet::new();
+        match &self.disk {
+            Layout::Wipe {
+                disk,
+                esp_size_mib,
+                extra,
+            } => {
+                for m in std::iter::once(disk).chain(extra) {
+                    match hw.disk(&m.device) {
+                        None if m.device.is_empty() => p.push("pick a disk to install to".into()),
+                        None => p.push(format!("`{}` is not a disk on this machine", m.device)),
+                        Some(d) if d.in_use => p.push(format!(
+                            "`{}` is in use (mounted, or holds the live system)",
+                            m.device
+                        )),
+                        Some(d) => {
+                            let need = (*esp_size_mib + 8 * 1024) * 1024 * 1024;
+                            if m.device == disk.device && d.size < need {
+                                p.push(format!(
+                                    "`{}` is too small: it needs at least {} GiB",
+                                    m.device,
+                                    need >> 30
+                                ));
+                            }
+                        }
+                    }
+                    if !seen.insert(m.device.as_str()) {
+                        p.push(format!("`{}` is listed twice", m.device));
+                    }
+                }
+                if *esp_size_mib < 512 {
+                    p.push("the EFI partition needs at least 512 MiB".into());
+                }
+            }
+            Layout::Manual {
+                esp,
+                format_esp,
+                root,
+            } => {
+                match hw.partition(esp) {
+                    None => p.push(format!(
+                        "`{esp}` is not a partition on this machine (EFI partition)"
+                    )),
+                    Some((_, part)) => {
+                        if !format_esp && part.fstype.as_deref() != Some("vfat") {
+                            p.push(format!(
+                                "`{esp}` is not FAT; format it or pick the EFI partition"
+                            ));
+                        }
+                        if part.mounted {
+                            p.push(format!("`{esp}` is mounted; unmount it first"));
+                        }
+                    }
+                }
+                if root.is_empty() {
+                    p.push("pick a root partition".into());
+                }
+                for m in root {
+                    match hw.partition(&m.device) {
+                        None => {
+                            p.push(format!("`{}` is not a partition on this machine", m.device))
+                        }
+                        Some((_, part)) if part.mounted => {
+                            p.push(format!("`{}` is mounted; unmount it first", m.device));
+                        }
+                        Some(_) => {}
+                    }
+                    if m.device == *esp {
+                        p.push(format!(
+                            "`{}` can't be both the EFI and a root partition",
+                            m.device
+                        ));
+                    }
+                    if !seen.insert(m.device.as_str()) {
+                        p.push(format!("`{}` is listed twice", m.device));
+                    }
+                }
+            }
+        }
+        if self.filesystem != Filesystem::Bcachefs && members.len() > 1 {
+            p.push(format!(
+                "only bcachefs can span several devices, not {}",
+                self.filesystem.name()
+            ));
+        }
+    }
+
+    fn check_boot(&self, p: &mut Vec<String>) {
+        if self.boot.kernels.is_empty() {
+            p.push("pick at least one kernel".into());
+        }
+        for k in &self.boot.kernels {
+            if !KERNELS.contains(&k.as_str()) {
+                p.push(format!("unknown kernel `{k}`"));
+            }
+        }
+        if self.boot.cmdline.contains(['\n', '"', '\'', '\\']) {
+            p.push("kernel parameters can't contain quotes, backslashes or line breaks".into());
+        }
+    }
+
+    fn check_packages(&self, catalog: &Catalog, p: &mut Vec<String>) {
+        if let Some(list) = &self.packages.selected {
+            for s in list {
+                if ItemRef::parse(s).is_none() {
+                    p.push(format!(
+                        "package selection `{s}` must look like `category/item`"
+                    ));
+                }
+            }
+        }
+        if let Err(e) = catalog.resolve(&self.selection(catalog)) {
+            p.extend(e);
+        }
+        for x in &self.packages.extra {
+            if !is_package_name(x) {
+                p.push(format!("`{x}` is not a valid package name"));
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

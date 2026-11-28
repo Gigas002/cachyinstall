@@ -1,28 +1,15 @@
-//! Workspace library crate boilerplate.
+//! Library of cachyinstall: the catalog, the answers, hardware probing parsers, and the
+//! install plan they produce. No UI.
 
-/// Returns a greeting for the given name.
-pub fn greet(name: &str) -> String {
-    format!("Hello, {name}!")
-}
+pub mod answers;
+pub mod bcachefs;
+pub mod catalog;
+pub mod disk;
+pub mod error;
+pub mod hardware;
+pub mod pacman;
+pub mod plan;
+pub mod runner;
+pub mod system;
 
-#[cfg(feature = "extra")]
-/// Returns an extra greeting when the `extra` feature is enabled.
-pub fn extra_greet(name: &str) -> String {
-    format!("Hello again, {name}!")
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn greet_works() {
-        assert_eq!(greet("world"), "Hello, world!");
-    }
-
-    #[cfg(feature = "extra")]
-    #[test]
-    fn extra_greet_works() {
-        assert_eq!(extra_greet("world"), "Hello again, world!");
-    }
-}
+pub use error::{Error, Result};
