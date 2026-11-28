@@ -2,7 +2,7 @@
 //! applied to the answers.
 
 use libcachyinstall::answers::{
-    Bootloader, Filesystem, KERNELS, Layout, Member, RootLogin, Secret,
+    Bootloader, Filesystem, KERNELS, Layout, Member, RootLogin, Secret, XDG_USER_DIRS,
 };
 use libcachyinstall::bcachefs::{BLOCK_SIZE, CHECKSUM, COMPRESSION, STR_HASH};
 use libcachyinstall::hardware::{Disk, Partition};
@@ -109,6 +109,8 @@ pub enum FieldId {
     MkfsExtra,
     MemberLabel(usize),
     MemberDurability(usize),
+    /// A home folder's name (`HomeDirs::entries` order).
+    HomeDir(usize),
     Loader,
     Kernels,
     Cmdline,
@@ -473,6 +475,22 @@ pub fn fields(w: &Wizard, page: Page) -> Vec<Field> {
                     &w.root_password2,
                     "Type it again.",
                 ));
+            }
+            let xdg = w
+                .session
+                .catalog
+                .resolve(&w.selection)
+                .is_ok_and(|r| r.packages.contains(XDG_USER_DIRS));
+            if xdg {
+                f.push(heading("home folders (xdg-user-dirs)"));
+                for (i, (_, label, name)) in a.home_dirs.entries().into_iter().enumerate() {
+                    f.push(text(
+                        FieldId::HomeDir(i),
+                        label,
+                        name,
+                        "The folder's name in your home; empty: not created.",
+                    ));
+                }
             }
         }
         Page::Summary => {
@@ -848,6 +866,12 @@ pub fn text_value(w: &Wizard, id: FieldId) -> String {
         FieldId::Cmdline => a.boot.cmdline.clone(),
         FieldId::UserName => a.user.name.clone(),
         FieldId::FullName => a.user.full_name.clone(),
+        FieldId::HomeDir(i) => a
+            .home_dirs
+            .entries()
+            .get(i)
+            .map(|e| e.2.to_owned())
+            .unwrap_or_default(),
         _ => String::new(),
     }
 }
@@ -915,6 +939,11 @@ pub fn set_text(w: &mut Wizard, id: FieldId, v: String) -> Result<(), String> {
         FieldId::Cmdline => a.boot.cmdline = v.split_whitespace().collect::<Vec<_>>().join(" "),
         FieldId::UserName => a.user.name = v.trim().to_owned(),
         FieldId::FullName => a.user.full_name = v.trim().to_owned(),
+        FieldId::HomeDir(i) => {
+            if let Some(name) = a.home_dirs.get_mut(i) {
+                *name = v.trim().to_owned();
+            }
+        }
         FieldId::Password => {
             a.user.password = Secret::new(v);
             a.user.password_hash = None;

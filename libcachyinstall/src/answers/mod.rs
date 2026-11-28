@@ -31,6 +31,9 @@ pub const KERNELS: &[&str] = &[
 /// Smallest root filesystem (MiB): the base system, two kernels with headers, and room.
 pub const MIN_ROOT_MIB: u64 = 8 * 1024;
 
+/// The package whose home folders `home_dirs` configures.
+pub const XDG_USER_DIRS: &str = "xdg-user-dirs";
+
 /// Smallest extra device of a bcachefs filesystem.
 const MIN_DEVICE: u64 = 1 << 30;
 /// Smallest reused EFI partition: it holds the kernels and initramfs images (`/boot`).
@@ -108,6 +111,8 @@ pub struct Answers {
     pub ext4: MkfsOptions,
     /// XFS options (used when `filesystem = "xfs"`).
     pub xfs: MkfsOptions,
+    /// Home folders xdg-user-dirs creates (used when it is selected).
+    pub home_dirs: HomeDirs,
     /// Bootloader and kernels.
     pub boot: Boot,
     /// Optional software.
@@ -148,6 +153,116 @@ impl MkfsOptions {
                 p.push(format!(
                     "extra {tool} argument `{a}`: the installer sets the label and UUID itself"
                 ));
+            }
+        }
+        p
+    }
+}
+
+/// The folders xdg-user-dirs creates in each home, by name; an empty name isn't created.
+/// Written to `/etc/xdg/user-dirs.defaults`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct HomeDirs {
+    /// `DESKTOP`.
+    pub desktop: String,
+    /// `DOWNLOAD`.
+    pub download: String,
+    /// `TEMPLATES`.
+    pub templates: String,
+    /// `PUBLICSHARE`.
+    pub publicshare: String,
+    /// `DOCUMENTS`.
+    pub documents: String,
+    /// `MUSIC`.
+    pub music: String,
+    /// `PICTURES`.
+    pub pictures: String,
+    /// `VIDEOS`.
+    pub videos: String,
+}
+
+impl Default for HomeDirs {
+    fn default() -> Self {
+        Self {
+            desktop: "Desktop".into(),
+            download: "Downloads".into(),
+            templates: String::new(),
+            publicshare: String::new(),
+            documents: "Documents".into(),
+            music: String::new(),
+            pictures: "Pictures".into(),
+            videos: String::new(),
+        }
+    }
+}
+
+impl HomeDirs {
+    /// Number of folders.
+    pub const LEN: usize = 8;
+
+    /// Each folder: its xdg-user-dirs key, a label, and the name.
+    pub fn entries(&self) -> [(&'static str, &'static str, &str); Self::LEN] {
+        [
+            ("DESKTOP", "Desktop", &self.desktop),
+            ("DOWNLOAD", "Downloads", &self.download),
+            ("TEMPLATES", "Templates", &self.templates),
+            ("PUBLICSHARE", "Public", &self.publicshare),
+            ("DOCUMENTS", "Documents", &self.documents),
+            ("MUSIC", "Music", &self.music),
+            ("PICTURES", "Pictures", &self.pictures),
+            ("VIDEOS", "Videos", &self.videos),
+        ]
+    }
+
+    /// The name of folder `i` (in `entries` order), to edit.
+    pub fn get_mut(&mut self, i: usize) -> Option<&mut String> {
+        Some(match i {
+            0 => &mut self.desktop,
+            1 => &mut self.download,
+            2 => &mut self.templates,
+            3 => &mut self.publicshare,
+            4 => &mut self.documents,
+            5 => &mut self.music,
+            6 => &mut self.pictures,
+            7 => &mut self.videos,
+            _ => return None,
+        })
+    }
+
+    /// `/etc/xdg/user-dirs.defaults`: one `KEY=name` line per folder to create.
+    pub fn defaults_file(&self) -> String {
+        let mut s = String::from(
+            "# Written by cachyinstall: the folders xdg-user-dirs creates in each home.\n",
+        );
+        for (key, _, name) in self.entries() {
+            if !name.is_empty() {
+                s.push_str(&format!("{key}={name}\n"));
+            }
+        }
+        s
+    }
+
+    /// Problems with the names.
+    pub fn problems(&self) -> Vec<String> {
+        let mut p = Vec::new();
+        let mut seen = BTreeSet::new();
+        for (_, label, name) in self.entries() {
+            if name.is_empty() {
+                continue;
+            }
+            if name == "."
+                || name == ".."
+                || name.contains('/')
+                || name.chars().any(char::is_control)
+            {
+                p.push(format!(
+                    "home folder `{}` ({label}) must be a plain folder name",
+                    name.escape_debug()
+                ));
+            }
+            if !seen.insert(name) {
+                p.push(format!("home folder `{name}` is used twice"));
             }
         }
         p
@@ -347,6 +462,7 @@ impl Default for Answers {
             bcachefs: BcachefsOptions::default(),
             ext4: MkfsOptions::default(),
             xfs: MkfsOptions::default(),
+            home_dirs: HomeDirs::default(),
             boot: Boot::default(),
             packages: Packages::default(),
             rank_mirrors: true,
@@ -662,8 +778,10 @@ impl Answers {
                 }
             }
         }
-        if let Err(e) = catalog.resolve(&self.selection(catalog)) {
-            p.extend(e);
+        match catalog.resolve(&self.selection(catalog)) {
+            Ok(r) if r.packages.contains(XDG_USER_DIRS) => p.extend(self.home_dirs.problems()),
+            Ok(_) => {}
+            Err(e) => p.extend(e),
         }
         for x in &self.packages.extra {
             if !is_package_name(x) {

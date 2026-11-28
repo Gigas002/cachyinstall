@@ -559,3 +559,22 @@ fn ext4_and_xfs_take_their_own_extra_mkfs_arguments() {
     assert!(w.session.answers.xfs.extra_args.is_empty());
     assert_eq!(w.session.answers.ext4.extra_args.len(), 2);
 }
+
+#[test]
+fn home_folders_are_named_on_the_user_page() {
+    let mut w = ready();
+    w.go(Page::User);
+    assert_eq!(value(&w, FieldId::HomeDir(1)), "Downloads");
+    focus(&mut w, FieldId::HomeDir(5));
+    press(&mut w, KeyCode::Enter);
+    typing(&mut w, "Muzyka");
+    press(&mut w, KeyCode::Enter);
+    assert_eq!(w.session.answers.home_dirs.music, "Muzyka");
+    // Without xdg-user-dirs the rows are gone.
+    w.selection.retain(|r| r.item != "xdg-user-dirs");
+    assert!(
+        w.fields()
+            .iter()
+            .all(|f| !matches!(f.id, FieldId::HomeDir(_)))
+    );
+}

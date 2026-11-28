@@ -8,7 +8,7 @@
 
 use std::fmt::Write as _;
 
-use crate::answers::{Answers, Bootloader, Filesystem, RootLogin, Secret};
+use crate::answers::{Answers, Bootloader, Filesystem, RootLogin, Secret, XDG_USER_DIRS};
 use crate::catalog::{AurHelper, Catalog, Resolved};
 use crate::disk;
 use crate::error::{Error, Result};
@@ -552,7 +552,15 @@ impl Builder<'_> {
             .login_shell
             .clone()
             .unwrap_or_else(|| "/bin/bash".into());
-        let mut actions = vec![chroot(vec![
+        let mut actions = Vec::new();
+        if self.r.packages.contains(XDG_USER_DIRS) {
+            // Replaces the package's own file: it's installed by now.
+            actions.push(write(
+                self.t("/etc/xdg/user-dirs.defaults"),
+                self.a.home_dirs.defaults_file(),
+            ));
+        }
+        actions.push(chroot(vec![
             "useradd".into(),
             "--create-home".into(),
             "--groups".into(),
@@ -562,7 +570,7 @@ impl Builder<'_> {
             "--comment".into(),
             u.full_name.clone(),
             u.name.clone(),
-        ])];
+        ]));
         let (pw, hashed) = match &u.password_hash {
             Some(h) => (h.clone(), true),
             None => (u.password.expose().to_owned(), false),
@@ -575,6 +583,10 @@ impl Builder<'_> {
                 Some(h) => actions.push(chpasswd("root", h, true)),
                 None => actions.push(chpasswd("root", u.root_password.expose(), false)),
             },
+        }
+        if self.r.packages.contains(XDG_USER_DIRS) {
+            // Its unit only runs in graphical sessions: create the folders now.
+            actions.push(as_user(chroot(s(&["xdg-user-dirs-update"])), &u.name));
         }
         // What Calamares' users module writes.
         actions.push(Action::Write {

@@ -288,3 +288,31 @@ fn mkfs_extra_args() {
     a.ext4.extra_args = vec!["-Lroot".into()];
     has(&problems(&a), "extra mkfs.ext4 argument `-Lroot`");
 }
+
+#[test]
+fn home_dirs() {
+    let d = HomeDirs::default();
+    assert_eq!(
+        d.defaults_file().lines().skip(1).collect::<Vec<_>>(),
+        [
+            "DESKTOP=Desktop",
+            "DOWNLOAD=Downloads",
+            "DOCUMENTS=Documents",
+            "PICTURES=Pictures"
+        ]
+    );
+    let mut a = valid();
+    a.home_dirs.music = "dl/music".into();
+    a.home_dirs.videos = "Downloads".into();
+    let p = problems(&a);
+    has(
+        &p,
+        "home folder `dl/music` (Music) must be a plain folder name",
+    );
+    has(&p, "home folder `Downloads` is used twice");
+    // Only checked when xdg-user-dirs is selected.
+    let mut sel = Catalog::builtin().defaults();
+    sel.retain(|r| r.item != "xdg-user-dirs");
+    a.set_selection(&sel);
+    assert_eq!(problems(&a), Vec::<String>::new());
+}

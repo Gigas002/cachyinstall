@@ -68,6 +68,17 @@ extra_args = []           # e.g. ["-O", "fast_commit"]
 [xfs]
 extra_args = []           # e.g. ["-i", "sparse=1"]
 
+# Home folders xdg-user-dirs creates (when it is selected); "" = not created.
+[home_dirs]
+desktop = "Desktop"
+download = "Downloads"
+templates = ""
+publicshare = ""
+documents = "Documents"
+music = ""
+pictures = "Pictures"
+videos = ""
+
 [boot]
 loader = "systemd-boot"   # systemd-boot | limine | grub
 kernels = ["linux-cachyos"]   # add "linux-cachyos-lts" for a fallback kernel

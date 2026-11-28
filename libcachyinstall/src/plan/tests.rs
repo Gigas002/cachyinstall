@@ -572,3 +572,41 @@ fn uutils_replaces_gnu_coreutils_by_default() {
     let p = plan(&a);
     no_line(&p, "uutils");
 }
+
+#[test]
+fn home_dirs_follow_the_answers_when_xdg_user_dirs_is_selected() {
+    let mut a = answers();
+    a.home_dirs.download = "dl".into();
+    a.home_dirs.desktop = String::new();
+    let p = plan(&a);
+    let l = lines(&p);
+    let w = l
+        .iter()
+        .position(|x| x == "write /mnt/etc/xdg/user-dirs.defaults (644)")
+        .unwrap();
+    let u = l.iter().position(|x| x.contains("useradd")).unwrap();
+    let up = l
+        .iter()
+        .position(|x| x.ends_with("xdg-user-dirs-update"))
+        .unwrap();
+    assert!(w < u && u < up, "{l:#?}");
+    let Action::Write {
+        content: Content::Text(t),
+        ..
+    } = p
+        .steps
+        .iter()
+        .flat_map(|s| &s.actions)
+        .find(|x| x.describe("/mnt").contains("user-dirs.defaults"))
+        .unwrap()
+    else {
+        panic!("not a text write")
+    };
+    assert!(t.contains("DOWNLOAD=dl\n") && !t.contains("DESKTOP"), "{t}");
+    // Not selected: nothing written or run.
+    let mut sel = Catalog::builtin().defaults();
+    sel.retain(|r| r.item != "xdg-user-dirs");
+    a.set_selection(&sel);
+    let p = plan(&a);
+    no_line(&p, "user-dirs");
+}

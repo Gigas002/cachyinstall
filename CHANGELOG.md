@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file.
 - GRUB also installs the removable fallback (EFI/BOOT/BOOTX64.EFI), like Calamares: without it, firmware that loses the NVRAM entry found nothing to boot
 - Extra `mkfs.ext4` / `mkfs.xfs` arguments (`[ext4]` / `[xfs]` `extra_args`, and a field on the filesystem page); the label, the UUID and anything that looks like a device are refused
 - A one-choice "Core utilities" category: uutils (CachyOS's `coreutils-uutils`, which replaces GNU coreutils system-wide; the default) or GNU coreutils
+- Home folders: with xdg-user-dirs selected, the User page (and `[home_dirs]` in answers) picks which folders get created and their names (default Desktop, Downloads, Documents, Pictures); they are created at install, since its unit only runs in graphical sessions
 
 ### Changed
 
