@@ -558,3 +558,22 @@ fn ext4_extra_mkfs_arguments_reach_the_command() {
     assert!(line.starts_with("mkfs.ext4"), "{line}");
     no_line(&p, "sparse=1");
 }
+
+#[test]
+fn item_files_are_written_before_item_commands() {
+    let toml = "[[category]]\nid = \"x\"\nname = \"X\"\n[[category.item]]\nid = \"htop\"\nselected = true\nfiles = [{ path = \"/usr/local/bin/hello\", mode = 0o755, content = \"#!/bin/sh\\n\" }]\ncommands = [[\"/usr/local/bin/hello\"]]\n";
+    let c = Catalog::parse(toml, "test").unwrap();
+    let mut a = answers();
+    a.packages.selected = None;
+    let p = build(&a, &c, &Hardware::demo(), &ctx()).unwrap();
+    let l = lines(&p);
+    let w = l
+        .iter()
+        .position(|x| x == "write /mnt/usr/local/bin/hello (755)")
+        .unwrap();
+    let r = l
+        .iter()
+        .position(|x| x == "arch-chroot /mnt /usr/local/bin/hello")
+        .unwrap();
+    assert!(w < r, "{l:#?}");
+}

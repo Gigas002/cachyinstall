@@ -25,6 +25,7 @@ pkgbuilds = [{ repo = "https://github.com/u/repo.git", path = "PKGBUILDs/x" }]
 replaces = ["sudo"]            # base packages to leave out; this item's packages go into pacstrap
 services = ["NetworkManager"]  # systemctl enable
 user_services = []             # systemctl --global enable
+files = [{ path = "/etc/x.conf", mode = 0o644, content = "..." }]   # written before commands
 commands = [["ufw", "default", "deny", "incoming"]]   # as root in the new system
 user_commands = [["git", "clone", "..."]]             # as the user, in their home
 selected = true                # picked by default
@@ -35,9 +36,9 @@ aur_helper = "paru"            # paru | yay | aura: makes this the AUR helper
 Rules the installer checks when it loads a catalog: unique ids, no empty categories,
 exactly one `selected` item in a `"one"` category, valid package and unit names,
 `https://` PKGBUILD repositories with relative paths inside them, absolute login shells,
-no empty commands.
+absolute file paths without `..`, no empty commands.
 
-Commands are argument lists, not shell lines: nothing is expanded. Root commands run
-after all packages are installed; user commands after them, as the user, in `/home/<user>`.
+Commands are argument lists, not shell lines: nothing is expanded. Files are written
+after all packages are installed (`mode` defaults to `0o644`), then root commands run; user commands after them, as the user, in `/home/<user>`.
 PKGBUILDs are cloned to `~/.cache/cachyinstall/<repo>` and built with `paru -Bi` or
 `yay -Bi` when one of those is the AUR helper, else with `makepkg --syncdeps --install`.

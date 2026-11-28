@@ -249,3 +249,25 @@ fn control_characters_in_shown_text_are_refused() {
     let e = Catalog::parse(toml, "catalog").unwrap_err().to_string();
     assert!(e.contains("category `x`"), "{e}");
 }
+
+#[test]
+fn item_files_are_checked() {
+    let item = |file: &str| {
+        format!(
+            "[[category]]\nid = \"x\"\nname = \"X\"\n[[category.item]]\nid = \"htop\"\nfiles = [{file}]\n"
+        )
+    };
+    let c = Catalog::parse(
+        &item("{ path = \"/etc/x.conf\", content = \"a\" }, { path = \"/usr/local/bin/y\", mode = 0o755, content = \"\" }"),
+        "test",
+    )
+    .unwrap();
+    let f = &c.categories[0].items[0].files;
+    assert_eq!((f[0].mode, f[1].mode), (0o644, 0o755));
+    for bad in ["etc/x", "/etc/", "/etc/../x", "/etc/x\\n"] {
+        let e = invalid(&item(&format!("{{ path = \"{bad}\", content = \"\" }}")));
+        assert!(e.contains("must be an absolute file path"), "{bad}: {e}");
+    }
+    let e = invalid(&item("{ path = \"/x\", mode = 0o17777, content = \"\" }"));
+    assert!(e.contains("is not a permission"), "{e}");
+}

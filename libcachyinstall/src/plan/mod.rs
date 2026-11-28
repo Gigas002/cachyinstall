@@ -779,7 +779,17 @@ impl Builder<'_> {
     }
 
     fn commands(&self) -> Option<Step> {
-        let mut actions: Vec<Action> = self.r.commands.iter().map(|c| chroot(c.clone())).collect();
+        let mut actions: Vec<Action> = self
+            .r
+            .files
+            .iter()
+            .map(|f| Action::Write {
+                path: self.t(&f.path),
+                content: Content::Text(f.content.clone()),
+                mode: f.mode,
+            })
+            .collect();
+        actions.extend(self.r.commands.iter().map(|c| chroot(c.clone())));
         for c in &self.r.user_commands {
             actions.push(as_user(chroot(c.clone()), &self.a.user.name));
         }
