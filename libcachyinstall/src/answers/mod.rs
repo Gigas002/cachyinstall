@@ -28,6 +28,9 @@ pub const KERNELS: &[&str] = &[
     "linux-cachyos-rc",
 ];
 
+/// Smallest root filesystem (MiB): the base system, two kernels with headers, and room.
+pub const MIN_ROOT_MIB: u64 = 8 * 1024;
+
 /// Usernames that already exist on a fresh system or have special meaning.
 const RESERVED_USERS: &[&str] = &[
     "root",
@@ -494,12 +497,15 @@ impl Answers {
                             m.device
                         )),
                         Some(d) => {
-                            let need = (*esp_size_mib + 8 * 1024) * 1024 * 1024;
-                            if m.device == disk.device && d.size < need {
+                            // The ESP size comes from the user: no overflow.
+                            let need = esp_size_mib
+                                .checked_add(MIN_ROOT_MIB)
+                                .and_then(|mib| mib.checked_mul(1 << 20));
+                            if m.device == disk.device && need.is_none_or(|n| d.size < n) {
                                 p.push(format!(
                                     "`{}` is too small: it needs at least {} GiB",
                                     m.device,
-                                    need >> 30
+                                    need.map_or(u64::MAX >> 30, |n| n >> 30)
                                 ));
                             }
                         }

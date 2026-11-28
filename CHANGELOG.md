@@ -12,3 +12,7 @@ All notable changes to this project will be documented in this file.
 - bcachefs installs check that every kernel has a bcachefs module right after the base system (a failed DKMS build stops the install there, not at mkinitcpio), rebuild it with fixes for known breakages of the released bcachefs-dkms (backported inode_state helpers on 6.18 LTS, the renamed Rust workqueue API on 7.3.6), and install the check as a pacman hook so kernel updates stay bootable
 - Limine boots the first kernel picked (BOOT_ORDER in /etc/default/limine); it booted the LTS kernel by default
 - GRUB also installs the removable fallback (EFI/BOOT/BOOTX64.EFI), like Calamares: without it, firmware that loses the NVRAM entry found nothing to boot
+
+### Fixed
+
+- A huge EFI partition size overflowed the disk size check: a panic in debug builds, and in release builds validation passed and the install failed after wiping the disk

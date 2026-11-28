@@ -189,3 +189,14 @@ fn validate_wraps_problems() {
 fn secret_debug_is_hidden() {
     assert_eq!(format!("{:?}", Secret::new("x")), "Secret(<hidden>)");
 }
+
+#[test]
+fn huge_esp_size_is_a_problem_not_an_overflow() {
+    // Used to panic (overflow) in debug builds, and pass validation in release builds,
+    // failing only after the disk was wiped.
+    let mut a = valid();
+    if let Layout::Wipe { esp_size_mib, .. } = &mut a.disk {
+        *esp_size_mib = u64::MAX;
+    }
+    has(&problems(&a), "`/dev/sda` is too small");
+}
