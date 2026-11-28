@@ -203,3 +203,9 @@ Each step is one commit that leaves `scripts/gates.sh` green.
 - [x] ext4/XFS extra mkfs arguments (feature/mkfs-args): bcachefs already had every
   format option plus `extra_args`; ext4/XFS had none. Passed as they are, before the
   device; verified with mkfs.ext4 and mkfs.xfs on image files.
+- [x] Default packages reviewed one by one with the user (feature/default-packages):
+  leaner base, one kernel, sudo-rs, coreutils-uutils, home folders. VM-verified from the
+  minimal ISO 261128: install exit 0; boots; `ls` is uutils, `sudo` is sudo-rs; Desktop,
+  Documents, Downloads, Pictures created; no failed units. Adding the LTS kernel afterwards
+  under uutils + sudo-rs: DKMS fails (inode_state), the hook rebuilds the module, mkinitcpio
+  builds the image, pacman exits 0.
