@@ -493,3 +493,48 @@ fn bcachefs_installs_the_module_check_and_its_hook() {
     a.filesystem = Filesystem::Ext4;
     no_line(&plan(&a), "bcachefs-dkms-check");
 }
+
+#[test]
+fn failed_aur_builds_still_remove_the_build_sudoers() {
+    // Used to stop the install at the first failed build, after the bootloader was in
+    // place, leaving `NOPASSWD: ALL` for the user in the bootable new system.
+    use crate::runner::{Event, Runner, execute};
+    struct FailBuilds(Vec<String>);
+    impl Runner for FailBuilds {
+        fn run(&mut self, action: &Action, _: &mut dyn FnMut(String)) -> Result<()> {
+            let line = action.describe("/mnt");
+            self.0.push(line.clone());
+            if ["paru -S", "paru -Bi", "git clone", "makepkg"]
+                .iter()
+                .any(|w| line.contains(w))
+            {
+                return Err(Error::Command {
+                    command: line,
+                    detail: "exit status: 1".into(),
+                });
+            }
+            Ok(())
+        }
+    }
+    let mut a = answers();
+    select(
+        &mut a,
+        &["aur-helper/paru", "g-tools/abar-git", "g-tools/tgrs-git"],
+    );
+    let p = plan(&a);
+    let mut r = FailBuilds(Vec::new());
+    let mut warnings = 0;
+    let res = execute(&p, "/mnt", &mut r, &mut |e| {
+        if matches!(e, Event::Warning(_)) {
+            warnings += 1;
+        }
+    });
+    assert!(res.is_ok(), "{res:?}");
+    assert!(warnings > 0);
+    assert!(
+        r.0.iter()
+            .any(|l| l == "rm -f /mnt/etc/sudoers.d/99-cachyinstall-build"),
+        "{:#?}",
+        r.0
+    );
+}

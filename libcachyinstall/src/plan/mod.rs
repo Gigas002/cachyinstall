@@ -718,14 +718,14 @@ impl Builder<'_> {
                 AurHelper::Aura => s(&["aura", "-A", "--noconfirm", "--needed"]),
             };
             argv.extend(r.aur.iter().cloned());
-            actions.push(retry(as_user(chroot(argv), user), 1));
+            actions.push(optional(retry(as_user(chroot(argv), user), 1)));
         }
         let mut cloned: Vec<&str> = Vec::new();
         for p in &r.pkgbuilds {
             let dir = format!("{home}/.cache/cachyinstall/{}", repo_dir(&p.repo));
             if !cloned.contains(&p.repo.as_str()) {
                 cloned.push(&p.repo);
-                actions.push(retry(
+                actions.push(optional(retry(
                     as_user(
                         chroot(vec![
                             "git".into(),
@@ -738,7 +738,7 @@ impl Builder<'_> {
                         user,
                     ),
                     2,
-                ));
+                )));
             }
             let pkgdir = format!("{dir}/{}", p.path);
             let argv = match helper {
@@ -760,8 +760,10 @@ impl Builder<'_> {
                     "--noconfirm".into(),
                 ],
             };
-            actions.push(as_user(chroot(argv), user));
+            actions.push(optional(as_user(chroot(argv), user)));
         }
+        // Builds are optional: the system is complete without them, and a broken AUR
+        // package must not stop the install before the build sudoers is removed.
         actions.push(Action::Remove { path: sudoers });
         Some(Step {
             title: "Build AUR packages and PKGBUILDs".into(),
