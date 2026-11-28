@@ -1,0 +1,14 @@
+# cachyinstall config: ~/.config/cachyinstall/config.toml. Every key is optional; these
+# are the defaults. Command-line flags override them.
+
+# Package catalog; the built-in one when unset.
+# catalog = "/etc/cachyinstall/catalog.toml"
+
+# Where the new system is mounted while it is installed.
+target = "/mnt"
+
+# Log file. It is copied into the new system (/var/log/cachyinstall.log) at the end.
+log = "/var/log/cachyinstall.log"
+
+# error, warn, info, debug or trace.
+log_level = "info"

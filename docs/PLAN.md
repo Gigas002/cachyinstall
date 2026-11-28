@@ -136,7 +136,7 @@ Each step is one commit that leaves `scripts/gates.sh` green.
 
 ### 2. Non-interactive binary
 
-- [ ] 2.1 cli/config/settings/logger; `plan`, `catalog show|check`; `--answers --yes`; integration tests
+- [x] 2.1 cli/config/settings/logger; `plan`, `catalog show|check`; `--answers --yes`; integration tests
 
 ### 3. TUI
 
@@ -176,3 +176,5 @@ Each step is one commit that leaves `scripts/gates.sh` green.
   `replaces` (sudo-rs vs sudo; replacing items' packages go into pacstrap); the app must
   generate `Context.root_uuid` and `machine_id`; the fstab's ESP UUID is read with blkid
   at run time.
+- [x] 2.1 binary: the default log is written only by real installs (plan/catalog/demo/dry-run
+  log only with --log); `catalog check` passes against the repos (200 packages).

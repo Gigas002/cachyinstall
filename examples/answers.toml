@@ -1,0 +1,72 @@
+# cachyinstall answers: `cachyinstall --answers answers.toml` starts the TUI from them,
+# `--yes` installs without it, `cachyinstall plan --answers answers.toml` prints the plan.
+# Press F2 in the TUI to save yours. Missing keys take the defaults shown in the TUI.
+# Passwords are never stored here; use crypt(3) hashes (`openssl passwd -6`).
+
+hostname = "cachyos"
+rank_mirrors = true   # cachyos-rate-mirrors before installing
+drivers = true        # chwd --autoconfigure
+filesystem = "bcachefs"   # bcachefs | ext4 | xfs
+
+[locale]
+lang = "en_US.UTF-8"
+formats = ""          # LC_* except messages; empty = lang
+keymap = "us"
+timezone = "UTC"
+
+[user]
+name = "user"
+full_name = "Example User"
+# openssl passwd -6 password
+password_hash = "$6$cachyinstall$o5aWGqmkjGNeyS4KYl4MjTglE6/PE4SwnoCyC7vLhhTOL80CBKLk5TcK07Q26SWuML2ibZbJFwz3O8UvmEH4D/"
+root = "locked"       # locked | same | separate (then root_password_hash)
+
+# Erase /dev/sda: 2 GiB ESP + bcachefs. `extra` disks join the bcachefs filesystem.
+[disk]
+mode = "wipe"
+esp_size_mib = 2048
+
+[disk.disk]
+device = "/dev/sda"
+# label = "ssd"
+# durability = 1
+
+# [[disk.extra]]
+# device = "/dev/sdb"
+# label = "hdd"
+
+# Or use existing partitions:
+# [disk]
+# mode = "manual"
+# esp = "/dev/nvme0n1p1"
+# format_esp = false
+# root = [{ device = "/dev/nvme0n1p2" }]
+
+[bcachefs]
+fs_label = "cachyos"
+block_size = "4k"
+compression = "zstd"
+background_compression = "zstd"
+data_checksum = "crc64"
+metadata_checksum = "crc64"
+discard = true
+encrypted = false         # the passphrase is asked in the TUI; unattended installs can't encrypt
+erasure_code = false
+extra_args = []
+# str_hash = "siphash"
+# data_replicas = 2
+# metadata_replicas = 2
+# foreground_target = "ssd"
+# background_target = "hdd"
+# promote_target = "ssd"
+# metadata_target = "ssd"
+
+[boot]
+loader = "systemd-boot"   # systemd-boot | limine | grub
+kernels = ["linux-cachyos", "linux-cachyos-lts"]
+cmdline = "nowatchdog quiet"
+
+[packages]
+# Catalog items (`cachyinstall catalog show`). Leave `selected` out for the defaults.
+# selected = ["aur-helper/paru", "shell/fish", "network/networkmanager"]
+extra = []

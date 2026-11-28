@@ -7,8 +7,25 @@ description.workspace = true
 keywords.workspace = true
 repository.workspace = true
 
+[features]
+default = ["tui"]
+# The interactive installer.
+tui = ["dep:ratatui"]
+
 [dependencies]
 libcachyinstall.workspace = true
+
+clap.workspace = true
+dirs.workspace = true
+ratatui = { workspace = true, optional = true }
+serde.workspace = true
+thiserror.workspace = true
+toml.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
 
 [lints]
 workspace = true

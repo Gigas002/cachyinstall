@@ -1,0 +1,57 @@
+use super::*;
+
+#[test]
+fn missing_packages_are_parsed() {
+    let err =
+        "error: package 'foo' was not found\nwarning: x\nerror: package 'bar-git' was not found\n";
+    assert_eq!(missing_packages(err), ["foo", "bar-git"]);
+}
+
+#[test]
+fn library_errors_map_to_exit_codes() {
+    assert_eq!(
+        AppError::from(libcachyinstall::Error::Answers(vec![])).code(),
+        2
+    );
+    assert_eq!(
+        AppError::from(libcachyinstall::Error::Catalog("x".into())).code(),
+        2
+    );
+    let io = libcachyinstall::Error::io("cannot read", "/x", std::io::Error::other("e"));
+    assert_eq!(AppError::from(io).code(), 1);
+}
+
+#[test]
+fn event_lines() {
+    assert_eq!(
+        event_line(&Event::Step {
+            index: 0,
+            title: "T".into()
+        }),
+        "==> [1] T"
+    );
+    assert_eq!(event_line(&Event::Action("a".into())), "  -> a");
+    assert_eq!(event_line(&Event::Warning("w".into())), "warning: w");
+}
+
+#[test]
+fn context_ids_look_right() {
+    let c = context("/mnt").unwrap();
+    assert_eq!(c.machine_id.len(), 32);
+    assert!(c.machine_id.bytes().all(|b| b.is_ascii_hexdigit()));
+    assert_eq!(c.root_uuid.len(), 36);
+}
+
+#[test]
+fn closed_stdout_is_not_an_error() {
+    struct Closed;
+    impl Write for Closed {
+        fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+            Err(std::io::ErrorKind::BrokenPipe.into())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    assert!(write_out(&mut Closed, "x").is_ok());
+}
