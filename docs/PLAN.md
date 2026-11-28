@@ -151,9 +151,9 @@ Each step is one commit that leaves `scripts/gates.sh` green.
 
 ### 5. Verification
 
-- [ ] 5.1 demo walkthrough of every screen (tmux capture)
-- [ ] 5.2 real installs in QEMU (live ISO + binary): bcachefs single/multi-device/encrypted × systemd-boot/limine/grub; boot the result
-- [ ] 5.3 AUR helper + AUR item + PKGBUILD item install in the VM
+- [x] 5.1 demo walkthrough of every screen (tmux capture)
+- [x] 5.2 real installs in QEMU (live ISO + binary): bcachefs single/multi-device/encrypted × systemd-boot/limine/grub; boot the result
+- [x] 5.3 AUR helper + AUR item + PKGBUILD item install in the VM
 
 ### 6. Hardening, docs, audit
 
@@ -185,8 +185,15 @@ Each step is one commit that leaves `scripts/gates.sh` green.
   build with 43 GUI packages removed, display manager unlinked in customize_airootfs,
   autostart via /etc/profile.d on tty1; release.sh publishes both ISOs in one release.
   Untested: an actual mkarchiso build (needs sudo; the user builds).
-- [ ] 5.2 first VM install (desktop ISO 261123 + binary on a payload disk, serial console):
+- [x] 5.2 first VM install (desktop ISO 261123 + binary on a payload disk, serial console):
   bcachefs-dkms 1.39.7 builds for neither stock kernel → module check + pacman hook
   (DECISIONS.md). Then bcachefs single + systemd-boot installed, booted to login, root
   bcachefs rw, no failed units, sudo, network; LTS kernel added later stays bootable via
-  the hook. Remaining: multi-device, encrypted, limine, grub.
+  the hook.
+- [x] 5.2-5.3 matrix (47176b4, b940e0a): multi-device (ssd+hdd labels and targets) + limine +
+  both kernels + paru, fish, AUR carapace-bin, PKGBUILD steam-nolib32: boots (root from both
+  devices by UUID even after renumbering), fish login shell; limine booted LTS by default
+  → BOOT_ORDER fix. Encrypted + GRUB through the TUI over a serial console: installs, but
+  firmware without the NVRAM entry found nothing → `grub-install --removable` fix; then
+  passphrase prompt, boots. Not run: multi-device + GRUB (grub-mkconfig writes
+  root=PARTUUID of one device), ext4/xfs roots, manual partitioning on real disks.

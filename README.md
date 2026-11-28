@@ -1,17 +1,89 @@
 # cachyinstall
 
-TUI installer for a minimal, GUI-less CachyOS with bcachefs
+A terminal (TUI) installer for a minimal CachyOS: everything CachyOS's own installer sets
+up on a desktop install, without a single graphical package, and with bcachefs as a
+first-class root filesystem.
 
-## Install
+- **CachyOS underneath.** The same sequence as CachyOS's Calamares online install: keyrings,
+  `cachyos-rate-mirrors`, the repositories for your CPU (x86-64-v3, v4 or Zen 4), the base
+  package list, `cachyos-settings` and hooks, `chwd --autoconfigure` for drivers,
+  mkinitcpio, services.
+- **bcachefs, configured at install time**: label, block size, compression and background
+  compression, checksums, string hash, replicas, erasure coding, discard, encryption,
+  extra `bcachefs format` arguments; several disks in one filesystem with per-device
+  labels and durability, and foreground/background/promote/metadata targets. ext4 and
+  XFS are offered too.
+- **Bootloaders**: systemd-boot (default), Limine or GRUB. UEFI only.
+- **Only pacman by default.** A category picker adds the rest, one item at a time: the
+  AUR helper (paru, yay, aura), the login shell (bash, fish, zsh, nushell), networking,
+  firewall, bluetooth, audio, printing, and the categories of the author's own tools and
+  setup (AUR packages and PKGBUILDs from
+  [software-and-services](https://github.com/Gigas002/software-and-services)).
+- **`--demo`** runs every screen on a fake machine and walks the install without running
+  anything.
 
-```sh
-cargo install --path cachyinstall
-```
+It is the installer of the minimal ISO built by
+[cachyos-bcachefs-iso](https://github.com/Gigas002/cachyos-bcachefs-iso), where it starts on
+tty1. It needs a network connection (the welcome page opens `nmtui`).
 
 ## Usage
 
+```text
+sudo cachyinstall                         interactive install
+cachyinstall --demo                       look around: fake disks, nothing runs
+sudo cachyinstall --dry-run               real machine, print the plan instead of running it
+sudo cachyinstall --answers a.toml        start the TUI from saved answers (F2 saves them)
+sudo cachyinstall --answers a.toml --yes  install without the TUI
+cachyinstall plan --answers a.toml        print the install as a bash script
+cachyinstall catalog show                 print the package catalog (TOML)
+cachyinstall catalog check                check every repository package of the catalog exists
+```
+
+Other options: `--catalog FILE` (your own catalog, see [docs/CATALOG.md](docs/CATALOG.md)),
+`--target DIR` (mount point, default `/mnt`), `--log FILE` (default
+`/var/log/cachyinstall.log`, copied into the new system), `--config FILE` / `--no-config`,
+`-v`. The config file `~/.config/cachyinstall/config.toml` takes the same settings
+([examples/config.toml](examples/config.toml)).
+
+In the TUI: Tab / Shift-Tab move between pages, arrows and Enter edit, Space toggles, F2
+saves the answers, F1 lists every key. On the packages page `/` searches every category.
+Installing asks you to type `yes`; erasing a disk in use (the live USB) is refused.
+
+**Answers files** ([examples/answers.toml](examples/answers.toml)) hold everything the TUI
+asks, except secrets: passwords are crypt(3) hashes (`openssl passwd -6`), and an encrypted
+bcachefs passphrase can only be typed in the TUI. Passwords reach the new system only
+through `chpasswd`'s standard input, and the passphrase only through a 0600 file in
+`/run/cachyinstall` that is removed after mounting.
+
+**Exit codes**: 0 success, 1 install or check failed, 2 bad usage, config, answers or
+catalog.
+
+## bcachefs and kernel updates
+
+The kernels are the stock `linux-cachyos` / `linux-cachyos-lts`, with the bcachefs module
+built by `bcachefs-dkms`. A released bcachefs doesn't always build against a newer
+kernel. As of 2026-11-28, `bcachefs-dkms` 1.39.7 builds for neither stock kernel without
+help: the 6.18 LTS kernel has the inode_state helpers backported, and 7.3.6 renamed a Rust
+workqueue function. A DKMS failure doesn't stop pacman, and a bcachefs root without its
+module doesn't boot. So for a bcachefs root the installer:
+
+- installs `/usr/local/lib/cachyinstall/bcachefs-dkms-check`. For each kernel without
+  the module, it rebuilds bcachefs with the known fixes whose signature matches,
+  restores the source, and fails loudly if the module is still missing;
+- runs it right after the base system, so the install stops there (not five steps
+  later at mkinitcpio);
+- installs it as the pacman hook `/etc/pacman.d/hooks/71-bcachefs-dkms-check.hook`,
+  between DKMS and mkinitcpio, so kernel updates keep the system bootable. Delete the
+  hook to turn it off.
+
+If the check reports a kernel without the module, don't reboot into that kernel: boot
+another one, or wait for a `bcachefs-dkms` update.
+
+## Building
+
 ```sh
-cachyinstall --help
+cargo build --release          # target/release/cachyinstall
+cargo build --release --no-default-features   # without the TUI: plan, catalog, --answers --yes
 ```
 
 ## Development
@@ -21,7 +93,12 @@ scripts/gates.sh      # every check CI runs: fmt, typos, deny, clippy and tests 
 scripts/stress.sh 20  # every test binary 20 times in parallel
 ```
 
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) describes the layout and the rules.
+The install is computed up front as a plan of typed actions (`libcachyinstall::plan`)
+from the answers, the catalog and the detected hardware, as a pure function; the real
+runner executes it, `plan` and `--dry-run` print it, `--demo` walks it with a runner that
+does nothing. [docs/PLAN.md](docs/PLAN.md) has the design and what was verified in VMs,
+[docs/DECISIONS.md](docs/DECISIONS.md) the reasons,
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) the code rules.
 
 ## License
 
