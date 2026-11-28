@@ -114,3 +114,18 @@ Only `crossterm` and `layout-cache`: the UI uses the core widgets (List, Paragra
 so the extra widgets, the other backends and palette are left out. Rendering is tested with
 ratatui's `TestBackend`; input handling lives in a terminal-free `Wizard` driven by key
 events, so every screen interaction is a unit test.
+
+## bcachefs module check and pacman hook
+
+Found in the first VM install (2026-11-28): the released `bcachefs-dkms` 1.39.7 builds
+for neither stock kernel (6.18.65 LTS: duplicate inode_state helpers; 7.3.6: Rust
+`workqueue::system_unbound()` renamed to `system_dfl()`). DKMS failures don't fail
+pacman, so the install only stopped at mkinitcpio, and any later kernel update would
+leave a bcachefs root unbootable. The installer writes
+`/usr/local/lib/cachyinstall/bcachefs-dkms-check` (`system/bcachefs-dkms-check.sh`)
+and `71-bcachefs-dkms-check.hook` (after DKMS's 70-, before mkinitcpio's 90-) into the
+new system and runs the check right after pacstrap. For a kernel without the module
+it applies only fixes whose signature matches, rebuilds, restores the source, and
+fails loudly if the module is still missing. The same two fixes are in
+cachyos-bcachefs-iso's `customize_airootfs.sh`; new breakages are added to both. The
+alternative, a kernel with bcachefs built in, isn't in the repositories.

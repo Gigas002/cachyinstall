@@ -237,8 +237,11 @@ impl Builder<'_> {
             self.init_pacman(),
             self.repositories(),
             self.pacstrap(),
-            self.configure(),
         ];
+        if self.a.filesystem == Filesystem::Bcachefs {
+            steps.push(self.bcachefs_module());
+        }
+        steps.push(self.configure());
         if self.a.drivers {
             steps.push(Step {
                 title: "Install drivers (chwd)".into(),
@@ -460,6 +463,28 @@ impl Builder<'_> {
         Step {
             title: "Install the base system".into(),
             actions: vec![retry(run(argv), 2)],
+        }
+    }
+
+    /// The root needs a bcachefs module for every kernel; DKMS can fail for a kernel
+    /// newer than the released bcachefs. The check (with its known fixes) also runs as
+    /// a pacman hook after every DKMS build, so kernel updates keep a bootable system.
+    fn bcachefs_module(&self) -> Step {
+        Step {
+            title: "Check the bcachefs module".into(),
+            actions: vec![
+                Action::Write {
+                    path: self.t(system::BCACHEFS_CHECK_PATH),
+                    content: Content::Text(system::BCACHEFS_CHECK.into()),
+                    mode: 0o755,
+                },
+                Action::Write {
+                    path: self.t(system::BCACHEFS_HOOK_PATH),
+                    content: Content::Text(system::BCACHEFS_HOOK.into()),
+                    mode: 0o644,
+                },
+                chroot(vec![system::BCACHEFS_CHECK_PATH.into()]),
+            ],
         }
     }
 

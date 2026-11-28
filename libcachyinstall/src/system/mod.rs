@@ -7,6 +7,31 @@ pub const USER_GROUPS: &[&str] = &[
     "wheel", "rfkill", "sys", "users", "lp", "video", "network", "storage", "audio",
 ];
 
+/// Where the bcachefs module check is installed in the new system.
+pub const BCACHEFS_CHECK_PATH: &str = "/usr/local/lib/cachyinstall/bcachefs-dkms-check";
+/// The check: builds a missing bcachefs module with known fixes; fails if one is still missing.
+pub const BCACHEFS_CHECK: &str = include_str!("bcachefs-dkms-check.sh");
+/// The pacman hook running the check after DKMS (70-*) and before mkinitcpio (90-*).
+pub const BCACHEFS_HOOK_PATH: &str = "/etc/pacman.d/hooks/71-bcachefs-dkms-check.hook";
+/// Its triggers are DKMS's own.
+pub const BCACHEFS_HOOK: &str = "\
+# Installed by cachyinstall: after DKMS, make sure every kernel has a bcachefs module
+# (the root filesystem). Remove this file to turn the check off.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/src/*/dkms.conf
+Target = usr/lib/modules/*/build/include/
+Target = usr/lib/modules/*/modules.alias
+
+[Action]
+Description = Checking that every kernel has a bcachefs module...
+Depends = dkms
+When = PostTransaction
+Exec = /usr/local/lib/cachyinstall/bcachefs-dkms-check
+";
+
 /// Units every install enables (CachyOS's `services-systemd.conf`, those that are in the
 /// base system). Catalog items add their own.
 pub const BASE_SERVICES: &[&str] = &["systemd-timesyncd.service", "fstrim.timer"];

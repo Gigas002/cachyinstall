@@ -77,6 +77,7 @@ fn default_plan_follows_the_calamares_sequence() {
             "Initialize pacman and rank mirrors",
             "Configure repositories (znver4)",
             "Install the base system",
+            "Check the bcachefs module",
             "Configure the system",
             "Install drivers (chwd)",
             "Install selected packages",
@@ -463,4 +464,28 @@ fn repo_dirs() {
     assert_eq!(repo_dir("https://h/x/repo/"), "repo");
     assert_eq!(repo_dir("https://h/.."), "repo");
     assert_eq!(repo_dir("https://h/a b$c"), "abc");
+}
+
+#[test]
+fn bcachefs_installs_the_module_check_and_its_hook() {
+    let p = plan(&answers());
+    let l = has_line(&p, "71-bcachefs-dkms-check.hook");
+    assert!(l.contains("/mnt/etc/pacman.d/hooks/"), "{l}");
+    let run = has_line(
+        &p,
+        "arch-chroot /mnt /usr/local/lib/cachyinstall/bcachefs-dkms-check",
+    );
+    assert!(
+        !run.contains("|| true"),
+        "a missing module stops the install: {run}"
+    );
+    // The hook runs the installed script, between DKMS (70-) and mkinitcpio (90-).
+    assert!(
+        system::BCACHEFS_HOOK.contains("Exec = /usr/local/lib/cachyinstall/bcachefs-dkms-check\n")
+    );
+    assert!(system::BCACHEFS_CHECK.starts_with("#!/bin/sh\n"));
+
+    let mut a = answers();
+    a.filesystem = Filesystem::Ext4;
+    no_line(&plan(&a), "bcachefs-dkms-check");
 }

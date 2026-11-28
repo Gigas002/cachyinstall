@@ -146,8 +146,8 @@ Each step is one commit that leaves `scripts/gates.sh` green.
 
 ### 4. ISO flavour (cachyos-bcachefs-iso, branch `feature/minimal`)
 
-- [ ] 4.1 submodule, `build.sh` flavours (desktop/minimal/all), package-list filter, live autostart
-- [ ] 4.2 release.sh publishes both ISOs; README
+- [x] 4.1 submodule, `build.sh` flavours (desktop/minimal/all), package-list filter, live autostart
+- [x] 4.2 release.sh publishes both ISOs; README
 
 ### 5. Verification
 
@@ -181,3 +181,12 @@ Each step is one commit that leaves `scripts/gates.sh` green.
 - [x] 3.1-3.3 TUI (one commit: state machine, screens and progress share the Wizard):
   tmux demo walkthrough found the confirm popup swallowing typed input (fixed, tested);
   in-use disks are dropped from multi-selects too.
+- [x] 4.1-4.2 ISO flavour (cachyos-bcachefs-iso b7c0e00 on feature/minimal): one `-p desktop`
+  build with 43 GUI packages removed, display manager unlinked in customize_airootfs,
+  autostart via /etc/profile.d on tty1; release.sh publishes both ISOs in one release.
+  Untested: an actual mkarchiso build (needs sudo; the user builds).
+- [ ] 5.2 first VM install (desktop ISO 261123 + binary on a payload disk, serial console):
+  bcachefs-dkms 1.39.7 builds for neither stock kernel → module check + pacman hook
+  (DECISIONS.md). Then bcachefs single + systemd-boot installed, booted to login, root
+  bcachefs rw, no failed units, sudo, network; LTS kernel added later stays bootable via
+  the hook. Remaining: multi-device, encrypted, limine, grub.
