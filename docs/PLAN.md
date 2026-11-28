@@ -1,0 +1,174 @@
+# Plan: cachyinstall
+
+## Goal
+
+A terminal-only (ratatui) installer for a minimal CachyOS: everything CachyOS's own online
+installer (Calamares) sets up on a desktop install (base packages, CachyOS repos with
+the right x86-64 level, keyrings, chwd drivers, mkinitcpio, bootloader, services, hooks),
+minus every graphical package, plus bcachefs as a first-class root filesystem with its
+format options chosen at install time. Extra software comes from a category picker; only
+pacman is installed by default, and the AUR helper and login shell are choices in it.
+`--demo` runs every screen on fake hardware without executing anything. Done = installs
+boot in a VM for each supported bootloader, from the minimal ISO built by
+cachyos-bcachefs-iso.
+
+## Decisions
+
+Asked: Rust + ratatui (user: "must be able to run in demo mode"); GPL-3.0-only; name
+`cachyinstall`; stock `linux-cachyos*` kernels + `bcachefs-dkms`; the ISO is a second
+flavour of the existing cachyos-bcachefs-iso repo, with this repo as a submodule.
+
+Chosen (details in [DECISIONS.md](DECISIONS.md)):
+
+- The installer computes a complete **install plan** (a list of typed actions) from the
+  answers and detected hardware, as a pure function. Real mode executes it, `--dry-run`
+  and `plan` print it as a shell script, `--demo` walks it with a fake runner. One code
+  path, fully unit-tested.
+- Behaviour follows Calamares' online sequence (`settings_online.conf` of
+  CachyOS/cachyos-calamares): same base package list (minus filesystem tools for
+  filesystems not chosen), same keyring/mirror/arch-detection steps, `chwd
+  --autoconfigure`, same initcpio hook rules (udev hooks for bcachefs), same services,
+  `sdboot-manage gen` for systemd-boot.
+- Packages come from a **catalog** (TOML, built in, replaceable with `--catalog`).
+  CachyOS's netinstall groups minus GUI become categories with per-package items; the
+  user's own packages (software-and-services) are extra categories, off by default.
+  Single-choice categories: AUR helper (none/paru/yay/aura), login shell.
+- UEFI only. Filesystems: bcachefs (default), ext4, xfs. Bootloaders: systemd-boot
+  (default), limine, GRUB. The ESP is always mounted at `/boot` (GRUB can't read bcachefs).
+- Passwords never go on a command line, into logs, or into saved answer files; they are
+  fed to `chpasswd` / `bcachefs` through stdin or a 0600 file on tmpfs.
+- Linux VT friendly: 16 colours, ASCII markers (`[x]`, `( )`), box drawing only.
+
+## Interface
+
+**Commands**
+
+```text
+cachyinstall [OPTIONS]                 interactive installer (root, live ISO)
+cachyinstall --demo                    every screen on fake disks/hardware; nothing runs
+cachyinstall --dry-run                 real detection, but print the plan instead of running it
+cachyinstall --answers FILE [--yes]    preload answers; --yes installs without the TUI
+cachyinstall plan --answers FILE [--demo]   print the install script to stdout
+cachyinstall catalog show              print the catalog in use (TOML)
+cachyinstall catalog check             check every repo package of the catalog exists (pacman -Si)
+```
+
+Options: `--catalog FILE`, `--target DIR` (mount point, default `/mnt`), `--log FILE`
+(default `/var/log/cachyinstall.log`; not written in demo), `--config FILE`,
+`--no-config`, `-v` (more log detail).
+
+In the TUI, `F2` saves the current answers (without passwords) to a TOML file.
+
+**Config** (`~/.config/cachyinstall/config.toml`, all optional; `examples/config.toml`)
+
+| Key | Default | Meaning | Flag |
+| --- | ------- | ------- | ---- |
+| `catalog` | built in | catalog file | `--catalog` |
+| `target` | `/mnt` | where the new system is mounted | `--target` |
+| `log` | `/var/log/cachyinstall.log` | log file | `--log` |
+| `log_level` | `info` | log level | `-v` |
+
+**Answers** (`examples/answers.toml`): locale, keymap, timezone, hostname, user, disk
+layout, filesystem and bcachefs options, bootloader, kernels, cmdline, selected catalog
+items, extra packages. Password fields are `*_hash` (crypt(3) strings) only.
+
+**Output**: TUI on the terminal; `plan` and `catalog show` print to stdout. **Exit
+codes**: 0 success, 1 install or check failed, 2 bad usage, config, answers or catalog.
+
+**Files**: reads the config, the answers and the catalog; real mode writes the log, then
+copies it to `<target>/var/log/cachyinstall.log`.
+
+## Architecture
+
+| Crate | Module | Responsibility |
+| ----- | ------ | -------------- |
+| libcachyinstall | `catalog/` | catalog model, built-in catalog, parse + validate |
+| libcachyinstall | `answers/` | answers model (serde), defaults, validation against catalog + hardware |
+| libcachyinstall | `hardware/` | detected facts (`Hardware`): disks, UEFI, CPU vendor, x86 level; parsers for lsblk JSON, /proc/cpuinfo, ld.so output; a demo fixture |
+| libcachyinstall | `disk/` | partition naming, layout from answers (wipe / manual), mkfs argument builders |
+| libcachyinstall | `bcachefs/` | bcachefs format options model → `bcachefs format` args |
+| libcachyinstall | `pacman/` | base package list, pacman.conf repo insertion per x86 level |
+| libcachyinstall | `system/` | fstab, mkinitcpio hooks, locale/vconsole/hosts files, bootloader config |
+| libcachyinstall | `plan/` | answers + catalog + hardware → `Plan` (steps of `Action`s); shell rendering |
+| libcachyinstall | `runner/` | `Runner` trait; real runner (processes, files) and demo runner |
+| cachyinstall | `cli/ config/ settings/ logger/` | template layers |
+| cachyinstall | `app/` | modes (tui, unattended, plan, catalog), probing, wiring |
+| cachyinstall | `ui/` | wizard screens, widgets (lists, checklist, form, text input), progress |
+
+**Features**: `default = ["tui"]`; `tui`: the interactive installer (ratatui). Minimal
+builds keep `plan`, `catalog` and `--answers --yes`.
+
+**Dependencies**
+
+| Crate | For | Instead of |
+| ----- | --- | ---------- |
+| `ratatui` | TUI (feature `tui`) | cursive (heavier, less used now) |
+| `clap` | CLI | hand-rolled parsing |
+| `serde`, `toml` | config, answers, catalog | — |
+| `serde_json` | `lsblk --json` | parsing lsblk's text output |
+| `thiserror`, `anyhow` | errors (lib / bin) | — |
+| `tracing`, `tracing-subscriber` | logging to file | log + simplelog |
+| `dirs` | config dir | hardcoding `~/.config` |
+| `tempfile` (dev) | tests | — |
+
+## Risks and unknowns
+
+| Risk | Spike / step | Decides |
+| ---- | ------------ | ------- |
+| bcachefs root boot (hooks, `root=` for multi-device, encryption prompt) | 5.2 VM install | hooks list, cmdline, fstab form |
+| `sdboot-manage`/`limine-entry-tool`/GRUB with bcachefs root | 5.2 VM install per loader | which loaders stay offered |
+| `ufw enable` inside a chroot | 5.2 | whether ufw is enabled offline (`ENABLED=yes`) instead |
+| AUR builds as the new user inside arch-chroot | 5.3 | sudoers drop-in, HOME handling |
+| ratatui on the Linux VT (glyphs, colours) | 3.x, 5.2 | palette, markers |
+
+## Milestones and steps
+
+Each step is one commit that leaves `scripts/gates.sh` green.
+
+### 1. Core model and plan (library, no UI)
+
+- [ ] 1.1 Workspace deps, drop template placeholders; `catalog/` model + built-in catalog + validation
+- [ ] 1.2 `answers/` model, defaults, TOML round trip, validation
+- [ ] 1.3 `hardware/` parsers (lsblk JSON, cpuinfo, ld.so levels) + demo fixture
+- [ ] 1.4 `disk/`, `bcachefs/`: layouts, partition names, mkfs args
+- [ ] 1.5 `pacman/`, `system/`: base list, repo insertion, fstab, hooks, config files, bootloader
+- [ ] 1.6 `plan/`: full action sequence; shell rendering; `runner/` (real + demo)
+
+### 2. Non-interactive binary
+
+- [ ] 2.1 cli/config/settings/logger; `plan`, `catalog show|check`; `--answers --yes`; integration tests
+
+### 3. TUI
+
+- [ ] 3.1 app state machine + widgets (list, checklist, form, input) with tests
+- [ ] 3.2 screens: welcome, locale, disk, filesystem, boot, packages, user, summary
+- [ ] 3.3 install screen (progress, log), demo runner wiring, save answers (F2)
+
+### 4. ISO flavour (cachyos-bcachefs-iso, branch `feature/minimal`)
+
+- [ ] 4.1 submodule, `build.sh` flavours (desktop/minimal/all), package-list filter, live autostart
+- [ ] 4.2 release.sh publishes both ISOs; README
+
+### 5. Verification
+
+- [ ] 5.1 demo walkthrough of every screen (tmux capture)
+- [ ] 5.2 real installs in QEMU (live ISO + binary): bcachefs single/multi-device/encrypted × systemd-boot/limine/grub; boot the result
+- [ ] 5.3 AUR helper + AUR item + PKGBUILD item install in the VM
+
+### 6. Hardening, docs, audit
+
+- [ ] 6.1 Error paths and ARCHITECTURE.md §8 checklist
+- [ ] 6.2 README and examples match the program
+- [ ] 6.3 Audit (docs/agents/AUDIT.md) → docs/AUDIT.md
+
+## Verification
+
+| Milestone | Checked by hand | Measured |
+| --------- | --------------- | -------- |
+| 2 | `plan --answers examples/answers.toml --demo` reads as a correct install script | — |
+| 3 | `--demo` in tmux: every screen, every selector, both disk modes | — |
+| 5 | VM installs boot to a login prompt; services, shell, packages as chosen | — |
+
+## Progress
+
+<!-- One line per landed step: `- [x] 1.1 <step> (<commit>): <note for later steps>`. -->
