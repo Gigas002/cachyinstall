@@ -1,0 +1,542 @@
+use libcachyinstall::answers::{Answers, Layout};
+use libcachyinstall::catalog::{Catalog, ItemRef};
+use libcachyinstall::hardware::Hardware;
+use libcachyinstall::plan::Context;
+use libcachyinstall::runner::Event;
+use ratatui::Terminal;
+use ratatui::backend::TestBackend;
+use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+
+use super::fields::{FieldId, Page};
+use super::render;
+use super::wizard::{Popup, Request, StepState, Wizard};
+use crate::app::Session;
+
+const EXAMPLE: &str = include_str!("../../../examples/answers.toml");
+
+fn session(answers: Answers) -> Session {
+    Session {
+        catalog: Catalog::builtin(),
+        answers,
+        hardware: Hardware::demo(),
+        context: Context {
+            target: "/mnt".into(),
+            machine_id: "0".repeat(32),
+            root_uuid: "00000000-0000-4000-8000-000000000000".into(),
+            run_dir: "/run/cachyinstall".into(),
+        },
+        demo: true,
+        dry_run: false,
+        log: None,
+    }
+}
+
+fn blank() -> Wizard {
+    Wizard::new(session(Answers::default()))
+}
+
+fn ready() -> Wizard {
+    Wizard::new(session(Answers::parse(EXAMPLE, "example").unwrap()))
+}
+
+fn press(w: &mut Wizard, code: KeyCode) {
+    w.key(KeyEvent::new(code, KeyModifiers::NONE));
+}
+
+fn typing(w: &mut Wizard, s: &str) {
+    for c in s.chars() {
+        press(w, KeyCode::Char(c));
+    }
+}
+
+/// Puts the cursor on a field of the current page.
+fn focus(w: &mut Wizard, id: FieldId) {
+    let i = w
+        .fields()
+        .iter()
+        .position(|f| f.id == id)
+        .expect("field on this page");
+    w.cursor[w.page.index()] = i;
+}
+
+fn value(w: &Wizard, id: FieldId) -> String {
+    w.fields()
+        .into_iter()
+        .find(|f| f.id == id)
+        .expect("field")
+        .value
+}
+
+fn screen(w: &Wizard, width: u16, height: u16) -> String {
+    let mut t = Terminal::new(TestBackend::new(width, height)).unwrap();
+    t.draw(|f| render::draw(f, w)).unwrap();
+    let b = t.backend().buffer();
+    (0..height)
+        .map(|y| (0..width).map(|x| b[(x, y)].symbol()).collect::<String>())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+#[test]
+fn tab_walks_the_pages_but_never_into_install() {
+    let mut w = blank();
+    for _ in 0..20 {
+        press(&mut w, KeyCode::Tab);
+    }
+    assert_eq!(w.page, Page::Summary);
+    press(&mut w, KeyCode::BackTab);
+    assert_eq!(w.page, Page::User);
+    for _ in 0..20 {
+        press(&mut w, KeyCode::BackTab);
+    }
+    assert_eq!(w.page, Page::Welcome);
+}
+
+#[test]
+fn cycling_disks_skips_the_one_in_use() {
+    let mut w = blank();
+    w.go(Page::Disk);
+    focus(&mut w, FieldId::WipeDisk);
+    let mut seen = Vec::new();
+    for _ in 0..8 {
+        press(&mut w, KeyCode::Right);
+        let Layout::Wipe { disk, .. } = &w.session.answers.disk else {
+            panic!()
+        };
+        seen.push(disk.device.clone());
+    }
+    assert!(!seen.iter().any(|d| d == "/dev/sdc"), "{seen:?}");
+    assert!(seen.iter().any(|d| d == "/dev/nvme0n1"));
+}
+
+#[test]
+fn picking_the_disk_in_use_from_the_list_is_refused() {
+    let mut w = blank();
+    w.go(Page::Disk);
+    focus(&mut w, FieldId::WipeDisk);
+    press(&mut w, KeyCode::Enter);
+    typing(&mut w, "sdc");
+    press(&mut w, KeyCode::Enter);
+    let Layout::Wipe { disk, .. } = &w.session.answers.disk else {
+        panic!()
+    };
+    assert_eq!(disk.device, "");
+    assert!(
+        w.status
+            .as_ref()
+            .is_some_and(|(m, err)| *err && m.contains("in use"))
+    );
+}
+
+#[test]
+fn extra_disks_leave_out_the_main_disk_and_disks_in_use() {
+    let mut w = blank();
+    w.go(Page::Disk);
+    focus(&mut w, FieldId::WipeDisk);
+    press(&mut w, KeyCode::Right); // nvme0n1 -> sda
+    focus(&mut w, FieldId::ExtraDisks);
+    press(&mut w, KeyCode::Enter);
+    // Pick every disk.
+    for _ in 0..4 {
+        press(&mut w, KeyCode::Char(' '));
+        press(&mut w, KeyCode::Down);
+    }
+    press(&mut w, KeyCode::Enter);
+    let Layout::Wipe { disk, extra, .. } = &w.session.answers.disk else {
+        panic!()
+    };
+    let extra: Vec<&str> = extra.iter().map(|m| m.device.as_str()).collect();
+    assert_eq!(disk.device, "/dev/sda");
+    assert_eq!(extra, ["/dev/nvme0n1", "/dev/sdb"]);
+}
+
+#[test]
+fn text_fields_edit_cancel_and_clear() {
+    let mut w = blank();
+    w.go(Page::Locale);
+    focus(&mut w, FieldId::Hostname);
+    press(&mut w, KeyCode::Enter);
+    typing(&mut w, "-box");
+    press(&mut w, KeyCode::Enter);
+    assert_eq!(w.session.answers.hostname, "cachyos-box");
+    press(&mut w, KeyCode::Enter);
+    typing(&mut w, "zzz");
+    press(&mut w, KeyCode::Esc);
+    assert_eq!(
+        w.session.answers.hostname, "cachyos-box",
+        "Esc keeps the old value"
+    );
+    press(&mut w, KeyCode::Enter);
+    w.key(KeyEvent::new(KeyCode::Char('u'), KeyModifiers::CONTROL));
+    typing(&mut w, "new");
+    press(&mut w, KeyCode::Enter);
+    assert_eq!(w.session.answers.hostname, "new");
+}
+
+#[test]
+fn bad_numbers_are_reported_not_stored() {
+    let mut w = blank();
+    w.go(Page::Disk);
+    focus(&mut w, FieldId::EspSize);
+    press(&mut w, KeyCode::Enter);
+    typing(&mut w, "x");
+    press(&mut w, KeyCode::Enter);
+    let Layout::Wipe { esp_size_mib, .. } = &w.session.answers.disk else {
+        panic!()
+    };
+    assert_eq!(*esp_size_mib, 2048);
+    assert!(
+        w.status
+            .as_ref()
+            .is_some_and(|(m, err)| *err && m.contains("MiB"))
+    );
+}
+
+#[test]
+fn encryption_shows_passphrases_and_checks_they_match() {
+    let mut w = ready();
+    w.go(Page::Filesystem);
+    focus(&mut w, FieldId::BcEncrypted);
+    press(&mut w, KeyCode::Char(' '));
+    assert!(w.session.answers.bcachefs.encrypted);
+    focus(&mut w, FieldId::BcPassphrase);
+    press(&mut w, KeyCode::Enter);
+    typing(&mut w, "one");
+    press(&mut w, KeyCode::Enter);
+    focus(&mut w, FieldId::BcPassphrase2);
+    press(&mut w, KeyCode::Enter);
+    typing(&mut w, "two");
+    press(&mut w, KeyCode::Enter);
+    assert!(
+        w.problems()
+            .iter()
+            .any(|p| p.contains("passphrases don't match"))
+    );
+    assert_eq!(value(&w, FieldId::BcPassphrase), "********", "never shown");
+    // Turning it off removes the rows; the cursor stays on the page.
+    focus(&mut w, FieldId::BcEncrypted);
+    press(&mut w, KeyCode::Char(' '));
+    assert!(w.fields().iter().all(|f| f.id != FieldId::BcPassphrase));
+    assert!(w.cursor[w.page.index()] < w.fields().len());
+}
+
+#[test]
+fn bcachefs_choices_use_default_for_unset() {
+    let mut w = ready();
+    w.go(Page::Filesystem);
+    focus(&mut w, FieldId::BcStrHash);
+    assert_eq!(value(&w, FieldId::BcStrHash), "default");
+    press(&mut w, KeyCode::Right);
+    assert_eq!(
+        w.session.answers.bcachefs.str_hash.as_deref(),
+        Some("crc32c")
+    );
+    press(&mut w, KeyCode::Left);
+    assert_eq!(w.session.answers.bcachefs.str_hash, None);
+}
+
+#[test]
+fn device_labels_turn_on_targets() {
+    let mut w = ready();
+    w.go(Page::Filesystem);
+    assert!(w.fields().iter().all(|f| f.id != FieldId::BcForeground));
+    focus(&mut w, FieldId::MemberLabel(0));
+    press(&mut w, KeyCode::Enter);
+    typing(&mut w, "ssd");
+    press(&mut w, KeyCode::Enter);
+    focus(&mut w, FieldId::BcForeground);
+    press(&mut w, KeyCode::Right);
+    assert_eq!(
+        w.session.answers.bcachefs.foreground_target.as_deref(),
+        Some("ssd")
+    );
+}
+
+#[test]
+fn passwords_must_match() {
+    let mut w = ready();
+    w.go(Page::User);
+    focus(&mut w, FieldId::Password);
+    press(&mut w, KeyCode::Enter);
+    typing(&mut w, "abc");
+    press(&mut w, KeyCode::Enter);
+    assert!(
+        w.session.answers.user.password_hash.is_none(),
+        "typing a password drops the file's hash"
+    );
+    assert!(
+        w.problems()
+            .iter()
+            .any(|p| p == "the passwords don't match")
+    );
+    focus(&mut w, FieldId::Password2);
+    press(&mut w, KeyCode::Enter);
+    typing(&mut w, "abc");
+    press(&mut w, KeyCode::Enter);
+    assert!(w.problems().is_empty(), "{:?}", w.problems());
+}
+
+#[test]
+fn single_choice_categories_keep_one_pick() {
+    let mut w = blank();
+    w.go(Page::Packages);
+    // AUR helper is the first category; paru is its second item.
+    press(&mut w, KeyCode::Right);
+    press(&mut w, KeyCode::Down);
+    press(&mut w, KeyCode::Char(' '));
+    let helpers: Vec<&ItemRef> = w
+        .selection
+        .iter()
+        .filter(|r| r.category == "aur-helper")
+        .collect();
+    assert_eq!(helpers, [&ItemRef::new("aur-helper", "paru")]);
+    // Toggling it again keeps it (a single choice can't be empty).
+    press(&mut w, KeyCode::Char(' '));
+    assert!(w.selection.contains(&ItemRef::new("aur-helper", "paru")));
+}
+
+#[test]
+fn all_none_and_defaults() {
+    let mut w = blank();
+    w.go(Page::Packages);
+    let apps = w
+        .session
+        .catalog
+        .categories
+        .iter()
+        .position(|c| c.id == "apps")
+        .unwrap();
+    w.packages.category = apps;
+    let n = w.session.catalog.categories[apps].items.len();
+    press(&mut w, KeyCode::Char('a'));
+    assert_eq!(
+        w.selection.iter().filter(|r| r.category == "apps").count(),
+        n
+    );
+    press(&mut w, KeyCode::Char('a'));
+    assert_eq!(
+        w.selection.iter().filter(|r| r.category == "apps").count(),
+        0
+    );
+    press(&mut w, KeyCode::Char('d'));
+    assert_eq!(w.selection, w.session.catalog.defaults());
+}
+
+#[test]
+fn search_spans_categories_and_esc_clears_it() {
+    let mut w = blank();
+    w.go(Page::Packages);
+    press(&mut w, KeyCode::Char('/'));
+    typing(&mut w, "steam");
+    press(&mut w, KeyCode::Enter);
+    let found = w.visible_items();
+    assert!(found.iter().any(|r| r.category == "g-gaming"));
+    assert!(found.iter().any(|r| r.category == "g-tools"));
+    press(&mut w, KeyCode::Char(' '));
+    assert!(w.selection.contains(&found[0]));
+    press(&mut w, KeyCode::Esc);
+    assert!(w.packages.filter.is_empty());
+    assert_eq!(
+        w.page,
+        Page::Packages,
+        "the first Esc only clears the search"
+    );
+}
+
+#[test]
+fn extra_packages_are_split_on_spaces() {
+    let mut w = blank();
+    w.go(Page::Packages);
+    press(&mut w, KeyCode::Char('e'));
+    typing(&mut w, "htop  btop");
+    press(&mut w, KeyCode::Enter);
+    assert_eq!(w.session.answers.packages.extra, ["htop", "btop"]);
+}
+
+#[test]
+fn install_needs_the_problems_fixed() {
+    let mut w = blank();
+    w.go(Page::Summary);
+    focus(&mut w, FieldId::Install);
+    press(&mut w, KeyCode::Enter);
+    assert!(w.popup.is_none());
+    assert!(
+        w.status
+            .as_ref()
+            .is_some_and(|(m, err)| *err && m.starts_with("fix "))
+    );
+}
+
+#[test]
+fn install_needs_yes_typed() {
+    let mut w = ready();
+    w.go(Page::Summary);
+    focus(&mut w, FieldId::Install);
+    press(&mut w, KeyCode::Enter);
+    let Some(Popup::ConfirmInstall { warnings, .. }) = &w.popup else {
+        panic!("{:?}", w.popup)
+    };
+    assert!(
+        warnings
+            .iter()
+            .any(|x| x == "ERASE the whole disk /dev/sda")
+    );
+    typing(&mut w, "no");
+    press(&mut w, KeyCode::Enter);
+    assert!(w.popup.is_none() && w.install.is_none());
+
+    press(&mut w, KeyCode::Enter);
+    typing(&mut w, "yes");
+    press(&mut w, KeyCode::Enter);
+    assert_eq!(w.page, Page::Install);
+    assert!(matches!(w.request, Some(Request::Install(_))));
+}
+
+#[test]
+fn dry_run_prints_the_plan_instead() {
+    let mut s = session(Answers::parse(EXAMPLE, "example").unwrap());
+    s.demo = false;
+    s.dry_run = true;
+    let mut w = Wizard::new(s);
+    w.go(Page::Summary);
+    focus(&mut w, FieldId::Install);
+    press(&mut w, KeyCode::Enter);
+    assert!(w.quit);
+    let Some(Request::PrintAndQuit(script)) = &w.request else {
+        panic!()
+    };
+    assert!(script.starts_with("#!/usr/bin/env bash"));
+}
+
+#[test]
+fn progress_follows_events_and_ctrl_c_is_refused_while_running() {
+    let mut w = ready();
+    w.go(Page::Summary);
+    focus(&mut w, FieldId::Install);
+    press(&mut w, KeyCode::Enter);
+    typing(&mut w, "yes");
+    press(&mut w, KeyCode::Enter);
+    w.event(&Event::Step {
+        index: 2,
+        title: "x".into(),
+    });
+    let st: Vec<StepState> = w
+        .install
+        .as_ref()
+        .unwrap()
+        .steps
+        .iter()
+        .map(|s| s.1)
+        .collect();
+    assert_eq!(
+        &st[..4],
+        [
+            StepState::Done,
+            StepState::Done,
+            StepState::Running,
+            StepState::Waiting
+        ]
+    );
+    w.key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL));
+    assert!(w.popup.is_none() && !w.quit);
+    w.finished(Err("boom".into()));
+    let i = w.install.as_ref().unwrap();
+    assert_eq!(i.steps[2].1, StepState::Failed);
+    assert_eq!(i.log.last().unwrap(), "error: boom");
+    press(&mut w, KeyCode::Char('q'));
+    assert!(w.quit);
+}
+
+#[test]
+fn quit_asks_first() {
+    let mut w = blank();
+    press(&mut w, KeyCode::Char('q'));
+    assert_eq!(w.popup, Some(Popup::ConfirmQuit));
+    press(&mut w, KeyCode::Char('n'));
+    assert!(w.popup.is_none() && !w.quit);
+    press(&mut w, KeyCode::Esc);
+    press(&mut w, KeyCode::Char('y'));
+    assert!(w.quit);
+}
+
+#[test]
+fn f2_saves_answers_without_passwords() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("a.toml");
+    let mut w = ready();
+    w.go(Page::User);
+    focus(&mut w, FieldId::Password);
+    press(&mut w, KeyCode::Enter);
+    typing(&mut w, "hunter2");
+    press(&mut w, KeyCode::Enter);
+    press(&mut w, KeyCode::F(2));
+    w.key(KeyEvent::new(KeyCode::Char('u'), KeyModifiers::CONTROL));
+    typing(&mut w, path.to_str().unwrap());
+    press(&mut w, KeyCode::Enter);
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert!(!text.contains("hunter2"));
+    assert!(Answers::parse(&text, "saved").is_ok());
+    use std::os::unix::fs::PermissionsExt;
+    assert_eq!(
+        std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
+}
+
+#[test]
+fn every_page_renders_large_and_tiny() {
+    let mut w = ready();
+    for page in Page::ALL {
+        w.go(page);
+        for (x, y) in [(120, 40), (80, 24), (20, 6)] {
+            let s = screen(&w, x, y);
+            if x == 120 && page != Page::Install {
+                assert!(s.contains(page.name()), "{page:?}:\n{s}");
+            }
+        }
+    }
+    // Popups too.
+    press(&mut w, KeyCode::F(1));
+    assert!(screen(&w, 80, 24).contains("Help"));
+}
+
+#[test]
+fn demo_banner_and_secrets_stay_hidden_on_screen() {
+    let mut w = ready();
+    w.go(Page::User);
+    focus(&mut w, FieldId::Password);
+    press(&mut w, KeyCode::Enter);
+    typing(&mut w, "hunter2");
+    let s = screen(&w, 120, 40);
+    assert!(s.contains("DEMO"));
+    assert!(!s.contains("hunter2"), "typed secrets show as stars");
+    assert!(s.contains("*******"));
+}
+
+#[test]
+fn install_screen_shows_the_log_tail() {
+    let mut w = ready();
+    w.go(Page::Summary);
+    focus(&mut w, FieldId::Install);
+    press(&mut w, KeyCode::Enter);
+    typing(&mut w, "yes");
+    press(&mut w, KeyCode::Enter);
+    for n in 0..100 {
+        w.event(&Event::Output(format!("line {n}")));
+    }
+    w.finished(Ok(()));
+    let s = screen(&w, 120, 30);
+    assert!(s.contains("line 99"));
+    assert!(s.contains("Demo finished"));
+    assert!(!s.contains("line 10 "));
+}
+
+#[test]
+fn wrap_words_wraps() {
+    assert_eq!(
+        render::wrap_words("a bb ccc dddd", 6),
+        ["a bb", "ccc", "dddd"]
+    );
+    assert_eq!(render::wrap_words("", 5), [""]);
+    assert_eq!(render::wrap_words("toolongword x", 4), ["toolongword", "x"]);
+}

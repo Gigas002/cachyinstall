@@ -1,0 +1,909 @@
+//! Wizard state and input handling. No terminal here: the run loop feeds keys and
+//! install events in, and carries out the [`Request`]s that come out.
+
+use std::collections::BTreeSet;
+
+use libcachyinstall::answers::{Layout, RootLogin, Secret};
+use libcachyinstall::catalog::{Choice, ItemRef};
+use libcachyinstall::disk;
+use libcachyinstall::plan::{self, Plan};
+use libcachyinstall::runner::Event;
+use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+
+use super::fields::{self, Field, FieldId, Kind, Page};
+use crate::app::Session;
+
+/// Something only the run loop can do.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Request {
+    /// Leave the TUI, run nmtui, come back.
+    Network,
+    /// Run the plan in the background.
+    Install(Box<Plan>),
+    /// Leave the TUI and print this (dry run).
+    PrintAndQuit(String),
+    /// Reboot (real installs).
+    Reboot,
+}
+
+/// A text being edited.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Edit {
+    /// What it edits.
+    pub target: EditTarget,
+    /// The text so far.
+    pub buffer: String,
+    /// Shown as dots.
+    pub secret: bool,
+}
+
+/// What an [`Edit`] goes to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EditTarget {
+    /// A form field.
+    Field(FieldId),
+    /// The package filter.
+    Filter,
+    /// Extra packages.
+    Extra,
+    /// The path of the answers file to save.
+    SavePath,
+    /// The install confirmation word.
+    Confirm,
+}
+
+/// A list to pick from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Picker {
+    /// Which field it sets.
+    pub field: FieldId,
+    /// Title.
+    pub title: String,
+    /// All options.
+    pub options: Vec<String>,
+    /// Typed filter.
+    pub filter: String,
+    /// Highlighted row of the filtered list.
+    pub index: usize,
+    /// Picks, for multi-select.
+    pub picked: Option<Vec<bool>>,
+}
+
+impl Picker {
+    /// Indexes into `options` that match the filter.
+    pub fn visible(&self) -> Vec<usize> {
+        let f = self.filter.to_lowercase();
+        (0..self.options.len())
+            .filter(|i| f.is_empty() || self.options[*i].to_lowercase().contains(&f))
+            .collect()
+    }
+}
+
+/// Popups over the page.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Popup {
+    /// A list.
+    Picker(Picker),
+    /// Scrollable text (the plan, help).
+    Text {
+        /// Title.
+        title: String,
+        /// Lines.
+        lines: Vec<String>,
+        /// First visible line.
+        scroll: usize,
+    },
+    /// "Really quit?"
+    ConfirmQuit,
+    /// "Type yes to erase..."
+    ConfirmInstall {
+        /// What will be destroyed.
+        warnings: Vec<String>,
+        /// The plan to run.
+        plan: Box<Plan>,
+    },
+}
+
+/// Packages page state.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Packages {
+    /// Highlighted category.
+    pub category: usize,
+    /// Highlighted item (of the visible list).
+    pub item: usize,
+    /// Focus on the item list.
+    pub on_items: bool,
+    /// Filter text; non-empty shows matching items of every category.
+    pub filter: String,
+}
+
+/// A step's state on the progress page.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StepState {
+    /// Not started.
+    Waiting,
+    /// Running.
+    Running,
+    /// Done.
+    Done,
+    /// Where it failed.
+    Failed,
+}
+
+/// The progress page.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Install {
+    /// Steps and their state.
+    pub steps: Vec<(String, StepState)>,
+    /// Output and actions, newest last.
+    pub log: Vec<String>,
+    /// Lines scrolled up from the bottom.
+    pub scroll: usize,
+    /// Warnings seen.
+    pub warnings: usize,
+    /// `None` while running.
+    pub result: Option<Result<(), String>>,
+}
+
+/// Most log lines kept for the progress page (the log file has everything).
+const LOG_LINES: usize = 2000;
+
+/// The whole UI state.
+#[derive(Debug, Clone)]
+pub struct Wizard {
+    /// Catalog, answers, machine.
+    pub session: Session,
+    /// Current page.
+    pub page: Page,
+    /// Selected row per page.
+    pub cursor: [usize; 9],
+    /// Repeated user password.
+    pub password2: Secret,
+    /// Repeated root password.
+    pub root_password2: Secret,
+    /// Repeated bcachefs passphrase.
+    pub passphrase2: Secret,
+    /// Picked catalog items.
+    pub selection: BTreeSet<ItemRef>,
+    /// Packages page.
+    pub packages: Packages,
+    /// Text being edited.
+    pub edit: Option<Edit>,
+    /// Popup.
+    pub popup: Option<Popup>,
+    /// Status line: message and whether it's an error.
+    pub status: Option<(String, bool)>,
+    /// Progress, once the install started.
+    pub install: Option<Install>,
+    /// Network state shown on the welcome page.
+    pub network: String,
+    /// The loop should exit.
+    pub quit: bool,
+    /// For the run loop.
+    pub request: Option<Request>,
+}
+
+impl Wizard {
+    /// A wizard at the welcome page.
+    pub fn new(session: Session) -> Self {
+        let selection = session.answers.selection(&session.catalog);
+        Self {
+            session,
+            page: Page::Welcome,
+            cursor: [0; 9],
+            password2: Secret::default(),
+            root_password2: Secret::default(),
+            passphrase2: Secret::default(),
+            selection,
+            packages: Packages::default(),
+            edit: None,
+            popup: None,
+            status: None,
+            install: None,
+            network: String::new(),
+            quit: false,
+            request: None,
+        }
+    }
+
+    /// The fields of the current page.
+    pub fn fields(&self) -> Vec<Field> {
+        fields::fields(self, self.page)
+    }
+
+    /// Answers with the current selection stored in them.
+    pub fn answers(&self) -> libcachyinstall::answers::Answers {
+        let mut a = self.session.answers.clone();
+        a.set_selection(&self.selection);
+        a
+    }
+
+    /// Everything that keeps the install from starting.
+    pub fn problems(&self) -> Vec<String> {
+        let a = self.answers();
+        let mut p = a.problems(&self.session.catalog, &self.session.hardware);
+        let u = &a.user;
+        if !u.password.is_empty() && u.password != self.password2 {
+            p.push("the passwords don't match".into());
+        }
+        if u.root == RootLogin::Separate
+            && !u.root_password.is_empty()
+            && u.root_password != self.root_password2
+        {
+            p.push("the root passwords don't match".into());
+        }
+        if a.bcachefs.encrypted
+            && !a.bcachefs.passphrase.is_empty()
+            && a.bcachefs.passphrase != self.passphrase2
+        {
+            p.push("the bcachefs passphrases don't match".into());
+        }
+        p
+    }
+
+    fn set_status(&mut self, msg: impl Into<String>, error: bool) {
+        self.status = Some((msg.into(), error));
+    }
+
+    /// Moves to a page (not the install page, which only the install button opens).
+    pub fn go(&mut self, page: Page) {
+        if page != Page::Install && self.install.is_none() {
+            self.page = page;
+            self.edit = None;
+            let fields = self.fields();
+            let c = &mut self.cursor[page.index()];
+            if !fields.get(*c).is_some_and(Field::selectable) {
+                *c = fields.iter().position(Field::selectable).unwrap_or(0);
+            }
+        }
+    }
+
+    fn next_page(&mut self, forward: bool) {
+        let i = self.page.index();
+        let last = Page::Summary.index();
+        let j = if forward {
+            (i + 1).min(last)
+        } else {
+            i.saturating_sub(1)
+        };
+        self.go(Page::ALL[j]);
+    }
+
+    /// Handles a key.
+    pub fn key(&mut self, k: KeyEvent) {
+        if k.code == KeyCode::Char('c') && k.modifiers.contains(KeyModifiers::CONTROL) {
+            if self.install.as_ref().is_some_and(|i| i.result.is_none()) {
+                self.set_status("the install is running; it can't be stopped safely", true);
+            } else {
+                self.popup = Some(Popup::ConfirmQuit);
+            }
+            return;
+        }
+        let confirming = matches!(self.popup, Some(Popup::ConfirmInstall { .. }));
+        if confirming && self.edit.is_some() && k.code != KeyCode::Esc {
+            self.edit_key(k);
+        } else if self.popup.is_some() {
+            self.popup_key(k);
+        } else if self.edit.is_some() {
+            self.edit_key(k);
+        } else if self.page == Page::Install {
+            self.install_key(k);
+        } else if self.global_key(k) {
+        } else if self.page == Page::Packages {
+            self.packages_key(k);
+        } else {
+            self.form_key(k);
+        }
+    }
+
+    fn global_key(&mut self, k: KeyEvent) -> bool {
+        match k.code {
+            KeyCode::Tab => self.next_page(true),
+            KeyCode::BackTab => self.next_page(false),
+            KeyCode::F(2) => self.start_edit(
+                EditTarget::SavePath,
+                "cachyinstall-answers.toml".into(),
+                false,
+            ),
+            KeyCode::F(1) | KeyCode::Char('?') => self.popup = Some(help()),
+            KeyCode::Char('q') | KeyCode::Esc
+                if self.packages.filter.is_empty() || self.page != Page::Packages =>
+            {
+                self.popup = Some(Popup::ConfirmQuit);
+            }
+            _ => return false,
+        }
+        true
+    }
+
+    fn start_edit(&mut self, target: EditTarget, buffer: String, secret: bool) {
+        self.edit = Some(Edit {
+            target,
+            buffer,
+            secret,
+        });
+    }
+
+    fn edit_key(&mut self, k: KeyEvent) {
+        let Some(e) = &mut self.edit else { return };
+        match k.code {
+            KeyCode::Char(c) if !k.modifiers.contains(KeyModifiers::CONTROL) => {
+                e.buffer.push(c);
+                if e.target == EditTarget::Filter {
+                    self.packages.filter = e.buffer.clone();
+                    self.packages.item = 0;
+                }
+            }
+            KeyCode::Char('u') => {
+                e.buffer.clear();
+            }
+            KeyCode::Backspace => {
+                e.buffer.pop();
+                if e.target == EditTarget::Filter {
+                    self.packages.filter = e.buffer.clone();
+                    self.packages.item = 0;
+                }
+            }
+            KeyCode::Esc => {
+                if e.target == EditTarget::Filter {
+                    self.packages.filter.clear();
+                }
+                self.edit = None;
+            }
+            KeyCode::Enter => {
+                let e = self.edit.take().expect("edit is set");
+                self.commit_edit(e);
+            }
+            _ => {}
+        }
+    }
+
+    fn commit_edit(&mut self, e: Edit) {
+        match e.target {
+            EditTarget::Field(id) => match fields::set_text(self, id, e.buffer) {
+                Ok(()) => self.status = None,
+                Err(m) => self.set_status(m, true),
+            },
+            EditTarget::Filter => {
+                self.packages.on_items = true;
+            }
+            EditTarget::Extra => {
+                self.session.answers.packages.extra =
+                    e.buffer.split_whitespace().map(str::to_owned).collect();
+            }
+            EditTarget::SavePath => self.save_answers(&e.buffer),
+            EditTarget::Confirm => {
+                if e.buffer.trim() == "yes" {
+                    if let Some(Popup::ConfirmInstall { plan, .. }) = self.popup.take() {
+                        self.begin_install(plan);
+                    }
+                } else {
+                    self.popup = None;
+                    self.set_status("not confirmed; nothing was changed", false);
+                }
+            }
+        }
+    }
+
+    fn save_answers(&mut self, path: &str) {
+        let path = path.trim();
+        if path.is_empty() {
+            return;
+        }
+        let text = self.answers().to_toml();
+        match libcachyinstall::runner::write_file(
+            std::path::Path::new(path),
+            text.as_bytes(),
+            0o600,
+        ) {
+            Ok(()) => self.set_status(
+                format!("answers saved to {path} (passwords left out)"),
+                false,
+            ),
+            Err(e) => self.set_status(e.to_string(), true),
+        }
+    }
+
+    fn move_cursor(&mut self, down: bool) {
+        let fields = self.fields();
+        let c = &mut self.cursor[self.page.index()];
+        let mut i = *c;
+        loop {
+            let next = if down { i + 1 } else { i.wrapping_sub(1) };
+            match fields.get(next) {
+                None => break,
+                Some(f) if f.selectable() => {
+                    *c = next;
+                    break;
+                }
+                Some(_) => i = next,
+            }
+        }
+    }
+
+    fn current_field(&self) -> Option<Field> {
+        let fields = self.fields();
+        let c = self.cursor[self.page.index()].min(fields.len().saturating_sub(1));
+        fields.into_iter().nth(c).filter(Field::selectable)
+    }
+
+    fn form_key(&mut self, k: KeyEvent) {
+        match k.code {
+            KeyCode::Up | KeyCode::Char('k') => self.move_cursor(false),
+            KeyCode::Down | KeyCode::Char('j') => self.move_cursor(true),
+            KeyCode::Left | KeyCode::Char('h') => self.cycle(false),
+            KeyCode::Right | KeyCode::Char('l') => self.cycle(true),
+            KeyCode::Char(' ') => self.cycle(true),
+            KeyCode::Enter => self.activate(),
+            _ => {}
+        }
+        // A changed form can have fewer rows (e.g. encryption turned off).
+        let n = self.fields().len();
+        let c = &mut self.cursor[self.page.index()];
+        if *c >= n {
+            *c = n.saturating_sub(1);
+        }
+    }
+
+    fn cycle(&mut self, forward: bool) {
+        let Some(f) = self.current_field() else {
+            return;
+        };
+        match f.kind {
+            Kind::Choice { options, current } if !options.is_empty() => {
+                let n = options.len();
+                let mut i = if forward {
+                    (current + 1) % n
+                } else {
+                    (current + n - 1) % n
+                };
+                // Disks in use can't be picked.
+                if f.id == FieldId::WipeDisk {
+                    for _ in 0..n {
+                        if !self.session.hardware.disks[i].in_use {
+                            break;
+                        }
+                        i = if forward {
+                            (i + 1) % n
+                        } else {
+                            (i + n - 1) % n
+                        };
+                    }
+                }
+                self.choose(f.id, &options, i);
+            }
+            Kind::Toggle(_) => fields::toggle_field(self, f.id),
+            _ => {}
+        }
+    }
+
+    fn choose(&mut self, id: FieldId, options: &[String], i: usize) {
+        if id == FieldId::WipeDisk && self.session.hardware.disks.get(i).is_some_and(|d| d.in_use) {
+            self.set_status(
+                "that disk is in use (mounted, or the live system); pick another",
+                true,
+            );
+            return;
+        }
+        fields::set_choice(self, id, options, i);
+    }
+
+    fn activate(&mut self) {
+        let Some(f) = self.current_field() else {
+            return;
+        };
+        match f.kind {
+            Kind::Choice { options, current } => {
+                self.popup = Some(Popup::Picker(Picker {
+                    field: f.id,
+                    title: f.label.clone(),
+                    options,
+                    filter: String::new(),
+                    index: current,
+                    picked: None,
+                }));
+            }
+            Kind::Multi { options, picked } => {
+                self.popup = Some(Popup::Picker(Picker {
+                    field: f.id,
+                    title: format!("{} (Space picks, Enter done)", f.label),
+                    options,
+                    filter: String::new(),
+                    index: 0,
+                    picked: Some(picked),
+                }));
+            }
+            Kind::Text => {
+                let v = fields::text_value(self, f.id);
+                self.start_edit(EditTarget::Field(f.id), v, false);
+            }
+            Kind::Secret => self.start_edit(EditTarget::Field(f.id), String::new(), true),
+            Kind::Toggle(_) => fields::toggle_field(self, f.id),
+            Kind::Button => self.button(f.id),
+            Kind::Heading => {}
+        }
+    }
+
+    fn button(&mut self, id: FieldId) {
+        match id {
+            FieldId::Next => self.next_page(true),
+            FieldId::Network => self.request = Some(Request::Network),
+            FieldId::SaveAnswers => self.start_edit(
+                EditTarget::SavePath,
+                "cachyinstall-answers.toml".into(),
+                false,
+            ),
+            FieldId::ViewPlan => match self.build_plan() {
+                Ok(p) => {
+                    let script = p.to_script(&self.session.context.target);
+                    self.popup = Some(Popup::Text {
+                        title: format!(
+                            "Install plan: {} steps, {} actions",
+                            p.steps.len(),
+                            p.len()
+                        ),
+                        lines: script.lines().map(str::to_owned).collect(),
+                        scroll: 0,
+                    });
+                }
+                Err(e) => self.set_status(e, true),
+            },
+            FieldId::Install => self.confirm_install(),
+            _ => {}
+        }
+    }
+
+    /// The plan for the current answers, or why there is none.
+    pub fn build_plan(&self) -> Result<Plan, String> {
+        let problems = self.problems();
+        if !problems.is_empty() {
+            return Err(format!(
+                "fix {} problem(s) first (listed above)",
+                problems.len()
+            ));
+        }
+        let s = &self.session;
+        plan::build(&self.answers(), &s.catalog, &s.hardware, &s.context).map_err(|e| e.to_string())
+    }
+
+    fn confirm_install(&mut self) {
+        let plan = match self.build_plan() {
+            Ok(p) => p,
+            Err(e) => return self.set_status(e, true),
+        };
+        if self.session.dry_run {
+            self.request = Some(Request::PrintAndQuit(
+                plan.to_script(&self.session.context.target),
+            ));
+            self.quit = true;
+            return;
+        }
+        let a = self.answers();
+        let d = disk::plan(&a);
+        let mut warnings: Vec<String> = d
+            .wipe
+            .iter()
+            .map(|w| format!("ERASE the whole disk {}", w.disk))
+            .collect();
+        if let Layout::Manual { .. } = a.disk {
+            for (p, _) in &d.root {
+                warnings.push(format!("FORMAT partition {p}"));
+            }
+            if d.format_esp {
+                warnings.push(format!("FORMAT the EFI partition {}", d.esp));
+            }
+        }
+        if self.session.demo {
+            warnings.push("(demo: nothing is really erased)".into());
+        }
+        self.popup = Some(Popup::ConfirmInstall {
+            warnings,
+            plan: Box::new(plan),
+        });
+        self.start_edit(EditTarget::Confirm, String::new(), false);
+    }
+
+    fn begin_install(&mut self, plan: Box<Plan>) {
+        self.install = Some(Install {
+            steps: plan
+                .steps
+                .iter()
+                .map(|s| (s.title.clone(), StepState::Waiting))
+                .collect(),
+            log: Vec::new(),
+            scroll: 0,
+            warnings: 0,
+            result: None,
+        });
+        self.page = Page::Install;
+        self.status = None;
+        self.request = Some(Request::Install(plan));
+    }
+
+    /// Takes an install event.
+    pub fn event(&mut self, e: &Event) {
+        let Some(i) = &mut self.install else { return };
+        match e {
+            Event::Step { index, .. } => {
+                for (j, s) in i.steps.iter_mut().enumerate() {
+                    if j < *index {
+                        s.1 = StepState::Done;
+                    } else if j == *index {
+                        s.1 = StepState::Running;
+                    }
+                }
+            }
+            Event::Warning(_) => i.warnings += 1,
+            Event::Action(_) | Event::Output(_) => {}
+        }
+        i.log.push(crate::app::event_line(e));
+        if i.log.len() > LOG_LINES {
+            i.log.drain(..i.log.len() - LOG_LINES);
+        }
+    }
+
+    /// The install ended.
+    pub fn finished(&mut self, result: Result<(), String>) {
+        let Some(i) = &mut self.install else { return };
+        for s in &mut i.steps {
+            if s.1 == StepState::Running {
+                s.1 = if result.is_ok() {
+                    StepState::Done
+                } else {
+                    StepState::Failed
+                };
+            }
+        }
+        match &result {
+            Err(e) => i.log.push(format!("error: {e}")),
+            Ok(()) if self.session.demo => {
+                i.log.push("==> Demo finished; nothing was changed.".into())
+            }
+            Ok(()) => i
+                .log
+                .push("==> Done. Press Enter to reboot, then remove the install medium.".into()),
+        }
+        i.result = Some(result);
+        i.scroll = 0;
+    }
+
+    fn install_key(&mut self, k: KeyEvent) {
+        let Some(i) = &mut self.install else { return };
+        match k.code {
+            KeyCode::Up | KeyCode::Char('k') => i.scroll = (i.scroll + 1).min(i.log.len()),
+            KeyCode::Down | KeyCode::Char('j') => i.scroll = i.scroll.saturating_sub(1),
+            KeyCode::PageUp => i.scroll = (i.scroll + 20).min(i.log.len()),
+            KeyCode::PageDown => i.scroll = i.scroll.saturating_sub(20),
+            KeyCode::Enter if i.result == Some(Ok(())) => {
+                if self.session.demo {
+                    self.quit = true;
+                } else {
+                    self.request = Some(Request::Reboot);
+                }
+            }
+            KeyCode::Char('q') | KeyCode::Esc if i.result.is_some() => self.quit = true,
+            _ => {}
+        }
+    }
+
+    fn popup_key(&mut self, k: KeyEvent) {
+        let Some(p) = &mut self.popup else { return };
+        match p {
+            Popup::ConfirmQuit => match k.code {
+                KeyCode::Char('y') | KeyCode::Enter => self.quit = true,
+                _ => self.popup = None,
+            },
+            Popup::ConfirmInstall { .. } => {
+                // Typing goes to the confirmation edit; Esc here cancels.
+                if k.code == KeyCode::Esc {
+                    self.popup = None;
+                    self.edit = None;
+                }
+            }
+            Popup::Text { lines, scroll, .. } => match k.code {
+                KeyCode::Up | KeyCode::Char('k') => *scroll = scroll.saturating_sub(1),
+                KeyCode::Down | KeyCode::Char('j') => {
+                    *scroll = (*scroll + 1).min(lines.len().saturating_sub(1))
+                }
+                KeyCode::PageUp => *scroll = scroll.saturating_sub(20),
+                KeyCode::PageDown | KeyCode::Char(' ') => {
+                    *scroll = (*scroll + 20).min(lines.len().saturating_sub(1))
+                }
+                KeyCode::Home | KeyCode::Char('g') => *scroll = 0,
+                KeyCode::End | KeyCode::Char('G') => *scroll = lines.len().saturating_sub(1),
+                _ => self.popup = None,
+            },
+            Popup::Picker(pk) => {
+                let visible = pk.visible();
+                match k.code {
+                    KeyCode::Esc => self.popup = None,
+                    KeyCode::Up => pk.index = pk.index.saturating_sub(1),
+                    KeyCode::Down => pk.index = (pk.index + 1).min(visible.len().saturating_sub(1)),
+                    KeyCode::PageUp => pk.index = pk.index.saturating_sub(15),
+                    KeyCode::PageDown => {
+                        pk.index = (pk.index + 15).min(visible.len().saturating_sub(1))
+                    }
+                    KeyCode::Char(' ') if pk.picked.is_some() => {
+                        if let (Some(picked), Some(&o)) = (&mut pk.picked, visible.get(pk.index)) {
+                            picked[o] = !picked[o];
+                        }
+                    }
+                    KeyCode::Backspace => {
+                        pk.filter.pop();
+                        pk.index = 0;
+                    }
+                    KeyCode::Char(c) => {
+                        pk.filter.push(c);
+                        pk.index = 0;
+                    }
+                    KeyCode::Enter => {
+                        let pk = pk.clone();
+                        self.popup = None;
+                        match &pk.picked {
+                            Some(picked) => fields::set_multi(self, pk.field, picked),
+                            None => {
+                                if let Some(&o) = visible.get(pk.index) {
+                                    self.choose(pk.field, &pk.options, o);
+                                }
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    /// Items shown in the right pane of the packages page.
+    pub fn visible_items(&self) -> Vec<ItemRef> {
+        let c = &self.session.catalog;
+        let f = self.packages.filter.to_lowercase();
+        if f.is_empty() {
+            return c
+                .categories
+                .get(self.packages.category)
+                .map(|cat| {
+                    cat.items
+                        .iter()
+                        .map(|i| ItemRef::new(&cat.id, &i.id))
+                        .collect()
+                })
+                .unwrap_or_default();
+        }
+        c.categories
+            .iter()
+            .flat_map(|cat| cat.items.iter().map(move |i| (cat, i)))
+            .filter(|(_, i)| {
+                i.id.contains(&f)
+                    || i.display_name().to_lowercase().contains(&f)
+                    || i.description.to_lowercase().contains(&f)
+                    || i.repo_packages()
+                        .iter()
+                        .chain(i.aur.iter().map(String::as_str).collect::<Vec<_>>().iter())
+                        .any(|p| p.contains(&f))
+            })
+            .map(|(cat, i)| ItemRef::new(&cat.id, &i.id))
+            .collect()
+    }
+
+    /// Toggles an item; in a single-choice category it becomes the choice.
+    pub fn toggle_item(&mut self, r: &ItemRef) {
+        let Some(cat) = self.session.catalog.category(&r.category) else {
+            return;
+        };
+        if cat.choice == Choice::One {
+            self.selection.retain(|x| x.category != r.category);
+            self.selection.insert(r.clone());
+        } else if !self.selection.remove(r) {
+            self.selection.insert(r.clone());
+        }
+    }
+
+    fn packages_key(&mut self, k: KeyEvent) {
+        let ncat = self.session.catalog.categories.len();
+        let items = self.visible_items();
+        let p = &mut self.packages;
+        match k.code {
+            KeyCode::Left | KeyCode::Char('h') => p.on_items = false,
+            KeyCode::Right | KeyCode::Char('l') => p.on_items = true,
+            KeyCode::Up | KeyCode::Char('k') => {
+                if p.on_items {
+                    p.item = p.item.saturating_sub(1);
+                } else {
+                    p.category = p.category.saturating_sub(1);
+                    p.item = 0;
+                }
+            }
+            KeyCode::Down | KeyCode::Char('j') => {
+                if p.on_items {
+                    p.item = (p.item + 1).min(items.len().saturating_sub(1));
+                } else {
+                    p.category = (p.category + 1).min(ncat.saturating_sub(1));
+                    p.item = 0;
+                }
+            }
+            KeyCode::Enter | KeyCode::Char(' ') => {
+                if p.on_items || !p.filter.is_empty() {
+                    if let Some(r) = items.get(p.item).cloned() {
+                        self.toggle_item(&r);
+                    }
+                } else {
+                    p.on_items = true;
+                }
+            }
+            KeyCode::Char('/') => {
+                let f = p.filter.clone();
+                self.start_edit(EditTarget::Filter, f, false);
+            }
+            KeyCode::Esc => {
+                p.filter.clear();
+                p.item = 0;
+            }
+            KeyCode::Char('a') if p.filter.is_empty() => {
+                if let Some(cat) = self.session.catalog.categories.get(p.category).cloned()
+                    && cat.choice == Choice::Many
+                {
+                    let refs: Vec<ItemRef> = cat
+                        .items
+                        .iter()
+                        .map(|i| ItemRef::new(&cat.id, &i.id))
+                        .collect();
+                    let all = refs.iter().all(|r| self.selection.contains(r));
+                    for r in refs {
+                        if all {
+                            self.selection.remove(&r);
+                        } else {
+                            self.selection.insert(r);
+                        }
+                    }
+                }
+            }
+            KeyCode::Char('d') => {
+                self.selection = self.session.catalog.defaults();
+                self.set_status("package selection reset to the defaults", false);
+            }
+            KeyCode::Char('e') => {
+                let v = self.session.answers.packages.extra.join(" ");
+                self.start_edit(EditTarget::Extra, v, false);
+            }
+            KeyCode::Char('n') => self.next_page(true),
+            _ => {}
+        }
+    }
+}
+
+fn help() -> Popup {
+    let text = "\
+Keys
+  Tab / Shift-Tab   next / previous page
+  Up / Down, j / k  move
+  Left / Right      change a value (choices, toggles)
+  Space             toggle / next value
+  Enter             edit text, open a list, press a button
+  F2                save the answers to a file (for --answers)
+  q / Esc           quit (asks first)
+
+Lists
+  type              filter
+  Space             pick (multi-select lists)
+  Enter             done
+
+Packages page
+  Left / Right      categories / items
+  Space / Enter     pick an item
+  /                 search every category
+  a                 all / none in the category
+  d                 back to the defaults
+  e                 extra packages (any repository package)
+  n                 next page
+
+Text fields
+  Enter             done
+  Esc               cancel
+  Ctrl-U            clear";
+    Popup::Text {
+        title: "Help".into(),
+        lines: text.lines().map(str::to_owned).collect(),
+        scroll: 0,
+    }
+}

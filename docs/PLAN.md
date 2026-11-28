@@ -140,9 +140,9 @@ Each step is one commit that leaves `scripts/gates.sh` green.
 
 ### 3. TUI
 
-- [ ] 3.1 app state machine + widgets (list, checklist, form, input) with tests
-- [ ] 3.2 screens: welcome, locale, disk, filesystem, boot, packages, user, summary
-- [ ] 3.3 install screen (progress, log), demo runner wiring, save answers (F2)
+- [x] 3.1 app state machine + widgets (list, checklist, form, input) with tests
+- [x] 3.2 screens: welcome, locale, disk, filesystem, boot, packages, user, summary
+- [x] 3.3 install screen (progress, log), demo runner wiring, save answers (F2)
 
 ### 4. ISO flavour (cachyos-bcachefs-iso, branch `feature/minimal`)
 
@@ -178,3 +178,6 @@ Each step is one commit that leaves `scripts/gates.sh` green.
   at run time.
 - [x] 2.1 binary: the default log is written only by real installs (plan/catalog/demo/dry-run
   log only with --log); `catalog check` passes against the repos (200 packages).
+- [x] 3.1-3.3 TUI (one commit: state machine, screens and progress share the Wizard):
+  tmux demo walkthrough found the confirm popup swallowing typed input (fixed, tested);
+  in-use disks are dropped from multi-selects too.

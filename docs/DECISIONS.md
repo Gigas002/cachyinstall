@@ -107,3 +107,10 @@ files carry crypt(3) hashes only. **Why**: ARCHITECTURE.md §8.4.
 **Decision**: `serde_json` parses `lsblk --json`. **Why**: lsblk's text output is
 ambiguous with spaces in models and labels. **Alternatives**: none worth it; serde_json
 is already the de-facto JSON crate.
+
+## ratatui without default features
+
+Only `crossterm` and `layout-cache`: the UI uses the core widgets (List, Paragraph, Block),
+so the extra widgets, the other backends and palette are left out. Rendering is tested with
+ratatui's `TestBackend`; input handling lives in a terminal-free `Wizard` driven by key
+events, so every screen interaction is a unit test.

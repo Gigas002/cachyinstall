@@ -1,0 +1,1045 @@
+//! The form pages: which fields each page has, their values, and how a change is
+//! applied to the answers.
+
+use libcachyinstall::answers::{
+    Bootloader, Filesystem, KERNELS, Layout, Member, RootLogin, Secret,
+};
+use libcachyinstall::bcachefs::{BLOCK_SIZE, CHECKSUM, COMPRESSION, STR_HASH};
+use libcachyinstall::hardware::{Disk, Partition};
+
+use super::wizard::Wizard;
+
+/// Wizard pages, in order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Page {
+    /// Mode, network.
+    Welcome,
+    /// Language, keymap, timezone, hostname.
+    Locale,
+    /// Partitioning.
+    Disk,
+    /// Filesystem and bcachefs options.
+    Filesystem,
+    /// Bootloader, kernels.
+    Boot,
+    /// Catalog picker.
+    Packages,
+    /// The account.
+    User,
+    /// Overview, problems, plan.
+    Summary,
+    /// Progress.
+    Install,
+}
+
+impl Page {
+    /// Every page.
+    pub const ALL: [Self; 9] = [
+        Self::Welcome,
+        Self::Locale,
+        Self::Disk,
+        Self::Filesystem,
+        Self::Boot,
+        Self::Packages,
+        Self::User,
+        Self::Summary,
+        Self::Install,
+    ];
+
+    /// Sidebar name.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Welcome => "Welcome",
+            Self::Locale => "Locale",
+            Self::Disk => "Disks",
+            Self::Filesystem => "Filesystem",
+            Self::Boot => "Boot",
+            Self::Packages => "Packages",
+            Self::User => "User",
+            Self::Summary => "Summary",
+            Self::Install => "Install",
+        }
+    }
+
+    /// Position in [`Page::ALL`].
+    pub fn index(self) -> usize {
+        Self::ALL.iter().position(|p| *p == self).unwrap_or(0)
+    }
+}
+
+/// Identifies a field.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FieldId {
+    Network,
+    RankMirrors,
+    Drivers,
+    Lang,
+    Formats,
+    Keymap,
+    Timezone,
+    Hostname,
+    DiskMode,
+    WipeDisk,
+    EspSize,
+    ExtraDisks,
+    ManualEsp,
+    FormatEsp,
+    ManualRoot,
+    Filesystem,
+    BcLabel,
+    BcBlockSize,
+    BcCompression,
+    BcBackgroundCompression,
+    BcDataChecksum,
+    BcMetadataChecksum,
+    BcStrHash,
+    BcDataReplicas,
+    BcMetadataReplicas,
+    BcForeground,
+    BcBackground,
+    BcPromote,
+    BcMetadata,
+    BcErasureCode,
+    BcDiscard,
+    BcEncrypted,
+    BcPassphrase,
+    BcPassphrase2,
+    BcExtra,
+    MemberLabel(usize),
+    MemberDurability(usize),
+    Loader,
+    Kernels,
+    Cmdline,
+    UserName,
+    FullName,
+    Password,
+    Password2,
+    RootMode,
+    RootPassword,
+    RootPassword2,
+    ViewPlan,
+    SaveAnswers,
+    Install,
+    Next,
+}
+
+/// How a field is edited.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Kind {
+    /// ←/→ cycle through `options`; Enter opens them in a picker.
+    Choice {
+        /// The values.
+        options: Vec<String>,
+        /// The current one.
+        current: usize,
+    },
+    /// Enter edits.
+    Text,
+    /// Enter edits; shown as dots.
+    Secret,
+    /// Space/←/→ toggle.
+    Toggle(bool),
+    /// Enter opens a multi-select picker.
+    Multi {
+        /// The values.
+        options: Vec<String>,
+        /// Which are picked.
+        picked: Vec<bool>,
+    },
+    /// Enter does something.
+    Button,
+    /// A heading; not selectable.
+    Heading,
+}
+
+/// One row of a form.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Field {
+    /// Identity.
+    pub id: FieldId,
+    /// Left column.
+    pub label: String,
+    /// Right column (for secrets: dots).
+    pub value: String,
+    /// How it's edited.
+    pub kind: Kind,
+    /// Shown at the bottom while selected.
+    pub help: &'static str,
+}
+
+impl Field {
+    fn new(
+        id: FieldId,
+        label: impl Into<String>,
+        value: impl Into<String>,
+        kind: Kind,
+        help: &'static str,
+    ) -> Self {
+        Self {
+            id,
+            label: label.into(),
+            value: value.into(),
+            kind,
+            help,
+        }
+    }
+
+    /// Headings can't be selected.
+    pub fn selectable(&self) -> bool {
+        self.kind != Kind::Heading
+    }
+}
+
+fn heading(label: &str) -> Field {
+    Field::new(FieldId::Next, label, "", Kind::Heading, "")
+}
+
+fn choice(
+    id: FieldId,
+    label: &str,
+    options: Vec<String>,
+    current: &str,
+    help: &'static str,
+) -> Field {
+    let idx = options.iter().position(|o| o == current).unwrap_or(0);
+    Field::new(
+        id,
+        label,
+        current,
+        Kind::Choice {
+            options,
+            current: idx,
+        },
+        help,
+    )
+}
+
+/// "default" plus values: `None` shows as "default".
+fn opt_choice(
+    id: FieldId,
+    label: &str,
+    values: &[&str],
+    current: &Option<String>,
+    help: &'static str,
+) -> Field {
+    let mut options = vec!["default".to_owned()];
+    options.extend(values.iter().map(|v| (*v).to_owned()));
+    if let Some(c) = current
+        && !options.contains(c)
+    {
+        options.push(c.clone());
+    }
+    choice(
+        id,
+        label,
+        options,
+        current.as_deref().unwrap_or("default"),
+        help,
+    )
+}
+
+fn text(id: FieldId, label: &str, value: &str, help: &'static str) -> Field {
+    Field::new(id, label, value, Kind::Text, help)
+}
+
+fn secret(id: FieldId, label: &str, value: &Secret, help: &'static str) -> Field {
+    let shown = if value.is_empty() {
+        "(not set)".to_owned()
+    } else {
+        "*".repeat(8)
+    };
+    Field::new(id, label, shown, Kind::Secret, help)
+}
+
+fn toggle(id: FieldId, label: &str, on: bool, help: &'static str) -> Field {
+    Field::new(
+        id,
+        label,
+        if on { "[x]" } else { "[ ]" },
+        Kind::Toggle(on),
+        help,
+    )
+}
+
+fn button(id: FieldId, label: &str, help: &'static str) -> Field {
+    Field::new(id, label, "", Kind::Button, help)
+}
+
+/// Human-readable size.
+pub fn size(bytes: u64) -> String {
+    let gib = bytes as f64 / f64::from(1u32 << 30);
+    if gib >= 1000.0 {
+        format!("{:.1} TiB", gib / 1024.0)
+    } else if gib >= 1.0 {
+        format!("{gib:.0} GiB")
+    } else {
+        format!("{} MiB", bytes >> 20)
+    }
+}
+
+/// How a disk is listed.
+pub fn disk_line(d: &Disk) -> String {
+    let mut s = format!(
+        "{}  {}  {}",
+        d.path,
+        size(d.size),
+        if d.model.is_empty() { "?" } else { &d.model }
+    );
+    if d.rotational {
+        s.push_str("  HDD");
+    }
+    if d.in_use {
+        s.push_str("  (in use)");
+    }
+    s
+}
+
+/// How a partition is listed.
+pub fn partition_line(p: &Partition) -> String {
+    let mut s = format!(
+        "{}  {}  {}",
+        p.path,
+        size(p.size),
+        p.fstype.as_deref().unwrap_or("-")
+    );
+    if let Some(l) = &p.label {
+        s.push_str(&format!("  \"{l}\""));
+    }
+    if p.mounted {
+        s.push_str("  (mounted)");
+    }
+    s
+}
+
+/// The fields of a form page.
+pub fn fields(w: &Wizard, page: Page) -> Vec<Field> {
+    let a = &w.session.answers;
+    let hw = &w.session.hardware;
+    let mut f = Vec::new();
+    match page {
+        Page::Welcome => {
+            f.push(button(FieldId::Network, "Network", "Open nmtui to connect (Wi-Fi, static addresses). The install downloads everything."));
+            f.push(toggle(
+                FieldId::RankMirrors,
+                "Rank mirrors first",
+                a.rank_mirrors,
+                "Run cachyos-rate-mirrors before installing, as CachyOS's installer does.",
+            ));
+            f.push(toggle(FieldId::Drivers, "Install drivers (chwd)", a.drivers, "Run chwd --autoconfigure in the new system: GPU drivers and firmware for this hardware."));
+        }
+        Page::Locale => {
+            let l = &a.locale;
+            f.push(choice(
+                FieldId::Lang,
+                "Language",
+                hw.locales.clone(),
+                &l.lang,
+                "LANG. Enter opens the list; type to filter.",
+            ));
+            let mut formats = vec!["same as language".to_owned()];
+            formats.extend(hw.locales.iter().cloned());
+            let cur = if l.formats.is_empty() {
+                "same as language"
+            } else {
+                &l.formats
+            };
+            f.push(choice(
+                FieldId::Formats,
+                "Formats",
+                formats,
+                cur,
+                "Numbers, dates, units, paper (LC_*).",
+            ));
+            f.push(choice(
+                FieldId::Keymap,
+                "Keymap",
+                hw.keymaps.clone(),
+                &l.keymap,
+                "Console keymap (/etc/vconsole.conf).",
+            ));
+            f.push(choice(
+                FieldId::Timezone,
+                "Timezone",
+                hw.timezones.clone(),
+                &l.timezone,
+                "Region/City.",
+            ));
+            f.push(text(
+                FieldId::Hostname,
+                "Hostname",
+                &a.hostname,
+                "The machine's name: lowercase letters, digits, dashes.",
+            ));
+        }
+        Page::Disk => disk_fields(w, &mut f),
+        Page::Filesystem => fs_fields(w, &mut f),
+        Page::Boot => {
+            let loaders: Vec<String> = Bootloader::ALL
+                .iter()
+                .map(|b| b.name().to_owned())
+                .collect();
+            f.push(choice(
+                FieldId::Loader,
+                "Bootloader",
+                loaders,
+                a.boot.loader.name(),
+                "systemd-boot (sdboot-manage), Limine (limine-mkinitcpio-hook) or GRUB. UEFI only.",
+            ));
+            let options: Vec<String> = KERNELS.iter().map(|k| (*k).to_owned()).collect();
+            let picked = options.iter().map(|k| a.boot.kernels.contains(k)).collect();
+            f.push(Field::new(
+                FieldId::Kernels,
+                "Kernels",
+                a.boot.kernels.join(", "),
+                Kind::Multi { options, picked },
+                "Each comes with its headers; bcachefs is built for each by DKMS.",
+            ));
+            f.push(text(
+                FieldId::Cmdline,
+                "Kernel parameters",
+                &a.boot.cmdline,
+                "Besides root= (and splash, added with Plymouth).",
+            ));
+        }
+        Page::User => {
+            let u = &a.user;
+            f.push(text(
+                FieldId::UserName,
+                "Username",
+                &u.name,
+                "Login name: lowercase letters, digits, - and _. Member of wheel (sudo).",
+            ));
+            f.push(text(
+                FieldId::FullName,
+                "Full name",
+                &u.full_name,
+                "Optional.",
+            ));
+            if u.password_hash.is_some() && u.password.is_empty() {
+                f.push(Field::new(
+                    FieldId::Password,
+                    "Password",
+                    "(hash from answers file)",
+                    Kind::Secret,
+                    "Set from the answers file; Enter to type a new one.",
+                ));
+            } else {
+                f.push(secret(
+                    FieldId::Password,
+                    "Password",
+                    &u.password,
+                    "The user's password.",
+                ));
+                f.push(secret(
+                    FieldId::Password2,
+                    "Repeat password",
+                    &w.password2,
+                    "Type it again.",
+                ));
+            }
+            let modes = vec![
+                "locked (use sudo)".to_owned(),
+                "same as user".to_owned(),
+                "separate".to_owned(),
+            ];
+            let cur = match u.root {
+                RootLogin::Locked => 0,
+                RootLogin::Same => 1,
+                RootLogin::Separate => 2,
+            };
+            let label = modes[cur].clone();
+            f.push(Field::new(
+                FieldId::RootMode,
+                "Root password",
+                label,
+                Kind::Choice {
+                    options: modes,
+                    current: cur,
+                },
+                "Root's password; locked means root can't log in.",
+            ));
+            if u.root == RootLogin::Separate {
+                f.push(secret(
+                    FieldId::RootPassword,
+                    "Root password",
+                    &u.root_password,
+                    "Root's own password.",
+                ));
+                f.push(secret(
+                    FieldId::RootPassword2,
+                    "Repeat root password",
+                    &w.root_password2,
+                    "Type it again.",
+                ));
+            }
+        }
+        Page::Summary => {
+            f.push(button(
+                FieldId::ViewPlan,
+                "View the install plan",
+                "Every command the install runs, as a script. Secrets are hidden.",
+            ));
+            f.push(button(
+                FieldId::SaveAnswers,
+                "Save answers (F2)",
+                "Write these answers (without passwords) to a TOML file for --answers.",
+            ));
+            let label = if w.session.dry_run {
+                "Print the plan and quit (dry run)"
+            } else if w.session.demo {
+                "Install (demo: nothing runs)"
+            } else {
+                "Install"
+            };
+            f.push(button(
+                FieldId::Install,
+                label,
+                "Start the install. You'll be asked to confirm.",
+            ));
+            return f;
+        }
+        Page::Packages | Page::Install => return f,
+    }
+    f.push(button(
+        FieldId::Next,
+        "Next >",
+        "Go to the next page (Tab).",
+    ));
+    f
+}
+
+fn disk_fields(w: &Wizard, f: &mut Vec<Field>) {
+    let a = &w.session.answers;
+    let hw = &w.session.hardware;
+    let wipe = matches!(a.disk, Layout::Wipe { .. });
+    let modes = vec![
+        "erase disk".to_owned(),
+        "use existing partitions".to_owned(),
+    ];
+    let cur = usize::from(!wipe);
+    f.push(Field::new(
+        FieldId::DiskMode,
+        "Partitioning",
+        modes[cur].clone(),
+        Kind::Choice {
+            options: modes,
+            current: cur,
+        },
+        "Erase a disk (new GPT: ESP + root), or pick partitions you made (cfdisk, gdisk).",
+    ));
+    let disks: Vec<String> = hw.disks.iter().map(disk_line).collect();
+    match &a.disk {
+        Layout::Wipe {
+            disk,
+            esp_size_mib,
+            extra,
+        } => {
+            let cur = hw.disks.iter().position(|d| d.path == disk.device);
+            let value = cur.map_or_else(|| "(pick a disk)".to_owned(), |i| disks[i].clone());
+            f.push(Field::new(
+                FieldId::WipeDisk,
+                "Disk to erase",
+                value,
+                Kind::Choice {
+                    options: disks.clone(),
+                    current: cur.unwrap_or(0),
+                },
+                "EVERYTHING on it is erased. Disks in use (the live USB) can't be picked.",
+            ));
+            f.push(text(
+                FieldId::EspSize,
+                "EFI partition (MiB)",
+                &esp_size_mib.to_string(),
+                "Size of the EFI system partition, mounted at /boot (kernels live there).",
+            ));
+            if a.filesystem == Filesystem::Bcachefs {
+                let picked = hw
+                    .disks
+                    .iter()
+                    .map(|d| extra.iter().any(|m| m.device == d.path))
+                    .collect();
+                let names: Vec<&str> = extra.iter().map(|m| m.device.as_str()).collect();
+                let value = if names.is_empty() {
+                    "none".to_owned()
+                } else {
+                    names.join(", ")
+                };
+                f.push(Field::new(FieldId::ExtraDisks, "More bcachefs disks", value, Kind::Multi { options: disks, picked }, "Erased too, and added to the bcachefs filesystem (multi-device: cache, tiering, replicas)."));
+            }
+        }
+        Layout::Manual {
+            esp,
+            format_esp,
+            root,
+        } => {
+            let parts: Vec<&Partition> = hw.disks.iter().flat_map(|d| &d.partitions).collect();
+            let lines: Vec<String> = parts.iter().map(|p| partition_line(p)).collect();
+            let cur = parts.iter().position(|p| p.path == *esp);
+            let value = cur.map_or_else(
+                || "(pick the EFI partition)".to_owned(),
+                |i| lines[i].clone(),
+            );
+            f.push(Field::new(
+                FieldId::ManualEsp,
+                "EFI partition",
+                value,
+                Kind::Choice {
+                    options: lines.clone(),
+                    current: cur.unwrap_or(0),
+                },
+                "FAT partition mounted at /boot. Keep it unformatted to share it (dual boot).",
+            ));
+            f.push(toggle(
+                FieldId::FormatEsp,
+                "Format EFI partition",
+                *format_esp,
+                "Erase the EFI partition (FAT32). Off: reuse it.",
+            ));
+            let picked = parts
+                .iter()
+                .map(|p| root.iter().any(|m| m.device == p.path))
+                .collect();
+            let names: Vec<&str> = root.iter().map(|m| m.device.as_str()).collect();
+            let value = if names.is_empty() {
+                "(pick)".to_owned()
+            } else {
+                names.join(", ")
+            };
+            f.push(Field::new(
+                FieldId::ManualRoot,
+                "Root partition(s)",
+                value,
+                Kind::Multi {
+                    options: lines,
+                    picked,
+                },
+                "Formatted as the root filesystem. Several only with bcachefs.",
+            ));
+        }
+    }
+}
+
+fn fs_fields(w: &Wizard, f: &mut Vec<Field>) {
+    let a = &w.session.answers;
+    let names: Vec<String> = Filesystem::ALL
+        .iter()
+        .map(|x| x.name().to_owned())
+        .collect();
+    f.push(choice(
+        FieldId::Filesystem,
+        "Root filesystem",
+        names,
+        a.filesystem.name(),
+        "bcachefs (module built by DKMS for every kernel), ext4 or XFS.",
+    ));
+    if a.filesystem != Filesystem::Bcachefs {
+        return;
+    }
+    let o = &a.bcachefs;
+    f.push(heading("bcachefs format options"));
+    f.push(text(
+        FieldId::BcLabel,
+        "Filesystem label",
+        &o.fs_label,
+        "--fs_label",
+    ));
+    f.push(opt_choice(
+        FieldId::BcBlockSize,
+        "Block size",
+        BLOCK_SIZE,
+        &o.block_size,
+        "--block_size",
+    ));
+    let comp: Vec<&str> = COMPRESSION
+        .iter()
+        .copied()
+        .chain(["zstd:1", "zstd:3", "zstd:6", "zstd:15", "lz4:1"])
+        .collect();
+    f.push(opt_choice(
+        FieldId::BcCompression,
+        "Compression",
+        &comp,
+        &o.compression,
+        "--compression: for foreground writes. zstd:N sets a level.",
+    ));
+    f.push(opt_choice(
+        FieldId::BcBackgroundCompression,
+        "Background compression",
+        &comp,
+        &o.background_compression,
+        "--background_compression: data is recompressed with this when moved in the background.",
+    ));
+    f.push(opt_choice(
+        FieldId::BcDataChecksum,
+        "Data checksum",
+        CHECKSUM,
+        &o.data_checksum,
+        "--data_checksum",
+    ));
+    f.push(opt_choice(
+        FieldId::BcMetadataChecksum,
+        "Metadata checksum",
+        CHECKSUM,
+        &o.metadata_checksum,
+        "--metadata_checksum",
+    ));
+    f.push(opt_choice(
+        FieldId::BcStrHash,
+        "String hash",
+        STR_HASH,
+        &o.str_hash,
+        "--str_hash: hash for directory entries and xattrs.",
+    ));
+    let reps = ["1", "2", "3", "4"];
+    let s = |v: Option<u8>| v.map(|r| r.to_string());
+    f.push(opt_choice(
+        FieldId::BcDataReplicas,
+        "Data replicas",
+        &reps,
+        &s(o.data_replicas),
+        "--data_replicas: copies of data (needs that many devices).",
+    ));
+    f.push(opt_choice(
+        FieldId::BcMetadataReplicas,
+        "Metadata replicas",
+        &reps,
+        &s(o.metadata_replicas),
+        "--metadata_replicas",
+    ));
+    f.push(toggle(
+        FieldId::BcErasureCode,
+        "Erasure coding",
+        o.erasure_code,
+        "--erasure_code: RAID5/6-like parity (3+ devices; experimental in bcachefs).",
+    ));
+    f.push(toggle(
+        FieldId::BcDiscard,
+        "Discard (TRIM)",
+        o.discard,
+        "--discard on every device.",
+    ));
+    f.push(toggle(
+        FieldId::BcEncrypted,
+        "Encrypt",
+        o.encrypted,
+        "--encrypted: whole-filesystem ChaCha20/Poly1305. The passphrase is asked at every boot.",
+    ));
+    if o.encrypted {
+        f.push(secret(
+            FieldId::BcPassphrase,
+            "Passphrase",
+            &o.passphrase,
+            "Asked at boot by the bcachefs initramfs hook.",
+        ));
+        f.push(secret(
+            FieldId::BcPassphrase2,
+            "Repeat passphrase",
+            &w.passphrase2,
+            "Type it again.",
+        ));
+    }
+    f.push(text(
+        FieldId::BcExtra,
+        "Extra arguments",
+        &o.extra_args.join(" "),
+        "More --option=value arguments for bcachefs format, space separated.",
+    ));
+    let members = a.members();
+    let labels: Vec<String> = members.iter().filter_map(|m| m.label.clone()).collect();
+    let target_values: Vec<&str> = labels.iter().map(String::as_str).collect();
+    if !labels.is_empty() || members.len() > 1 {
+        f.push(heading("targets (device labels)"));
+        f.push(opt_choice(
+            FieldId::BcForeground,
+            "Foreground target",
+            &target_values,
+            &o.foreground_target,
+            "--foreground_target: where writes go first (fast devices).",
+        ));
+        f.push(opt_choice(
+            FieldId::BcBackground,
+            "Background target",
+            &target_values,
+            &o.background_target,
+            "--background_target: where data moves later (big devices).",
+        ));
+        f.push(opt_choice(
+            FieldId::BcPromote,
+            "Promote target",
+            &target_values,
+            &o.promote_target,
+            "--promote_target: read cache.",
+        ));
+        f.push(opt_choice(
+            FieldId::BcMetadata,
+            "Metadata target",
+            &target_values,
+            &o.metadata_target,
+            "--metadata_target",
+        ));
+    }
+    f.push(heading("devices"));
+    for (i, m) in members.iter().enumerate() {
+        let dev = if m.device.is_empty() {
+            "(no disk picked)"
+        } else {
+            &m.device
+        };
+        f.push(text(
+            FieldId::MemberLabel(i),
+            &format!("{dev} label"),
+            m.label.as_deref().unwrap_or(""),
+            "--label: e.g. ssd, ssd.fast, hdd. Targets refer to labels (or their prefix).",
+        ));
+        f.push(text(
+            FieldId::MemberDurability(i),
+            &format!("{dev} durability"),
+            &m.durability.map(|d| d.to_string()).unwrap_or_default(),
+            "--durability: how many copies data on this device counts as (0 = cache only). Empty = default.",
+        ));
+    }
+}
+
+/// The text a text field edits.
+pub fn text_value(w: &Wizard, id: FieldId) -> String {
+    let a = &w.session.answers;
+    let o = &a.bcachefs;
+    match id {
+        FieldId::Hostname => a.hostname.clone(),
+        FieldId::EspSize => match &a.disk {
+            Layout::Wipe { esp_size_mib, .. } => esp_size_mib.to_string(),
+            Layout::Manual { .. } => String::new(),
+        },
+        FieldId::BcLabel => o.fs_label.clone(),
+        FieldId::BcExtra => o.extra_args.join(" "),
+        FieldId::MemberLabel(i) => a
+            .members()
+            .get(i)
+            .and_then(|m| m.label.clone())
+            .unwrap_or_default(),
+        FieldId::MemberDurability(i) => a
+            .members()
+            .get(i)
+            .and_then(|m| m.durability.map(|d| d.to_string()))
+            .unwrap_or_default(),
+        FieldId::Cmdline => a.boot.cmdline.clone(),
+        FieldId::UserName => a.user.name.clone(),
+        FieldId::FullName => a.user.full_name.clone(),
+        _ => String::new(),
+    }
+}
+
+fn member_mut(w: &mut Wizard, i: usize) -> Option<&mut Member> {
+    match &mut w.session.answers.disk {
+        Layout::Wipe { disk, extra, .. } => {
+            if i == 0 {
+                Some(disk)
+            } else {
+                extra.get_mut(i - 1)
+            }
+        }
+        Layout::Manual { root, .. } => root.get_mut(i),
+    }
+}
+
+/// Stores an edited text (or secret). Returns an error message for unusable input.
+pub fn set_text(w: &mut Wizard, id: FieldId, v: String) -> Result<(), String> {
+    let a = &mut w.session.answers;
+    let opt = |v: &str| (!v.trim().is_empty()).then(|| v.trim().to_owned());
+    match id {
+        FieldId::Hostname => a.hostname = v.trim().to_owned(),
+        FieldId::EspSize => {
+            let n: u64 = v
+                .trim()
+                .parse()
+                .map_err(|_| format!("`{v}` is not a number of MiB"))?;
+            if let Layout::Wipe { esp_size_mib, .. } = &mut a.disk {
+                *esp_size_mib = n;
+            }
+        }
+        FieldId::BcLabel => a.bcachefs.fs_label = v.trim().to_owned(),
+        FieldId::BcExtra => {
+            a.bcachefs.extra_args = v.split_whitespace().map(str::to_owned).collect()
+        }
+        FieldId::BcPassphrase => {
+            a.bcachefs.passphrase = Secret::new(v);
+        }
+        FieldId::BcPassphrase2 => w.passphrase2 = Secret::new(v),
+        FieldId::MemberLabel(i) => {
+            if let Some(m) = member_mut(w, i) {
+                m.label = opt(&v);
+            }
+        }
+        FieldId::MemberDurability(i) => {
+            let d = match opt(&v) {
+                None => None,
+                Some(s) => Some(
+                    s.parse::<u8>()
+                        .map_err(|_| format!("`{s}` is not a durability (0-4)"))?,
+                ),
+            };
+            if let Some(m) = member_mut(w, i) {
+                m.durability = d;
+            }
+        }
+        FieldId::Cmdline => a.boot.cmdline = v.split_whitespace().collect::<Vec<_>>().join(" "),
+        FieldId::UserName => a.user.name = v.trim().to_owned(),
+        FieldId::FullName => a.user.full_name = v.trim().to_owned(),
+        FieldId::Password => {
+            a.user.password = Secret::new(v);
+            a.user.password_hash = None;
+        }
+        FieldId::Password2 => w.password2 = Secret::new(v),
+        FieldId::RootPassword => {
+            a.user.root_password = Secret::new(v);
+            a.user.root_password_hash = None;
+        }
+        FieldId::RootPassword2 => w.root_password2 = Secret::new(v),
+        _ => {}
+    }
+    Ok(())
+}
+
+fn none_if_default(options: &[String], i: usize) -> Option<String> {
+    options.get(i).filter(|v| *v != "default").cloned()
+}
+
+/// Stores choice `i` of a choice field.
+pub fn set_choice(w: &mut Wizard, id: FieldId, options: &[String], i: usize) {
+    let hw = w.session.hardware.clone();
+    let a = &mut w.session.answers;
+    let Some(value) = options.get(i).cloned() else {
+        return;
+    };
+    let o = &mut a.bcachefs;
+    match id {
+        FieldId::Lang => a.locale.lang = value,
+        FieldId::Formats => a.locale.formats = if i == 0 { String::new() } else { value },
+        FieldId::Keymap => a.locale.keymap = value,
+        FieldId::Timezone => a.locale.timezone = value,
+        FieldId::DiskMode => {
+            a.disk = if i == 0 {
+                Layout::Wipe {
+                    disk: Member::default(),
+                    esp_size_mib: 2048,
+                    extra: Vec::new(),
+                }
+            } else {
+                Layout::Manual {
+                    esp: String::new(),
+                    format_esp: false,
+                    root: Vec::new(),
+                }
+            };
+        }
+        FieldId::WipeDisk => {
+            if let (Layout::Wipe { disk, extra, .. }, Some(d)) = (&mut a.disk, hw.disks.get(i)) {
+                disk.device = d.path.clone();
+                extra.retain(|m| m.device != d.path);
+            }
+        }
+        FieldId::ManualEsp => {
+            let parts: Vec<String> = hw
+                .disks
+                .iter()
+                .flat_map(|d| &d.partitions)
+                .map(|p| p.path.clone())
+                .collect();
+            if let (Layout::Manual { esp, root, .. }, Some(p)) = (&mut a.disk, parts.get(i)) {
+                esp.clone_from(p);
+                root.retain(|m| m.device != *p);
+            }
+        }
+        FieldId::Filesystem => {
+            a.filesystem = Filesystem::ALL.get(i).copied().unwrap_or_default();
+        }
+        FieldId::BcBlockSize => o.block_size = none_if_default(options, i),
+        FieldId::BcCompression => o.compression = none_if_default(options, i),
+        FieldId::BcBackgroundCompression => o.background_compression = none_if_default(options, i),
+        FieldId::BcDataChecksum => o.data_checksum = none_if_default(options, i),
+        FieldId::BcMetadataChecksum => o.metadata_checksum = none_if_default(options, i),
+        FieldId::BcStrHash => o.str_hash = none_if_default(options, i),
+        FieldId::BcDataReplicas => {
+            o.data_replicas = none_if_default(options, i).and_then(|v| v.parse().ok())
+        }
+        FieldId::BcMetadataReplicas => {
+            o.metadata_replicas = none_if_default(options, i).and_then(|v| v.parse().ok())
+        }
+        FieldId::BcForeground => o.foreground_target = none_if_default(options, i),
+        FieldId::BcBackground => o.background_target = none_if_default(options, i),
+        FieldId::BcPromote => o.promote_target = none_if_default(options, i),
+        FieldId::BcMetadata => o.metadata_target = none_if_default(options, i),
+        FieldId::Loader => a.boot.loader = Bootloader::ALL.get(i).copied().unwrap_or_default(),
+        FieldId::RootMode => {
+            a.user.root = [RootLogin::Locked, RootLogin::Same, RootLogin::Separate][i.min(2)];
+        }
+        _ => {}
+    }
+}
+
+/// Stores the picks of a multi-select field.
+pub fn set_multi(w: &mut Wizard, id: FieldId, picked: &[bool]) {
+    let hw = w.session.hardware.clone();
+    let a = &mut w.session.answers;
+    match id {
+        FieldId::Kernels => {
+            a.boot.kernels = KERNELS
+                .iter()
+                .zip(picked)
+                .filter(|(_, p)| **p)
+                .map(|(k, _)| (*k).to_owned())
+                .collect();
+        }
+        FieldId::ExtraDisks => {
+            if let Layout::Wipe { disk, extra, .. } = &mut a.disk {
+                let old = std::mem::take(extra);
+                for (d, p) in hw.disks.iter().zip(picked) {
+                    if *p && d.path != disk.device && !d.in_use {
+                        // Keep options of disks that stay picked.
+                        extra.push(
+                            old.iter()
+                                .find(|m| m.device == d.path)
+                                .cloned()
+                                .unwrap_or_else(|| Member::new(&d.path)),
+                        );
+                    }
+                }
+            }
+        }
+        FieldId::ManualRoot => {
+            let parts: Vec<&Partition> = hw.disks.iter().flat_map(|d| &d.partitions).collect();
+            if let Layout::Manual { esp, root, .. } = &mut a.disk {
+                let old = std::mem::take(root);
+                for (p, on) in parts.iter().zip(picked) {
+                    if *on && p.path != *esp && !p.mounted {
+                        root.push(
+                            old.iter()
+                                .find(|m| m.device == p.path)
+                                .cloned()
+                                .unwrap_or_else(|| Member::new(&p.path)),
+                        );
+                    }
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Flips a toggle.
+pub fn toggle_field(w: &mut Wizard, id: FieldId) {
+    let a = &mut w.session.answers;
+    match id {
+        FieldId::RankMirrors => a.rank_mirrors = !a.rank_mirrors,
+        FieldId::Drivers => a.drivers = !a.drivers,
+        FieldId::FormatEsp => {
+            if let Layout::Manual { format_esp, .. } = &mut a.disk {
+                *format_esp = !*format_esp;
+            }
+        }
+        FieldId::BcErasureCode => a.bcachefs.erasure_code = !a.bcachefs.erasure_code,
+        FieldId::BcDiscard => a.bcachefs.discard = !a.bcachefs.discard,
+        FieldId::BcEncrypted => a.bcachefs.encrypted = !a.bcachefs.encrypted,
+        _ => {}
+    }
+}
