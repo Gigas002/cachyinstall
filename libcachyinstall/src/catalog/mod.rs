@@ -91,23 +91,6 @@ pub struct Pkgbuild {
     pub path: String,
 }
 
-/// A file an item installs in the new system, written before the item's commands run.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct File {
-    /// Absolute path in the new system.
-    pub path: String,
-    /// Permissions (`0o755` for scripts).
-    #[serde(default = "default_file_mode")]
-    pub mode: u32,
-    /// The text of the file.
-    pub content: String,
-}
-
-fn default_file_mode() -> u32 {
-    0o644
-}
-
 /// One selectable entry.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -139,11 +122,7 @@ pub struct Item {
     /// User units to enable globally (`systemctl --global`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub user_services: Vec<String>,
-    /// Files written into the new system, after all packages are installed.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub files: Vec<File>,
-    /// Commands run as root in the new system, after all packages are installed (and
-    /// after `files`).
+    /// Commands run as root in the new system, after all packages are installed.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub commands: Vec<Vec<String>>,
     /// Commands run as the new user in their home, after `commands`.
@@ -230,8 +209,6 @@ pub struct Resolved {
     pub services: Vec<String>,
     /// Global user units.
     pub user_services: Vec<String>,
-    /// Files, in catalog order.
-    pub files: Vec<File>,
     /// Root commands, in catalog order.
     pub commands: Vec<Vec<String>>,
     /// User commands, in catalog order.
@@ -333,7 +310,6 @@ impl Catalog {
                 }
                 push_unique(&mut out.services, &i.services);
                 push_unique(&mut out.user_services, &i.user_services);
-                out.files.extend(i.files.iter().cloned());
                 out.commands.extend(i.commands.iter().cloned());
                 out.user_commands.extend(i.user_commands.iter().cloned());
                 if let Some(s) = &i.login_shell {
@@ -420,24 +396,6 @@ impl Catalog {
                         return bad(format!(
                             "`{at}`: PKGBUILD path `{}` must be relative and inside the repo",
                             p.path
-                        ));
-                    }
-                }
-                for f in &i.files {
-                    if !f.path.starts_with('/')
-                        || f.path.ends_with('/')
-                        || f.path.split('/').any(|c| c == "..")
-                        || has_control(&f.path)
-                    {
-                        return bad(format!(
-                            "`{at}`: file path `{}` must be an absolute file path",
-                            f.path.escape_debug()
-                        ));
-                    }
-                    if f.mode > 0o7777 {
-                        return bad(format!(
-                            "`{at}`: file mode {:o} is not a permission",
-                            f.mode
                         ));
                     }
                 }
