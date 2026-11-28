@@ -1,0 +1,15 @@
+[package]
+name = "cachyinstall"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description.workspace = true
+keywords.workspace = true
+repository.workspace = true
+
+[dependencies]
+libcachyinstall = { path = "../libcachyinstall", version = "0.1.0" }
+
+[features]
+default = []
+extra = ["libcachyinstall/extra"]
