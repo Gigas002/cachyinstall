@@ -80,6 +80,26 @@ description = "The original sudo (already in base)"
 packages = []
 
 [[category]]
+id = "coreutils"
+name = "Core utilities"
+choice = "one"
+description = "ls, cp, mv, cat... as /usr/bin commands, for every user and script."
+
+[[category.item]]
+id = "uutils"
+name = "uutils (Rust)"
+description = "CachyOS's coreutils-uutils: uutils-coreutils replaces GNU coreutils system-wide (experimental)"
+packages = ["coreutils-uutils"]
+replaces = ["coreutils"]
+selected = true
+
+[[category.item]]
+id = "gnu"
+name = "GNU coreutils"
+description = "The GNU coreutils (already in base)"
+packages = []
+
+[[category]]
 id = "cachyos"
 name = "CachyOS extras"
 description = "Optional CachyOS tools (the required ones are always installed)."

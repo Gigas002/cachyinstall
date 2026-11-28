@@ -143,3 +143,13 @@ one, and is one tick away on the Boot page. **Rejected**: keeping CachyOS's desk
 which installs GUI libraries (networkmanager-openvpn) and services for hardware most
 machines lack (modemmanager, dmraid).
 
+## 2026-11-28 uutils by default, through coreutils-uutils
+
+**Context**: the user wants uutils as the system's coreutils by default. **Decision**: a
+one-choice category with CachyOS's `coreutils-uutils` (provides and conflicts with
+`coreutils`, depends on `uutils-coreutils`) pre-selected, installed by pacstrap with the
+base (`replaces = ["coreutils"]`) so it satisfies `base`. Picking GNU installs nothing
+from uutils. CachyOS marks the package experimental; the user's own bcachefs machine runs
+on it. **Rejected**: links in /usr/local/bin to Arch's `uu-*` commands, which would
+shadow GNU without replacing it and need a hook to stay in sync.
+

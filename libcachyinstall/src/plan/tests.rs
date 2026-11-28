@@ -577,3 +577,17 @@ fn item_files_are_written_before_item_commands() {
         .unwrap();
     assert!(w < r, "{l:#?}");
 }
+
+#[test]
+fn uutils_replaces_gnu_coreutils_by_default() {
+    // coreutils-uutils provides `coreutils`: it must be in pacstrap to satisfy `base`.
+    let pacstrap = has_line(&plan(&answers()), "pacstrap ");
+    assert!(
+        pacstrap.split(' ').any(|w| w == "coreutils-uutils"),
+        "{pacstrap}"
+    );
+    let mut a = answers();
+    select(&mut a, &["coreutils/gnu"]);
+    let p = plan(&a);
+    no_line(&p, "uutils");
+}
