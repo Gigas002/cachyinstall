@@ -65,6 +65,14 @@ for kdir in /usr/lib/modules/*/; do
         fix "$aex" 's/kernel::workqueue::system_unbound()/kernel::workqueue::system_dfl()/'
         why="$why, Rust workqueue::system_unbound renamed to system_dfl"
     fi
+    # Kernel 7.3 dropped task_euid(); the vendored Rust stack (used when rustc doesn't
+    # match the kernel's) still calls it. task_cred_xxx() is what it expanded to.
+    th=$src/src/fs/bcachefs/vendor/kernel-rust/helpers/task.c
+    if grep -q 'return task_euid(task);' "$th" 2>/dev/null &&
+        ! grep -q 'define task_euid' "$build/include/linux/cred.h" 2>/dev/null; then
+        fix "$th" 's/return task_euid(task);/return task_cred_xxx(task, euid);/'
+        why="$why, task_euid() removed (vendored Rust helpers)"
+    fi
     if [ -n "$why" ]; then
         echo "cachyinstall: $kver: rebuilding bcachefs $ver with fixes for:${why#,}"
         dkms install --force --no-depmod "bcachefs/$ver" -k "$kver" >/dev/null 2>&1 || true

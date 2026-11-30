@@ -65,6 +65,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- bcachefs-dkms 1.39.7 builds again for linux-cachyos 7.3.6-3 when the new system's rustc doesn't match the kernel's: the module check fixes the vendored Rust helper's call to `task_euid()`, which 7.3 removed (the install stopped at "Check the bcachefs module")
 - `catalog check` on a system without multilib skips multilib items (it reported `steam` missing) and says how many it skipped
 - The install confirmation shows what you type inside the popup; it was only on the bottom line, easy to miss
 - A huge EFI partition size overflowed the disk size check: a panic in debug builds, and in release builds validation passed and the install failed after wiping the disk

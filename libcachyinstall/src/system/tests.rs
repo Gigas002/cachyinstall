@@ -97,3 +97,12 @@ fn limine_files() {
          BOOT_ORDER=\"linux-cachyos, linux-cachyos-lts, *, *fallback, Snapshots\"\n"
     );
 }
+
+#[test]
+fn bcachefs_check_knows_the_task_euid_removal() {
+    // bcachefs 1.39.7's vendored Rust helpers call task_euid(), gone in 7.3 kernels.
+    let c = BCACHEFS_CHECK;
+    assert!(c.contains("grep -q 'return task_euid(task);'"), "{c}");
+    assert!(c.contains("! grep -q 'define task_euid' \"$build/include/linux/cred.h\""));
+    assert!(c.contains("'s/return task_euid(task);/return task_cred_xxx(task, euid);/'"));
+}

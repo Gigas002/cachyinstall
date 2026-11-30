@@ -130,6 +130,12 @@ fails loudly if the module is still missing. The same two fixes are in
 cachyos-bcachefs-iso's `customize_airootfs.sh`; new breakages are added to both. The
 alternative, a kernel with bcachefs built in, isn't in the repositories.
 
+2026-12-01, third breakage (VM install with linux-cachyos 7.3.6-3): when the target's rustc
+doesn't match the kernel's, bcachefs builds its vendored Rust stack (a patched 7.1
+`rust/`), whose `helpers/task.c` calls `task_euid()`, removed in 7.3. The check now
+rewrites that call to `task_cred_xxx(task, euid)` (what the macro expanded to) when the
+kernel's `cred.h` has no `task_euid`. Not yet in cachyos-bcachefs-iso.
+
 ## 2026-11-28 Default packages: reviewed one by one
 
 **Context**: the base list and pre-selected items came from CachyOS's Calamares online
