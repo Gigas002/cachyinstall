@@ -22,6 +22,7 @@ All notable changes to this project will be documented in this file.
 - Kernels are checkboxes on the Boot page (linux-cachyos-gcc added), with nvidia-open and zfs module packages for every picked kernel (`[boot] modules`), and linux-cachyos-bcachefs / -nvidia built from their PKGBUILDs (catalog category `kernel-source`)
 - Swap on the Filesystem page (`[swap]`): zram (default, cachyos-settings' file unless its size or compression change), zswap + a swap partition (at the end of an erased disk, or an existing one) or + /swapfile (ext4/XFS), a plain swap partition, or none; other modes turn zram off and set `zswap.enabled`
 - An "NTFS driver" choice next to the filesystem tools: none, ntfs-3g (old, FUSE), ntfs3 (in the kernel since 5.15) or the new experimental in-kernel ntfs driver, each explained; it installs the matching tools and tells udisks which driver to use
+- Environment variables for every session (User page, `environment` in answers), written to /etc/environment.d; `~/.local/bin` is on `PATH` by default
 
 ### Changed
 

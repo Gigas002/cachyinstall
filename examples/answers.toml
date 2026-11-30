@@ -8,6 +8,9 @@ rank_mirrors = true   # cachyos-rate-mirrors before installing
 drivers = true        # chwd --autoconfigure
 filesystem = "bcachefs"   # bcachefs | ext4 | xfs (options: [bcachefs], [ext4], [xfs])
 
+# Every session's environment: /etc/environment.d/50-cachyinstall.conf ($HOME, $PATH expand).
+environment = ["PATH=$HOME/.local/bin:$PATH"]
+
 [locale]
 lang = "en_US.UTF-8"
 formats = ""          # LC_* except messages; empty = lang

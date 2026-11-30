@@ -748,3 +748,29 @@ fn long_choices_open_as_a_filterable_grid() {
     press(&mut w, KeyCode::Enter);
     assert!(matches!(&w.popup, Some(Popup::Picker(pk)) if !pk.grid));
 }
+
+#[test]
+fn environment_variables_are_added_edited_and_removed() {
+    let mut w = blank();
+    w.go(Page::User);
+    assert_eq!(value(&w, FieldId::EnvVar(0)), "PATH=$HOME/.local/bin:$PATH");
+    focus(&mut w, FieldId::EnvVar(1));
+    press(&mut w, KeyCode::Enter);
+    typing(&mut w, "EDITOR=helix");
+    press(&mut w, KeyCode::Enter);
+    assert_eq!(w.session.answers.environment[1], "EDITOR=helix");
+    focus(&mut w, FieldId::EnvVar(2));
+    press(&mut w, KeyCode::Enter);
+    typing(&mut w, "bad line");
+    press(&mut w, KeyCode::Enter);
+    assert!(
+        w.status
+            .as_ref()
+            .is_some_and(|(m, err)| *err && m.contains("KEY=value"))
+    );
+    assert_eq!(w.session.answers.environment.len(), 2);
+    focus(&mut w, FieldId::EnvVar(0));
+    press(&mut w, KeyCode::Enter);
+    press_ctrl_u_and_type(&mut w, "");
+    assert_eq!(w.session.answers.environment, ["EDITOR=helix"]);
+}

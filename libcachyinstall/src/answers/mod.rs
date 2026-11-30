@@ -132,6 +132,9 @@ pub struct Answers {
     pub xfs: MkfsOptions,
     /// Swap.
     pub swap: Swap,
+    /// Environment variables for every user's session, `KEY=value` lines of
+    /// `/etc/environment.d/50-cachyinstall.conf` (`$HOME` and `$PATH` expand).
+    pub environment: Vec<String>,
     /// Home folders xdg-user-dirs creates (used when it is selected).
     pub home_dirs: HomeDirs,
     /// Bootloader and kernels.
@@ -177,6 +180,36 @@ impl MkfsOptions {
             }
         }
         p
+    }
+}
+
+/// Where [`Answers::environment`] goes.
+pub const ENVIRONMENT_FILE: &str = "/etc/environment.d/50-cachyinstall.conf";
+
+/// `KEY=value` as environment.d takes it: a name of letters, digits and `_` not starting
+/// with a digit, and no control characters.
+pub fn is_env_line(s: &str) -> bool {
+    let Some((k, v)) = s.split_once('=') else {
+        return false;
+    };
+    !k.is_empty()
+        && !k.starts_with(|c: char| c.is_ascii_digit())
+        && k.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+        && !v.chars().any(char::is_control)
+}
+
+impl Answers {
+    /// The environment.d file, when there are variables.
+    pub fn environment_file(&self) -> Option<String> {
+        (!self.environment.is_empty()).then(|| {
+            let mut s =
+                String::from("# Written by cachyinstall: every user's session environment.\n");
+            for e in &self.environment {
+                s.push_str(e);
+                s.push('\n');
+            }
+            s
+        })
     }
 }
 
@@ -660,6 +693,7 @@ impl Default for Answers {
             ext4: MkfsOptions::default(),
             xfs: MkfsOptions::default(),
             swap: Swap::default(),
+            environment: vec!["PATH=$HOME/.local/bin:$PATH".into()],
             home_dirs: HomeDirs::default(),
             boot: Boot::default(),
             packages: Packages::default(),
@@ -756,6 +790,14 @@ impl Answers {
             Filesystem::Xfs => p.extend(self.xfs.problems(Filesystem::Xfs)),
         }
         self.swap.problems(self.filesystem, &self.disk, hw, &mut p);
+        for e in &self.environment {
+            if !is_env_line(e) {
+                p.push(format!(
+                    "environment variable `{}` must look like KEY=value (letters, digits, _ in KEY)",
+                    e.escape_debug()
+                ));
+            }
+        }
         self.check_packages(catalog, &mut p);
         if !hw.uefi {
             p.push("this machine booted without UEFI; only UEFI installs are supported".into());

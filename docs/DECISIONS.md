@@ -192,3 +192,11 @@ which also keeps CachyOS's udev rule from turning zswap off. zswap is
 stays partition 2. The fstab entry uses the swap's UUID, read with blkid like the ESP's.
 Swap files only on ext4/XFS: bcachefs has none. **Not done**: hibernation (resume=),
 which the user didn't pick.
+
+## 2026-12-01 Environment variables in environment.d
+
+**Context**: the user wants system-wide variables such as `~/.local/bin` on `PATH`.
+**Decision** (user, over pam_env and profile.d): `/etc/environment.d/50-cachyinstall.conf`,
+which systemd's user manager reads, so greetd sessions and compositors get it, and `$HOME`
+expands per user. Known gap the user accepted: a shell on a text console started by
+`login` doesn't read environment.d. `PATH=$HOME/.local/bin:$PATH` is the default line.

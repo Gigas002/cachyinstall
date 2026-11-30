@@ -529,7 +529,13 @@ impl Builder<'_> {
                     "/etc/localtime".into(),
                 ]),
                 optional(chroot(s(&["hwclock", "--systohc"]))),
-            ],
+            ]
+            .into_iter()
+            .chain(
+                a.environment_file()
+                    .map(|t| write(self.t(crate::answers::ENVIRONMENT_FILE), t)),
+            )
+            .collect(),
         }
     }
 

@@ -118,6 +118,8 @@ pub enum FieldId {
     MemberDurability(usize),
     /// A home folder's name (`HomeDirs::entries` order).
     HomeDir(usize),
+    /// An environment variable line; the one past the end adds a new one.
+    EnvVar(usize),
     Loader,
     /// A kernel of [`KERNELS`].
     Kernel(usize),
@@ -516,6 +518,21 @@ pub fn fields(w: &Wizard, page: Page) -> Vec<Field> {
                     "Type it again.",
                 ));
             }
+            f.push(heading("environment (/etc/environment.d, every session)"));
+            for (i, e) in a.environment.iter().enumerate() {
+                f.push(text(
+                    FieldId::EnvVar(i),
+                    &format!("variable {}", i + 1),
+                    e,
+                    "KEY=value; $HOME and $PATH expand. Systemd sessions (greetd, compositors) read it; empty removes it.",
+                ));
+            }
+            f.push(text(
+                FieldId::EnvVar(a.environment.len()),
+                "add a variable",
+                "",
+                "KEY=value, e.g. EDITOR=helix or PATH=$HOME/.cargo/bin:$PATH.",
+            ));
             let xdg = w
                 .session
                 .catalog
@@ -976,6 +993,7 @@ pub fn text_value(w: &Wizard, id: FieldId) -> String {
         FieldId::ZramSize => a.swap.zram_size.clone(),
         FieldId::UserName => a.user.name.clone(),
         FieldId::FullName => a.user.full_name.clone(),
+        FieldId::EnvVar(i) => a.environment.get(i).cloned().unwrap_or_default(),
         FieldId::HomeDir(i) => a
             .home_dirs
             .entries()
@@ -1056,6 +1074,20 @@ pub fn set_text(w: &mut Wizard, id: FieldId, v: String) -> Result<(), String> {
         FieldId::Cmdline => a.boot.cmdline = v.split_whitespace().collect::<Vec<_>>().join(" "),
         FieldId::UserName => a.user.name = v.trim().to_owned(),
         FieldId::FullName => a.user.full_name = v.trim().to_owned(),
+        FieldId::EnvVar(i) => {
+            let v = v.trim().to_owned();
+            if !v.is_empty() && !libcachyinstall::answers::is_env_line(&v) {
+                return Err(format!("`{v}` must look like KEY=value"));
+            }
+            match (a.environment.get_mut(i), v.is_empty()) {
+                (Some(_), true) => {
+                    a.environment.remove(i);
+                }
+                (Some(e), false) => *e = v,
+                (None, false) => a.environment.push(v),
+                (None, true) => {}
+            }
+        }
         FieldId::HomeDir(i) => {
             if let Some(name) = a.home_dirs.get_mut(i) {
                 *name = v.trim().to_owned();

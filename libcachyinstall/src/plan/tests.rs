@@ -764,3 +764,15 @@ fn ntfs_driver_choice_sets_udisks() {
     let p = plan(&answers());
     no_line(&p, "ntfs_drivers");
 }
+
+#[test]
+fn environment_goes_to_environment_d() {
+    let p = plan(&answers());
+    has_line(
+        &p,
+        "write /mnt/etc/environment.d/50-cachyinstall.conf (644)",
+    );
+    let mut a = answers();
+    a.environment.clear();
+    no_line(&plan(&a), "environment.d");
+}

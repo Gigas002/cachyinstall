@@ -375,3 +375,25 @@ fn zram_conf_and_zswap_params() {
     let t = toml::to_string(&Answers { swap: s, ..valid() }).unwrap();
     assert!(t.contains("mode = \"partition\""), "{t}");
 }
+
+#[test]
+fn environment_lines() {
+    let mut a = valid();
+    // ~/.local/bin on PATH by default.
+    assert_eq!(
+        a.environment_file().unwrap(),
+        "# Written by cachyinstall: every user's session environment.\nPATH=$HOME/.local/bin:$PATH\n"
+    );
+    a.environment = vec![
+        "EDITOR=helix".into(),
+        "1X=y".into(),
+        "A B=c".into(),
+        "NOEQ".into(),
+        "X=a\nb".into(),
+    ];
+    let p = problems(&a);
+    assert_eq!(p.len(), 4, "{p:#?}");
+    has(&p, "`1X=y` must look like KEY=value");
+    a.environment.clear();
+    assert_eq!(a.environment_file(), None);
+}
