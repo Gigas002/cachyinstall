@@ -51,6 +51,7 @@ All notable changes to this project will be documented in this file.
 - Screen lockers: hyprlock, swaylock, swaylock-effects, gtklock
 - Idle daemons: hypridle, swayidle
 - Audio: pavuc (TUI mixer), wiremix, pavucontrol
+- Gaming: Steam (nolib32 or official), umu, Proton/Wine builds, gaki, lootrs and sruman, wau, gamemode, gamescope, MangoHud, vcmi, osu!, dualsensectl, scanmem and scanmem-rs, SamRewritten
 
 ### Changed
 

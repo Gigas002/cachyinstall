@@ -404,9 +404,9 @@ fn multilib_items_need_multilib() {
     assert!(!a.multilib);
     let c = Catalog::builtin();
     let mut sel = c.defaults();
-    sel.insert(ItemRef::new("g-gaming", "steam"));
+    sel.insert(ItemRef::new("gaming", "steam"));
     a.set_selection(&sel);
-    has(&problems(&a), "g-gaming/steam need the multilib repository");
+    has(&problems(&a), "gaming/steam need the multilib repository");
     a.multilib = true;
     assert_eq!(problems(&a), Vec::<String>::new());
 }

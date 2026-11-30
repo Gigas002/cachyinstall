@@ -1880,55 +1880,6 @@ id = "swayidle"
 description = "Idle management daemon for Wayland"
 
 [[category]]
-id = "g-tools"
-name = "Gigas002: own tools"
-description = "Your own programs (AUR)."
-
-[[category.item]]
-id = "fuzzylite-git"
-description = "C++ fuzzy logic control library"
-aur = ["fuzzylite-git"]
-
-[[category.item]]
-id = "gaki-git"
-description = "Headless Steam launcher and library manager: CLI and TUI"
-aur = ["gaki-git"]
-
-[[category.item]]
-id = "lootrs-git"
-description = "Minimal TUI and CLI for running Windows games through wine, Proton (umu) or natively"
-aur = ["lootrs-git"]
-
-[[category.item]]
-id = "lootrs-config"
-name = "lootrs config"
-description = "Your config from software-and-services"
-requires = ["g-tools/lootrs-git"]
-dotfiles = ["HOME/.config/lootrs"]
-
-[[category.item]]
-id = "scanmem-rs-git"
-description = "Rust rewrite of scanmem/GameConqueror: process memory scanner and editor"
-aur = ["scanmem-rs-git"]
-
-[[category.item]]
-id = "sruman-git"
-description = "Steam Linux Runtime manager and launcher for native games, without Steam"
-aur = ["sruman-git"]
-
-[[category.item]]
-id = "wau-git"
-description = "World of Warcraft Addon Updater"
-aur = ["wau-git"]
-
-[[category.item]]
-id = "wau-config"
-name = "wau config"
-description = "Your config from software-and-services"
-requires = ["g-tools/wau-git"]
-dotfiles = ["HOME/.config/wau"]
-
-[[category]]
 id = "g-cli"
 name = "Gigas002: CLI"
 description = "Command-line tools you use."
@@ -2070,9 +2021,9 @@ description = "Sweet gradient icons"
 aur = ["candy-icons-git"]
 
 [[category]]
-id = "g-gaming"
-name = "Gigas002: gaming"
-description = "Gaming stack."
+id = "gaming"
+name = "Gaming"
+description = "Steam without 32-bit libraries, Proton and Wine builds, launchers and game tools."
 
 [[category.item]]
 id = "gamemode"
@@ -2143,3 +2094,56 @@ aur = ["vcmi"]
 id = "dualsensectl"
 description = "Tool for controlling SONY PlayStation DualSense gamepad on Linux"
 aur = ["dualsensectl"]
+
+[[category.item]]
+id = "proton-cachyos-slr"
+description = "Proton-CachyOS for the Steam Linux Runtime (proton-cachyos)"
+
+[[category.item]]
+id = "gaki-git"
+description = "Headless Steam launcher and library manager: CLI and TUI"
+aur = ["gaki-git"]
+
+[[category.item]]
+id = "lootrs-git"
+description = "Minimal TUI and CLI for running Windows games through wine, Proton (umu) or natively"
+aur = ["lootrs-git"]
+
+[[category.item]]
+id = "lootrs-config"
+name = "lootrs config"
+description = "Your config from software-and-services"
+requires = ["gaming/lootrs-git"]
+dotfiles = ["HOME/.config/lootrs"]
+
+[[category.item]]
+id = "sruman-git"
+description = "Steam Linux Runtime manager and launcher for native games, without Steam"
+aur = ["sruman-git"]
+
+[[category.item]]
+id = "wau-git"
+description = "World of Warcraft Addon Updater"
+aur = ["wau-git"]
+
+[[category.item]]
+id = "wau-config"
+name = "wau config"
+description = "Your config from software-and-services"
+requires = ["gaming/wau-git"]
+dotfiles = ["HOME/.config/wau"]
+
+[[category.item]]
+id = "fuzzylite-git"
+description = "C++ fuzzy logic control library"
+aur = ["fuzzylite-git"]
+
+[[category.item]]
+id = "scanmem-rs-git"
+description = "Rust rewrite of scanmem/GameConqueror: process memory scanner and editor"
+aur = ["scanmem-rs-git"]
+
+[[category.item]]
+id = "scanmem"
+description = "Memory scanner (scanmem and GameConqueror)"
+

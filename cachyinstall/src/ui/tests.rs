@@ -306,18 +306,24 @@ fn all_none_and_defaults() {
         .catalog
         .categories
         .iter()
-        .position(|c| c.id == "apps")
+        .position(|c| c.id == "search")
         .unwrap();
     w.packages.category = apps;
     let n = w.session.catalog.categories[apps].items.len();
     press(&mut w, KeyCode::Char('a'));
     assert_eq!(
-        w.selection.iter().filter(|r| r.category == "apps").count(),
+        w.selection
+            .iter()
+            .filter(|r| r.category == "search")
+            .count(),
         n
     );
     press(&mut w, KeyCode::Char('a'));
     assert_eq!(
-        w.selection.iter().filter(|r| r.category == "apps").count(),
+        w.selection
+            .iter()
+            .filter(|r| r.category == "search")
+            .count(),
         0
     );
     press(&mut w, KeyCode::Char('d'));
@@ -329,11 +335,11 @@ fn search_spans_categories_and_esc_clears_it() {
     let mut w = blank();
     w.go(Page::Packages);
     press(&mut w, KeyCode::Char('/'));
-    typing(&mut w, "steam");
+    typing(&mut w, "fish");
     press(&mut w, KeyCode::Enter);
     let found = w.visible_items();
-    assert!(found.iter().any(|r| r.category == "g-gaming"));
-    assert!(found.iter().any(|r| r.category == "g-tools"));
+    assert!(found.iter().any(|r| r.category == "shells"));
+    assert!(found.iter().any(|r| r.category == "shell"));
     press(&mut w, KeyCode::Char(' '));
     assert!(w.selection.contains(&found[0]));
     press(&mut w, KeyCode::Esc);
@@ -781,10 +787,10 @@ fn environment_variables_are_added_edited_and_removed() {
 #[test]
 fn multilib_items_ask_before_turning_it_on() {
     let mut w = blank();
-    let steam = ItemRef::new("g-gaming", "steam");
+    let steam = ItemRef::new("gaming", "steam");
     w.toggle_item(&steam);
     assert!(
-        matches!(&w.popup, Some(Popup::ConfirmMultilib { needs, .. }) if needs == &["g-gaming/steam"])
+        matches!(&w.popup, Some(Popup::ConfirmMultilib { needs, .. }) if needs == &["gaming/steam"])
     );
     assert!(screen(&w, 100, 30).contains("Turn multilib on and pick them? (y/n)"));
     press(&mut w, KeyCode::Char('n'));
