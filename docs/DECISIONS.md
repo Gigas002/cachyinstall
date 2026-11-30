@@ -212,3 +212,17 @@ xf86-video-amdgpu/-vesa, xf86-input-vmmouse and the X11 virtualbox-guest-utils: 
 chwd they are removed (with the X server they pulled) and the VirtualBox tools swapped for
 `-nox`. X11 client libraries (libx11) stay: Wayland programs link them. **Rejected**:
 `IgnorePkg` (pacman --noconfirm installs ignored targets anyway) and leaving chwd off.
+
+## 2026-12-01 Private PKGBUILDs as a paru repository
+
+**Context**: picking the user's private PKGBUILDs should leave paru with a local
+repository of them (the todo's default path: `XDG_DOCUMENTS/repos/pkgbuilds/private`).
+**Decision** (user): clone software-and-services itself, as a real checkout, to
+`~/<documents>/repos/software-and-services` and point a `[private]` paru.conf section
+(`Path`, `Depth = 2` as in the user's own paru.conf) at its `PKGBUILDs/private`. All
+PKGBUILD and config clones moved there from `~/.cache/cachyinstall`, so there's one
+checkout to `git pull`. The folder is an answer (`repos_dir`), following the documents
+folder's name by default. The TUI asks once before the first private item. The section
+goes to the user's paru.conf when their paru config is picked (paru reads only one file).
+**Rejected**: copying `PKGBUILDs/private` out of the clone (no git history to pull) and a
+separate pkgbuilds repository (doesn't exist).

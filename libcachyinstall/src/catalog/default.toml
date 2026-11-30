@@ -6,6 +6,12 @@
 dotfiles_repo = "https://github.com/Gigas002/software-and-services.git"
 dotfiles_root = "dotfiles"
 
+# PKGBUILDs from here make paru a local repository of them, so it updates them too.
+[private_repo]
+name = "private"
+repo = "https://github.com/Gigas002/software-and-services.git"
+path = "PKGBUILDs/private"
+
 [[category]]
 id = "aur-helper"
 name = "AUR helper"

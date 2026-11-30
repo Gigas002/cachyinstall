@@ -410,3 +410,18 @@ fn multilib_items_need_multilib() {
     a.multilib = true;
     assert_eq!(problems(&a), Vec::<String>::new());
 }
+
+#[test]
+fn repos_dir_defaults_to_documents_and_stays_in_the_home() {
+    let mut a = valid();
+    assert_eq!(a.repos_dir(), "Documents/repos");
+    a.home_dirs.documents = String::new();
+    assert_eq!(a.repos_dir(), "Documents/repos");
+    for bad in ["/opt/x", "../x", "a b"] {
+        a.repos_dir = bad.into();
+        has(&problems(&a), "repositories folder");
+    }
+    a.repos_dir = "src/".into();
+    assert_eq!(a.repos_dir(), "src");
+    assert_eq!(problems(&a), Vec::<String>::new());
+}

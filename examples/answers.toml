@@ -9,6 +9,9 @@ drivers = true        # chwd --autoconfigure (its X11 drivers are taken out agai
 multilib = false      # [multilib] (32-bit libraries); items marked multilib need it
 filesystem = "bcachefs"   # bcachefs | ext4 | xfs (options: [bcachefs], [ext4], [xfs])
 
+# Where PKGBUILD and config repositories are cloned, in the home; empty: <documents folder>/repos.
+repos_dir = ""
+
 # Every session's environment: /etc/environment.d/50-cachyinstall.conf ($HOME, $PATH expand).
 environment = ["PATH=$HOME/.local/bin:$PATH"]
 

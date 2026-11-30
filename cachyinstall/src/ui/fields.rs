@@ -121,6 +121,7 @@ pub enum FieldId {
     HomeDir(usize),
     /// An environment variable line; the one past the end adds a new one.
     EnvVar(usize),
+    ReposDir,
     Loader,
     /// A kernel of [`KERNELS`].
     Kernel(usize),
@@ -523,6 +524,20 @@ pub fn fields(w: &Wizard, page: Page) -> Vec<Field> {
                     "Repeat root password",
                     &w.root_password2,
                     "Type it again.",
+                ));
+            }
+            let clones = w
+                .session
+                .catalog
+                .resolve(&w.selection)
+                .is_ok_and(|r| !r.pkgbuilds.is_empty() || !r.dotfiles.is_empty());
+            if clones {
+                f.push(heading("git checkouts (PKGBUILDs, configs)"));
+                f.push(text(
+                    FieldId::ReposDir,
+                    "Repositories folder",
+                    &format!("~/{}", a.repos_dir()),
+                    "Where PKGBUILD and config repositories are cloned, in the home; paru's private repository points there.",
                 ));
             }
             f.push(heading("environment (/etc/environment.d, every session)"));
@@ -1001,6 +1016,7 @@ pub fn text_value(w: &Wizard, id: FieldId) -> String {
         FieldId::UserName => a.user.name.clone(),
         FieldId::FullName => a.user.full_name.clone(),
         FieldId::EnvVar(i) => a.environment.get(i).cloned().unwrap_or_default(),
+        FieldId::ReposDir => a.repos_dir(),
         FieldId::HomeDir(i) => a
             .home_dirs
             .entries()
@@ -1081,6 +1097,19 @@ pub fn set_text(w: &mut Wizard, id: FieldId, v: String) -> Result<(), String> {
         FieldId::Cmdline => a.boot.cmdline = v.split_whitespace().collect::<Vec<_>>().join(" "),
         FieldId::UserName => a.user.name = v.trim().to_owned(),
         FieldId::FullName => a.user.full_name = v.trim().to_owned(),
+        FieldId::ReposDir => {
+            let v = v
+                .trim()
+                .trim_start_matches("~/")
+                .trim_matches('/')
+                .to_owned();
+            // The default follows the documents folder's name.
+            a.repos_dir = if v == a.repos_dir_default() {
+                String::new()
+            } else {
+                v
+            };
+        }
         FieldId::EnvVar(i) => {
             let v = v.trim().to_owned();
             if !v.is_empty() && !libcachyinstall::answers::is_env_line(&v) {

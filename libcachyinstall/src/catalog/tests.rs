@@ -381,3 +381,47 @@ dotfiles = ["HOME/.config/helix", "etc/helix"]
         assert!(e.contains(msg), "{to}: {e}");
     }
 }
+
+#[test]
+fn private_repo_is_found_from_picked_pkgbuilds() {
+    let text = r#"
+[private_repo]
+name = "private"
+repo = "https://example.org/r.git"
+path = "PKGBUILDs/private"
+
+[[category]]
+id = "x"
+name = "X"
+
+[[category.item]]
+id = "mine"
+pkgbuilds = [{ repo = "https://example.org/r.git", path = "PKGBUILDs/private/mine" }]
+
+[[category.item]]
+id = "public"
+pkgbuilds = [{ repo = "https://example.org/r.git", path = "PKGBUILDs/public" }]
+"#;
+    let c = Catalog::parse(text, "test").unwrap();
+    assert!(c.resolve(&sel(&["x/mine"])).unwrap().private_repo.is_some());
+    assert!(
+        c.resolve(&sel(&["x/public"]))
+            .unwrap()
+            .private_repo
+            .is_none()
+    );
+    let e = Catalog::parse(
+        &text.replace("name = \"private\"", "name = \"Pri vate\""),
+        "t",
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(e.contains("private_repo name"), "{e}");
+    let e = Catalog::parse(
+        &text.replace("path = \"PKGBUILDs/private\"", "path = \"../x\""),
+        "t",
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(e.contains("private_repo needs"), "{e}");
+}

@@ -282,6 +282,9 @@ impl Builder<'_> {
         if let Some(step) = self.dotfiles() {
             steps.push(step);
         }
+        if let Some(step) = self.private_repo() {
+            steps.push(step);
+        }
         if let Some(step) = self.commands() {
             steps.push(step);
         }
@@ -780,7 +783,6 @@ impl Builder<'_> {
             return None;
         }
         let user = &self.a.user.name;
-        let home = format!("/home/{user}");
         let sudoers = self.t("/etc/sudoers.d/99-cachyinstall-build");
         let mut actions = vec![Action::Write {
             path: sudoers.clone(),
@@ -810,7 +812,7 @@ impl Builder<'_> {
         }
         let mut cloned: Vec<&str> = Vec::new();
         for p in &r.pkgbuilds {
-            let dir = format!("{home}/.cache/cachyinstall/{}", repo_dir(&p.repo));
+            let dir = self.clone_dir(&p.repo);
             if !cloned.contains(&p.repo.as_str()) {
                 cloned.push(&p.repo);
                 actions.push(optional(retry(
@@ -869,7 +871,7 @@ impl Builder<'_> {
         }
         let user = &self.a.user.name;
         let home = format!("/home/{user}");
-        let dir = format!("{home}/.cache/cachyinstall/{}", repo_dir(repo));
+        let dir = self.clone_dir(repo);
         let mut actions = Vec::new();
         // The AUR step already cloned it when PKGBUILDs come from the same repository.
         if !r.pkgbuilds.iter().any(|p| p.repo == *repo) {
@@ -912,6 +914,56 @@ impl Builder<'_> {
         Some(Step {
             title: "Copy your configs".into(),
             actions,
+        })
+    }
+
+    /// Where a git repository is cloned: a checkout in the user's repositories folder,
+    /// kept for `git pull`.
+    fn clone_dir(&self, repo: &str) -> String {
+        format!(
+            "/home/{}/{}/{}",
+            self.a.user.name,
+            self.a.repos_dir(),
+            repo_dir(repo)
+        )
+    }
+
+    /// paru gets the private PKGBUILD repository as a local repository, in the paru.conf
+    /// it will read: the user's (from their config) or the system's.
+    fn private_repo(&self) -> Option<Step> {
+        let pr = self.r.private_repo.as_ref()?;
+        if self.r.aur_helper != Some(AurHelper::Paru) {
+            return None;
+        }
+        let user = &self.a.user.name;
+        let own = self
+            .r
+            .dotfiles
+            .iter()
+            .any(|d| d.starts_with("HOME/.config/paru"));
+        let conf = if own {
+            format!("/home/{user}/.config/paru/paru.conf")
+        } else {
+            "/etc/paru.conf".into()
+        };
+        let path = format!("{}/{}", self.clone_dir(&pr.repo), pr.path);
+        let add = chroot(vec![
+            "sh".into(),
+            "-c".into(),
+            r#"grep -qxF "[$2]" "$1" 2>/dev/null || printf '
+[%s]
+Path = %s
+Depth = 2
+' "$2" "$3" >> "$1""#
+                .into(),
+            "sh".into(),
+            conf,
+            pr.name.clone(),
+            path,
+        ]);
+        Some(Step {
+            title: format!("Add the {} PKGBUILD repository to paru", pr.name),
+            actions: vec![optional(if own { as_user(add, user) } else { add })],
         })
     }
 

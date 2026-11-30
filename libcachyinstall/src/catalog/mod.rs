@@ -25,6 +25,10 @@ pub struct Catalog {
     /// user's home, anything else to the same path under `/`.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub dotfiles_root: String,
+    /// A directory of PKGBUILDs the AUR helper gets as a local repository when an item
+    /// built from it is picked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub private_repo: Option<PrivateRepo>,
     /// Categories, in display order.
     #[serde(rename = "category", default)]
     pub categories: Vec<Category>,
@@ -96,6 +100,26 @@ pub struct Pkgbuild {
     pub repo: String,
     /// Directory of the PKGBUILD inside the repository.
     pub path: String,
+}
+
+/// PKGBUILDs in a git repository that paru gets as a local repository (`[name]` with
+/// `Path =` in paru.conf), so it updates them like AUR packages.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PrivateRepo {
+    /// Section name in paru.conf.
+    pub name: String,
+    /// `https://` URL of the git repository.
+    pub repo: String,
+    /// Directory of the PKGBUILDs inside it.
+    pub path: String,
+}
+
+impl PrivateRepo {
+    /// Whether a PKGBUILD comes from this repository.
+    pub fn holds(&self, p: &Pkgbuild) -> bool {
+        p.repo == self.repo && p.path.starts_with(&format!("{}/", self.path))
+    }
 }
 
 /// One selectable entry.
@@ -247,6 +271,8 @@ pub struct Resolved {
     pub dotfiles_source: Option<(String, String)>,
     /// Items that need `[multilib]` (`<category>/<item>`).
     pub multilib: Vec<String>,
+    /// The catalog's private repository, when a picked PKGBUILD comes from it.
+    pub private_repo: Option<PrivateRepo>,
 }
 
 impl Catalog {
@@ -394,6 +420,10 @@ impl Catalog {
                 }
             }
         }
+        out.private_repo = self
+            .private_repo
+            .clone()
+            .filter(|pr| out.pkgbuilds.iter().any(|p| pr.holds(p)));
         if !out.dotfiles.is_empty() {
             out.dotfiles_source = self
                 .dotfiles_repo
@@ -425,6 +455,19 @@ impl Catalog {
         }
         if !self.dotfiles_root.is_empty() && !is_relative_inside(&self.dotfiles_root) {
             return bad("dotfiles_root must be a relative path inside the repo".into());
+        }
+        if let Some(pr) = &self.private_repo {
+            if !pr.repo.starts_with("https://") || !is_relative_inside(&pr.path) {
+                return bad(
+                    "private_repo needs an https:// repo and a relative path inside it".into(),
+                );
+            }
+            if !is_id(&pr.name) {
+                return bad(format!(
+                    "private_repo name `{}` must be lowercase letters, digits and dashes",
+                    pr.name
+                ));
+            }
         }
         let mut seen = BTreeSet::new();
         for c in &self.categories {

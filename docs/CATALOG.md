@@ -12,6 +12,11 @@ tools) are not in the catalog: the installer always adds them.
 dotfiles_repo = "https://github.com/u/dots.git"   # where items' dotfiles come from
 dotfiles_root = "dotfiles"                        # their directory in it
 
+[private_repo]                 # PKGBUILDs paru gets as a local repository
+name = "private"               # its paru.conf section
+repo = "https://github.com/u/dots.git"
+path = "PKGBUILDs/private"
+
 [[category]]
 id = "network"                 # lowercase letters, digits, - . _
 name = "Network"
@@ -48,7 +53,7 @@ A requirement in a single-choice category becomes its choice (paru's config make
 AUR helper), and picking another choice unpicks what needed the old one.
 
 `dotfiles` are copied after packages, AUR builds and PKGBUILDs, from one shallow clone of
-`dotfiles_repo` in `~/.cache/cachyinstall/` (the PKGBUILD clone when it's the same
+`dotfiles_repo` in the user's repositories folder (the PKGBUILD clone when it's the same
 repository). `HOME/...` goes into the user's home as the user, anything else into `/` as
 root, replacing what is there. An item with only `dotfiles` installs no package of its
 own; the per-program configs of the built-in catalog are such items, each requiring its
@@ -60,5 +65,11 @@ unpicks the items that require it. Answer files may leave requirements out: they
 
 Commands are argument lists, not shell lines: nothing is expanded. Root commands run
 after all packages are installed; user commands after them, as the user, in `/home/<user>`.
-PKGBUILDs are cloned to `~/.cache/cachyinstall/<repo>` and built with `paru -Bi` or
+PKGBUILDs are cloned to `~/<repositories folder>/<repo>` (`repos_dir` in answers,
+`Documents/repos` by default: checkouts kept for `git pull`) and built with `paru -Bi` or
 `yay -Bi` when one of those is the AUR helper, else with `makepkg --syncdeps --install`.
+
+A picked PKGBUILD under `private_repo`'s `path` (the TUI asks first) also adds
+`[<name>]` with `Path = ~/<repositories folder>/<repo>/<path>` to paru.conf when paru is
+the helper: to `~/.config/paru/paru.conf` when the user's paru config is picked, else to
+`/etc/paru.conf`. yay and aura have no local repositories.

@@ -347,10 +347,10 @@ fn aur_and_pkgbuilds_with_paru() {
         .filter(|l| l.contains("git clone"))
         .collect();
     assert_eq!(clones.len(), 1, "one clone per repository: {clones:?}");
-    assert!(clones[0].ends_with("https://github.com/Gigas002/software-and-services.git /home/gigas/.cache/cachyinstall/software-and-services"));
+    assert!(clones[0].ends_with("https://github.com/Gigas002/software-and-services.git /home/gigas/Documents/repos/software-and-services"));
     has_line(
         &p,
-        "paru -Bi --noconfirm --skipreview /home/gigas/.cache/cachyinstall/software-and-services/PKGBUILDs/private/tgrs-git",
+        "paru -Bi --noconfirm --skipreview /home/gigas/Documents/repos/software-and-services/PKGBUILDs/private/tgrs-git",
     );
     has_line(&p, "rm -f /mnt/etc/sudoers.d/99-cachyinstall-build");
 }
@@ -362,7 +362,7 @@ fn pkgbuilds_without_a_capable_helper_use_makepkg() {
     let p = plan(&a);
     has_line(
         &p,
-        "env -C /home/gigas/.cache/cachyinstall/software-and-services/PKGBUILDs/private/tgrs-git makepkg --syncdeps --install --noconfirm",
+        "env -C /home/gigas/Documents/repos/software-and-services/PKGBUILDs/private/tgrs-git makepkg --syncdeps --install --noconfirm",
     );
 }
 
@@ -410,9 +410,9 @@ fn configs_are_copied_from_one_clone() {
         .unwrap();
     let l: Vec<String> = step.actions.iter().map(|x| x.describe("/mnt")).collect();
     assert!(l[0].ends_with(
-        "git clone --depth 1 https://github.com/Gigas002/software-and-services.git /home/gigas/.cache/cachyinstall/software-and-services"
+        "git clone --depth 1 https://github.com/Gigas002/software-and-services.git /home/gigas/Documents/repos/software-and-services"
     ), "{l:?}");
-    let src = "/home/gigas/.cache/cachyinstall/software-and-services/dotfiles";
+    let src = "/home/gigas/Documents/repos/software-and-services/dotfiles";
     let helix = l
         .iter()
         .find(|x| {
@@ -469,7 +469,7 @@ dotfiles = ["etc/greetd"]
     let l = step.actions[0].describe("/mnt");
     assert!(l.starts_with("arch-chroot /mnt sh -c"), "{l}");
     assert!(
-        l.ends_with("sh /home/gigas/.cache/cachyinstall/dots/etc/greetd /etc/greetd"),
+        l.ends_with("sh /home/gigas/Documents/repos/dots/etc/greetd /etc/greetd"),
         "{l}"
     );
 }
@@ -787,4 +787,45 @@ fn multilib_off_by_default_and_no_x11_drivers() {
     let mut a = answers();
     a.multilib = true;
     has_line(&plan(&a), "multilib on");
+}
+
+#[test]
+fn private_pkgbuilds_become_a_paru_repository() {
+    let mut a = answers();
+    select(&mut a, &["aur-helper/paru", "g-tools/tgrs-git"]);
+    let p = plan(&a);
+    let l = has_line(&p, "[$2]");
+    assert!(l.starts_with("arch-chroot /mnt sh -c"), "{l}");
+    assert!(l.ends_with("sh /etc/paru.conf private /home/gigas/Documents/repos/software-and-services/PKGBUILDs/private"), "{l}");
+    // With their own paru config, it goes there, as the user.
+    let mut a = answers();
+    select(
+        &mut a,
+        &[
+            "aur-helper/paru",
+            "g-tools/tgrs-git",
+            "packaging/paru-config",
+        ],
+    );
+    let l = has_line(&plan(&a), "[$2]");
+    assert!(l.starts_with("arch-chroot -u gigas"), "{l}");
+    assert!(
+        l.contains("sh /home/gigas/.config/paru/paru.conf private"),
+        "{l}"
+    );
+    // yay has no local repositories; AUR-only picks have nothing to add.
+    let mut a = answers();
+    select(&mut a, &["aur-helper/yay", "g-tools/tgrs-git"]);
+    no_line(&plan(&a), "[$2]");
+    let mut a = answers();
+    select(&mut a, &["aur-helper/paru", "g-tools/abar-git"]);
+    no_line(&plan(&a), "[$2]");
+    // Another repositories folder.
+    let mut a = answers();
+    a.repos_dir = "src".into();
+    select(&mut a, &["aur-helper/paru", "g-tools/tgrs-git"]);
+    has_line(
+        &plan(&a),
+        "git clone --depth 1 https://github.com/Gigas002/software-and-services.git /home/gigas/src/software-and-services",
+    );
 }

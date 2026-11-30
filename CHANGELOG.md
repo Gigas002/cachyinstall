@@ -23,9 +23,11 @@ All notable changes to this project will be documented in this file.
 - Swap on the Filesystem page (`[swap]`): zram (default, cachyos-settings' file unless its size or compression change), zswap + a swap partition (at the end of an erased disk, or an existing one) or + /swapfile (ext4/XFS), a plain swap partition, or none; other modes turn zram off and set `zswap.enabled`
 - An "NTFS driver" choice next to the filesystem tools: none, ntfs-3g (old, FUSE), ntfs3 (in the kernel since 5.15) or the new experimental in-kernel ntfs driver, each explained; it installs the matching tools and tells udisks which driver to use
 - Environment variables for every session (User page, `environment` in answers), written to /etc/environment.d; `~/.local/bin` is on `PATH` by default
+- Private PKGBUILDs (software-and-services' `PKGBUILDs/private`): picking one asks first, then paru gets them as a local `[private]` repository in paru.conf (the user's own when their paru config is picked); the catalog gained `private_repo`
 
 ### Changed
 
+- PKGBUILD and config repositories are cloned to `~/Documents/repos/<repo>` (`repos_dir`, set on the User page), kept as checkouts, instead of `~/.cache/cachyinstall`
 - The `[multilib]` repository is off by default (Welcome page toggle, `multilib` in answers); catalog items marked `multilib` (the official `steam`) ask to turn it on when picked, and answers that pick them without it are refused. chwd's X11 drivers (xf86-video-*, xf86-input-*, the X server they pull, VirtualBox's X11 tools for their -nox build) are removed right after it runs
 - Long single-choice lists (language, formats, keymap, timezone) open as a grid filling the screen, filtered as you type, with the number of matches shown
 - The "Gigas002: dotfiles" item that copied every config is gone: pick configs per program

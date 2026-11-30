@@ -137,6 +137,9 @@ pub struct Answers {
     pub environment: Vec<String>,
     /// Home folders xdg-user-dirs creates (used when it is selected).
     pub home_dirs: HomeDirs,
+    /// Where git repositories (PKGBUILDs, configs) are cloned, relative to the home.
+    /// Empty: `repos` in the documents folder.
+    pub repos_dir: String,
     /// Bootloader and kernels.
     pub boot: Boot,
     /// Optional software.
@@ -202,6 +205,26 @@ pub fn is_env_line(s: &str) -> bool {
 }
 
 impl Answers {
+    /// Where git repositories are cloned, relative to the home: `repos_dir`, or `repos`
+    /// in the documents folder (`Documents/repos`).
+    pub fn repos_dir(&self) -> String {
+        if self.repos_dir.is_empty() {
+            self.repos_dir_default()
+        } else {
+            self.repos_dir.trim_end_matches('/').to_owned()
+        }
+    }
+
+    /// `repos` in the documents folder.
+    pub fn repos_dir_default(&self) -> String {
+        let docs = if self.home_dirs.documents.is_empty() {
+            "Documents"
+        } else {
+            &self.home_dirs.documents
+        };
+        format!("{docs}/repos")
+    }
+
     /// The environment.d file, when there are variables.
     pub fn environment_file(&self) -> Option<String> {
         (!self.environment.is_empty()).then(|| {
@@ -698,6 +721,7 @@ impl Default for Answers {
             swap: Swap::default(),
             environment: vec!["PATH=$HOME/.local/bin:$PATH".into()],
             home_dirs: HomeDirs::default(),
+            repos_dir: String::new(),
             boot: Boot::default(),
             packages: Packages::default(),
             rank_mirrors: true,
@@ -794,6 +818,17 @@ impl Answers {
             Filesystem::Xfs => p.extend(self.xfs.problems(Filesystem::Xfs)),
         }
         self.swap.problems(self.filesystem, &self.disk, hw, &mut p);
+        let r = &self.repos_dir;
+        if !r.is_empty()
+            && (r.starts_with('/')
+                || r.split('/').any(|s| s == "..")
+                || r.chars().any(|c| c.is_control() || c.is_whitespace()))
+        {
+            p.push(format!(
+                "repositories folder `{}` must be a folder inside the home, without spaces",
+                r.escape_debug()
+            ));
+        }
         for e in &self.environment {
             if !is_env_line(e) {
                 p.push(format!(

@@ -665,6 +665,9 @@ fn kernels_are_checkboxes_with_module_packages_and_source_builds() {
     assert_eq!(w.session.answers.boot.modules, ["nvidia-open"]);
     focus(&mut w, FieldId::SourceKernel(0));
     press(&mut w, KeyCode::Char(' '));
+    // A private PKGBUILD: asked once.
+    assert!(matches!(w.popup, Some(Popup::ConfirmPrivate { .. })));
+    press(&mut w, KeyCode::Char('y'));
     assert!(
         w.selection
             .contains(&ItemRef::new("kernel-source", "linux-cachyos-bcachefs"))
@@ -793,4 +796,38 @@ fn multilib_items_ask_before_turning_it_on() {
     w.toggle_item(&steam);
     w.toggle_item(&steam);
     assert!(w.popup.is_none() && w.selection.contains(&steam));
+}
+
+#[test]
+fn private_pkgbuilds_ask_once_and_show_where_they_go() {
+    let mut w = blank();
+    w.session.answers.user.name = "gigas".into();
+    let tgrs = ItemRef::new("g-tools", "tgrs-git");
+    w.toggle_item(&tgrs);
+    let Some(Popup::ConfirmPrivate { path, name, .. }) = &w.popup else {
+        panic!("{:?}", w.popup)
+    };
+    assert_eq!(name, "private");
+    assert_eq!(
+        path,
+        "/home/gigas/Documents/repos/software-and-services/PKGBUILDs/private"
+    );
+    press(&mut w, KeyCode::Char('n'));
+    assert!(!w.selection.contains(&tgrs));
+    w.toggle_item(&tgrs);
+    press(&mut w, KeyCode::Char('y'));
+    assert!(w.selection.contains(&tgrs));
+    // Not asked again.
+    let concord = ItemRef::new("g-tools", "concord-client");
+    w.toggle_item(&concord);
+    assert!(w.popup.is_none() && w.selection.contains(&concord));
+    // The folder is on the User page, and follows the documents folder by default.
+    w.go(Page::User);
+    assert_eq!(value(&w, FieldId::ReposDir), "~/Documents/repos");
+    w.session.answers.home_dirs.documents = "docs".into();
+    assert_eq!(value(&w, FieldId::ReposDir), "~/docs/repos");
+    focus(&mut w, FieldId::ReposDir);
+    press(&mut w, KeyCode::Enter);
+    press_ctrl_u_and_type(&mut w, "~/src/");
+    assert_eq!(w.session.answers.repos_dir, "src");
 }
