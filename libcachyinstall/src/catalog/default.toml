@@ -1230,9 +1230,23 @@ id = "nwg-look"
 description = "GTK settings editor for wlroots compositors"
 
 [[category]]
-id = "g-tools"
-name = "Gigas002: own tools"
-description = "Your own programs (AUR)."
+id = "bars"
+name = "Bars"
+description = "Status bars and system trays."
+
+[[category.item]]
+id = "waybar"
+description = "Highly customizable Wayland bar"
+
+[[category.item]]
+id = "ironbar"
+description = "Customizable Wayland bar in Rust (GTK4)"
+
+[[category.item]]
+id = "ashell"
+description = "Ready-to-go bar for Hyprland and niri (AUR)"
+packages = []
+aur = ["ashell"]
 
 [[category.item]]
 id = "abar-git"
@@ -1243,8 +1257,25 @@ aur = ["abar-git"]
 id = "abar-config"
 name = "abar config"
 description = "Your config from software-and-services"
-requires = ["g-tools/abar-git"]
+requires = ["bars/abar-git"]
 dotfiles = ["HOME/.config/abar"]
+
+[[category.item]]
+id = "trayd-git"
+description = "Minimalistic Wayland system tray daemon with IPC socket"
+aur = ["trayd-git"]
+
+[[category.item]]
+id = "trayd-config"
+name = "trayd unit"
+description = "Your trayd user unit"
+requires = ["bars/trayd-git"]
+dotfiles = ["HOME/.config/systemd/user/trayd.service"]
+
+[[category]]
+id = "g-tools"
+name = "Gigas002: own tools"
+description = "Your own programs (AUR)."
 
 [[category.item]]
 id = "calendar-tui-git"
@@ -1321,18 +1352,6 @@ name = "tofi config"
 description = "Your config from software-and-services"
 requires = ["g-tools/tofi-rs-git"]
 dotfiles = ["HOME/.config/tofi"]
-
-[[category.item]]
-id = "trayd-git"
-description = "Minimalistic Wayland system tray daemon with IPC socket"
-aur = ["trayd-git"]
-
-[[category.item]]
-id = "trayd-config"
-name = "trayd unit"
-description = "Your trayd user unit"
-requires = ["g-tools/trayd-git"]
-dotfiles = ["HOME/.config/systemd/user/trayd.service"]
 
 [[category.item]]
 id = "wau-git"

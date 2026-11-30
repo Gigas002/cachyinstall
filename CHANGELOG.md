@@ -32,6 +32,7 @@ All notable changes to this project will be documented in this file.
 - Archivers (7zip, zip, unzip, unrar, ouch, unarchiver) and file managers (yazi with your config, its file-chooser portal, lf, nnn, ranger, dolphin, nautilus, thunar)
 - Media (mpv with your config and its add-ons, imv, imgvwr, ImageMagick, libvips, libjxl, ffmpeg, OBS) and Codecs (GStreamer plugins, image format libraries)
 - Theming (Kvantum, qt6ct with your configs, qt5ct, nwg-look) and the Sweet themes as their own category
+- Bars: waybar, ironbar, ashell, abar with your config, and trayd (tray) with your unit
 
 ### Changed
 

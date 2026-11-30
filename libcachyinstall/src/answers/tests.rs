@@ -160,7 +160,7 @@ fn boot_and_package_problems() {
     a.boot.modules = vec!["nvidia".into()];
     a.boot.cmdline = "quiet\"".into();
     a.packages.selected = Some(vec![
-        "g-tools/abar-git".into(),
+        "bars/abar-git".into(),
         "shell/bash".into(),
         "aur-helper/none".into(),
         "bogus".into(),

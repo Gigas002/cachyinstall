@@ -321,7 +321,7 @@ fn aur_and_pkgbuilds_with_paru() {
         &mut a,
         &[
             "aur-helper/paru",
-            "g-tools/abar-git",
+            "bars/abar-git",
             "g-tools/tgrs-git",
             "g-tools/concord-client",
             "shell/fish",
@@ -624,7 +624,7 @@ fn failed_aur_builds_still_remove_the_build_sudoers() {
     let mut a = answers();
     select(
         &mut a,
-        &["aur-helper/paru", "g-tools/abar-git", "g-tools/tgrs-git"],
+        &["aur-helper/paru", "bars/abar-git", "g-tools/tgrs-git"],
     );
     let p = plan(&a);
     let mut r = FailBuilds(Vec::new());
@@ -818,7 +818,7 @@ fn private_pkgbuilds_become_a_paru_repository() {
     select(&mut a, &["aur-helper/yay", "g-tools/tgrs-git"]);
     no_line(&plan(&a), "[$2]");
     let mut a = answers();
-    select(&mut a, &["aur-helper/paru", "g-tools/abar-git"]);
+    select(&mut a, &["aur-helper/paru", "bars/abar-git"]);
     no_line(&plan(&a), "[$2]");
     // Another repositories folder.
     let mut a = answers();
