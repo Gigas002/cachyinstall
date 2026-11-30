@@ -131,5 +131,33 @@ pub fn insert_repos(conf: &str, isa: IsaLevel) -> Result<String> {
     Ok(out)
 }
 
+/// Turns the `[multilib]` repository (32-bit libraries) on or off: its section header and
+/// `Include` lines are commented out or uncommented. `[multilib-testing]` is left alone.
+pub fn set_multilib(conf: &str, on: bool) -> String {
+    let mut out = String::with_capacity(conf.len() + 8);
+    let mut inside = false;
+    for line in conf.split_inclusive('\n') {
+        let t = line.trim();
+        let bare = t.trim_start_matches('#').trim();
+        if bare.starts_with('[') {
+            inside = bare == "[multilib]";
+        }
+        let ours = inside && (bare.starts_with('[') || bare.starts_with("Include"));
+        if !ours {
+            out.push_str(line);
+            continue;
+        }
+        let nl = if line.ends_with('\n') { "\n" } else { "" };
+        if on {
+            out.push_str(bare);
+        } else {
+            out.push('#');
+            out.push_str(bare);
+        }
+        out.push_str(nl);
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests;

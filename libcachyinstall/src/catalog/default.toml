@@ -1488,6 +1488,12 @@ description = "Steam without lib32 dependencies (also builds steam-devices)"
 pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/steam-nolib32" }]
 
 [[category.item]]
+id = "steam"
+name = "steam (official)"
+description = "Valve's Steam client as Arch packages it: needs multilib and pulls 32-bit graphics libraries"
+multilib = true
+
+[[category.item]]
 id = "umu-launcher-nolib32"
 description = "The Unified Launcher for Windows Games on Linux, to run Proton with fixes outside of Steam (no lib32 deps)"
 pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/umu-launcher-nolib32" }]

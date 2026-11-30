@@ -108,6 +108,13 @@ pub enum Popup {
     },
     /// "Really quit?"
     ConfirmQuit,
+    /// "This item needs multilib; turn it on?"
+    ConfirmMultilib {
+        /// The item to pick once confirmed.
+        item: ItemRef,
+        /// The items that need multilib (it and what it requires).
+        needs: Vec<String>,
+    },
     /// "Type yes to erase..."
     ConfirmInstall {
         /// What will be destroyed.
@@ -717,6 +724,17 @@ impl Wizard {
                 KeyCode::Char('y') | KeyCode::Enter => self.quit = true,
                 _ => self.popup = None,
             },
+            Popup::ConfirmMultilib { item, .. } => {
+                let item = item.clone();
+                self.popup = None;
+                if matches!(k.code, KeyCode::Char('y') | KeyCode::Enter) {
+                    self.session.answers.multilib = true;
+                    self.flip_item(&item);
+                    self.set_status("multilib turned on (Welcome page)", false);
+                } else {
+                    self.set_status("not picked: multilib stays off", false);
+                }
+            }
             Popup::ConfirmInstall { .. } => {
                 // Typing goes to the confirmation edit; Esc here cancels.
                 if k.code == KeyCode::Esc {
@@ -819,9 +837,31 @@ impl Wizard {
             .collect()
     }
 
+    /// Toggles an item, asking first when picking it needs the multilib repository and
+    /// that's off.
+    pub fn toggle_item(&mut self, r: &ItemRef) {
+        if !self.session.answers.multilib && !self.selection.contains(r) {
+            let c = &self.session.catalog;
+            let needs: Vec<String> = c
+                .with_requirements(&BTreeSet::from([r.clone()]))
+                .iter()
+                .filter(|x| c.item(x).is_some_and(|i| i.multilib))
+                .map(ToString::to_string)
+                .collect();
+            if !needs.is_empty() {
+                self.popup = Some(Popup::ConfirmMultilib {
+                    item: r.clone(),
+                    needs,
+                });
+                return;
+            }
+        }
+        self.flip_item(r);
+    }
+
     /// Toggles an item; in a single-choice category it becomes the choice. Picking an
     /// item picks what it requires; unpicking one unpicks the items that require it.
-    pub fn toggle_item(&mut self, r: &ItemRef) {
+    fn flip_item(&mut self, r: &ItemRef) {
         let catalog = &self.session.catalog;
         let Some(cat) = catalog.category(&r.category) else {
             return;

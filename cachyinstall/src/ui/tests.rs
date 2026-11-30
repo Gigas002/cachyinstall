@@ -774,3 +774,23 @@ fn environment_variables_are_added_edited_and_removed() {
     press_ctrl_u_and_type(&mut w, "");
     assert_eq!(w.session.answers.environment, ["EDITOR=helix"]);
 }
+
+#[test]
+fn multilib_items_ask_before_turning_it_on() {
+    let mut w = blank();
+    let steam = ItemRef::new("g-gaming", "steam");
+    w.toggle_item(&steam);
+    assert!(
+        matches!(&w.popup, Some(Popup::ConfirmMultilib { needs, .. }) if needs == &["g-gaming/steam"])
+    );
+    assert!(screen(&w, 100, 30).contains("Turn multilib on and pick them? (y/n)"));
+    press(&mut w, KeyCode::Char('n'));
+    assert!(!w.selection.contains(&steam) && !w.session.answers.multilib);
+    w.toggle_item(&steam);
+    press(&mut w, KeyCode::Char('y'));
+    assert!(w.selection.contains(&steam) && w.session.answers.multilib);
+    // On now: no more questions.
+    w.toggle_item(&steam);
+    w.toggle_item(&steam);
+    assert!(w.popup.is_none() && w.selection.contains(&steam));
+}

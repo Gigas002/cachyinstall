@@ -19,6 +19,9 @@ first-class root filesystem.
 - **Kernels**: any number of the packaged CachyOS kernels, with prebuilt nvidia-open or
   ZFS module packages for each, and linux-cachyos-bcachefs (bcachefs built in) built
   from its PKGBUILD.
+- **64-bit and Wayland only by default**: the `[multilib]` repository is off (picking a
+  package that needs it asks to turn it on), and the X.Org drivers chwd installs are
+  taken out again, X server included; Xwayland comes with the compositors that need it.
 - **Only pacman by default.** A category picker adds the rest, one item at a time: the
   AUR helper (paru, yay, aura), the login shell (bash, fish, zsh, nushell), networking,
   firewall, bluetooth, audio, printing, and the categories of the author's own tools and

@@ -141,8 +141,14 @@ impl Runner for SystemRunner {
                     0o644,
                 )
             }
-            Action::PacmanConf { source, dest, isa } => {
+            Action::PacmanConf {
+                source,
+                dest,
+                isa,
+                multilib,
+            } => {
                 let conf = pacman::insert_repos(&read_lossy(Path::new(source))?, *isa)?;
+                let conf = pacman::set_multilib(&conf, *multilib);
                 write_file(Path::new(dest), conf.as_bytes(), 0o644)
             }
             Action::Fstab {

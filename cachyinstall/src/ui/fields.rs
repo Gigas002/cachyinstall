@@ -75,6 +75,7 @@ pub enum FieldId {
     Network,
     RankMirrors,
     Drivers,
+    Multilib,
     Lang,
     Formats,
     Keymap,
@@ -347,7 +348,13 @@ pub fn fields(w: &Wizard, page: Page) -> Vec<Field> {
                 a.rank_mirrors,
                 "Run cachyos-rate-mirrors before installing, as CachyOS's installer does.",
             ));
-            f.push(toggle(FieldId::Drivers, "Install drivers (chwd)", a.drivers, "Run chwd --autoconfigure in the new system: GPU drivers and firmware for this hardware."));
+            f.push(toggle(FieldId::Drivers, "Install drivers (chwd)", a.drivers, "Run chwd --autoconfigure in the new system: GPU drivers and firmware for this hardware (X11 drivers left out)."));
+            f.push(toggle(
+                FieldId::Multilib,
+                "multilib (32-bit)",
+                a.multilib,
+                "The [multilib] repository of 32-bit libraries: off for a 64-bit only system. Packages that need it ask to turn it on.",
+            ));
         }
         Page::Locale => {
             let l = &a.locale;
@@ -1239,6 +1246,7 @@ pub fn toggle_field(w: &mut Wizard, id: FieldId) {
     match id {
         FieldId::RankMirrors => a.rank_mirrors = !a.rank_mirrors,
         FieldId::Drivers => a.drivers = !a.drivers,
+        FieldId::Multilib => a.multilib = !a.multilib,
         FieldId::FormatEsp => {
             if let Layout::Manual { format_esp, .. } = &mut a.disk {
                 *format_esp = !*format_esp;

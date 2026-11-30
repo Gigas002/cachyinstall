@@ -32,6 +32,7 @@ commands = [["ufw", "default", "deny", "incoming"]]   # as root in the new syste
 user_commands = [["git", "clone", "..."]]             # as the user, in their home
 dotfiles = ["HOME/.config/helix"]   # copied from dotfiles_repo: HOME/x -> ~/x, etc/x -> /etc/x
 requires = ["shells/fish"]     # items picked along with this one
+multilib = true                # needs [multilib] (off by default; the TUI asks to turn it on)
 selected = true                # picked by default
 login_shell = "/bin/fish"      # makes this the user's shell (use in a "one" category)
 aur_helper = "paru"            # paru | yay | aura: makes this the AUR helper

@@ -100,6 +100,8 @@ pub enum Action {
         dest: String,
         /// Repository level.
         isa: IsaLevel,
+        /// Whether `[multilib]` is on.
+        multilib: bool,
     },
     /// Writes `/etc/fstab`; the ESP's UUID is read with `blkid` when it runs.
     Fstab {
@@ -194,6 +196,16 @@ fn write(path: String, text: String) -> Action {
     }
 }
 
+/// Takes out what chwd installs for X11: X.Org drivers (and the X server they pulled)
+/// and VirtualBox's X11 tools (for their `-nox` build).
+const NO_X11: &str = r#"x=$(pacman -Qqs '^xf86-(video|input)-')
+[ -z "$x" ] || pacman -Rns --noconfirm $x
+if pacman -Q virtualbox-guest-utils >/dev/null 2>&1; then
+  pacman -Rdd --noconfirm virtualbox-guest-utils && pacman -S --noconfirm --needed virtualbox-guest-utils-nox
+fi
+o=$(pacman -Qqdt) && [ -n "$o" ] && pacman -Rns --noconfirm $o
+true"#;
+
 /// Builds the plan. The answers are validated first.
 pub fn build(a: &Answers, catalog: &Catalog, hw: &Hardware, ctx: &Context) -> Result<Plan> {
     a.validate(catalog, hw)?;
@@ -248,7 +260,12 @@ impl Builder<'_> {
         if self.a.drivers {
             steps.push(Step {
                 title: "Install drivers (chwd)".into(),
-                actions: vec![retry(chroot(s(&["chwd", "--autoconfigure"])), 2)],
+                actions: vec![
+                    retry(chroot(s(&["chwd", "--autoconfigure"])), 2),
+                    // No X11 here: chwd's profiles add X.Org drivers (xf86-video-*,
+                    // which pull the X server) and the X11 VirtualBox tools.
+                    optional(chroot(vec!["sh".into(), "-c".into(), NO_X11.into()])),
+                ],
             });
         }
         if let Some(step) = self.packages() {
@@ -461,6 +478,7 @@ impl Builder<'_> {
             source: "/etc/pacman-more.conf".into(),
             dest: self.t("/etc/pacman.conf"),
             isa: self.hw.isa,
+            multilib: self.a.multilib,
         });
         Step {
             title: format!("Configure repositories ({})", self.hw.isa.name()),
@@ -1020,9 +1038,16 @@ impl Action {
             Self::Write { path, mode, .. } => format!("write {path} ({mode:o})"),
             Self::Append { path, .. } => format!("append to {path}"),
             Self::SetVar { path, key, value } => format!("set {key}=\"{value}\" in {path}"),
-            Self::PacmanConf { source, dest, isa } => {
-                format!("{source} -> {dest} with {} repositories", isa.name())
-            }
+            Self::PacmanConf {
+                source,
+                dest,
+                isa,
+                multilib,
+            } => format!(
+                "{source} -> {dest} with {} repositories, multilib {}",
+                isa.name(),
+                if *multilib { "on" } else { "off" }
+            ),
             Self::Fstab { dest, .. } => format!("write {dest}"),
             Self::Remove { path } => format!("rm -f {path}"),
             Self::SaveLog { dest } => format!("save log to {dest}"),
@@ -1109,10 +1134,16 @@ fn script_line(a: &Action, target: &str) -> String {
             "sed -i 's|^#\\?{key}=.*|{key}=\"{value}\"|' {}",
             shell_quote(path)
         ),
-        Action::PacmanConf { source, dest, isa } => format!(
-            "cp {source} {}  # plus [{}] repositories in front of [cachyos]",
+        Action::PacmanConf {
+            source,
+            dest,
+            isa,
+            multilib,
+        } => format!(
+            "cp {source} {}  # plus [{}] repositories in front of [cachyos], [multilib] {}",
             shell_quote(dest),
-            isa.name()
+            isa.name(),
+            if *multilib { "on" } else { "commented out" }
         ),
         Action::Fstab {
             dest,

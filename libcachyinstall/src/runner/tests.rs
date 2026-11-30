@@ -129,19 +129,18 @@ fn set_var_creates_or_edits() {
 fn pacman_conf_gets_repositories() {
     let dir = tempfile::tempdir().unwrap();
     let src = dir.path().join("pacman-more.conf");
-    fs::write(&src, "[cachyos]\nInclude = x\n").unwrap();
+    fs::write(&src, "[cachyos]\nInclude = x\n\n[multilib]\nInclude = y\n").unwrap();
     let dest = dir.path().join("t/etc/pacman.conf");
     let a = Action::PacmanConf {
         source: src.to_string_lossy().into_owned(),
         dest: dest.to_string_lossy().into_owned(),
         isa: IsaLevel::V3,
+        multilib: false,
     };
     collect(&mut system(), &a).0.unwrap();
-    assert!(
-        fs::read_to_string(&dest)
-            .unwrap()
-            .starts_with("[cachyos-v3]\n")
-    );
+    let conf = fs::read_to_string(&dest).unwrap();
+    assert!(conf.starts_with("[cachyos-v3]\n"), "{conf}");
+    assert!(conf.ends_with("#[multilib]\n#Include = y\n"), "{conf}");
 }
 
 #[test]

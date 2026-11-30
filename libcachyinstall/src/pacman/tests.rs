@@ -100,3 +100,17 @@ fn module_packages_come_for_every_kernel_that_has_them() {
     // The repositories have no zfs package for rt-bore.
     assert!(!v.iter().any(|x| x == "linux-cachyos-rt-bore-zfs"));
 }
+
+#[test]
+fn multilib_is_turned_on_and_off() {
+    let on = "[core]\nInclude = /etc/pacman.d/mirrorlist\n\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n\n#[multilib-testing]\n#Include = /etc/pacman.d/mirrorlist\n";
+    let off = set_multilib(on, false);
+    assert_eq!(
+        off,
+        "[core]\nInclude = /etc/pacman.d/mirrorlist\n\n#[multilib]\n#Include = /etc/pacman.d/mirrorlist\n\n#[multilib-testing]\n#Include = /etc/pacman.d/mirrorlist\n"
+    );
+    assert_eq!(set_multilib(&off, true), on);
+    // Idempotent both ways.
+    assert_eq!(set_multilib(&off, false), off);
+    assert_eq!(set_multilib(on, true), on);
+}

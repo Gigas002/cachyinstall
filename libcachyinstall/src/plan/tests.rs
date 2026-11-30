@@ -776,3 +776,15 @@ fn environment_goes_to_environment_d() {
     a.environment.clear();
     no_line(&plan(&a), "environment.d");
 }
+
+#[test]
+fn multilib_off_by_default_and_no_x11_drivers() {
+    let p = plan(&answers());
+    has_line(&p, "with znver4 repositories, multilib off");
+    let x = has_line(&p, "xf86-(video|input)-");
+    assert!(x.starts_with("arch-chroot /mnt sh -c"), "{x}");
+    assert!(x.contains("virtualbox-guest-utils-nox"), "{x}");
+    let mut a = answers();
+    a.multilib = true;
+    has_line(&plan(&a), "multilib on");
+}

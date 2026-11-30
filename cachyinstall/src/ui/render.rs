@@ -386,6 +386,9 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
             if !item.pkgbuilds.is_empty() {
                 tags.push_str(" PKGBUILD");
             }
+            if item.multilib {
+                tags.push_str(" multilib");
+            }
             let name = if filtering {
                 format!("{}/{}", r.category, item.display_name())
             } else if sub_item(cat, i) {
@@ -633,6 +636,23 @@ fn draw_popup(f: &mut Frame, w: &Wizard, p: &Popup) {
                 "Quit without installing? (y/n)"
             };
             f.render_widget(Paragraph::new(text).block(block("Quit")), r);
+        }
+        Popup::ConfirmMultilib { needs, .. } => {
+            let r = centered(area, 72, needs.len() as u16 + 8);
+            f.render_widget(Clear, r);
+            let mut lines = vec![
+                Line::from(" You're going to install packages that need the multilib"),
+                Line::from(" repository (32-bit libraries), which is off:"),
+            ];
+            lines.extend(needs.iter().map(|n| {
+                Line::styled(
+                    format!("   {n}"),
+                    Style::new().fg(WARN).add_modifier(Modifier::BOLD),
+                )
+            }));
+            lines.push(Line::from(""));
+            lines.push(Line::from(" Turn multilib on and pick them? (y/n)"));
+            f.render_widget(Paragraph::new(lines).block(block("multilib")), r);
         }
         Popup::ConfirmInstall { warnings, .. } => {
             let r = centered(area, 64, warnings.len() as u16 + 7);

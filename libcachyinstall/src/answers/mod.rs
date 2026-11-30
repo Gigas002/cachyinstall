@@ -145,6 +145,9 @@ pub struct Answers {
     pub rank_mirrors: bool,
     /// Install drivers with `chwd --autoconfigure`, as CachyOS does.
     pub drivers: bool,
+    /// Turn on the `[multilib]` repository (32-bit libraries). Off by default; catalog
+    /// items marked `multilib` need it.
+    pub multilib: bool,
 }
 
 /// Options for `mkfs.ext4` / `mkfs.xfs`: arguments passed as they are, since the tools
@@ -699,6 +702,7 @@ impl Default for Answers {
             packages: Packages::default(),
             rank_mirrors: true,
             drivers: true,
+            multilib: false,
         }
     }
 }
@@ -1029,8 +1033,17 @@ impl Answers {
             }
         }
         match catalog.resolve(&self.selection(catalog)) {
-            Ok(r) if r.packages.contains(XDG_USER_DIRS) => p.extend(self.home_dirs.problems()),
-            Ok(_) => {}
+            Ok(r) => {
+                if r.packages.contains(XDG_USER_DIRS) {
+                    p.extend(self.home_dirs.problems());
+                }
+                if !self.multilib && !r.multilib.is_empty() {
+                    p.push(format!(
+                        "{} need the multilib repository (32-bit libraries): turn it on (`multilib = true`) or unpick them",
+                        r.multilib.join(", ")
+                    ));
+                }
+            }
             Err(e) => p.extend(e),
         }
         for x in &self.packages.extra {

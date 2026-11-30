@@ -144,6 +144,9 @@ pub struct Item {
     /// its program, a login shell its shell.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub requires: Vec<String>,
+    /// Needs the `[multilib]` repository (32-bit libraries), which is off by default.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub multilib: bool,
     /// Picked by default.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub selected: bool,
@@ -242,6 +245,8 @@ pub struct Resolved {
     pub dotfiles: Vec<String>,
     /// Where they come from: the catalog's `dotfiles_repo` and `dotfiles_root`.
     pub dotfiles_source: Option<(String, String)>,
+    /// Items that need `[multilib]` (`<category>/<item>`).
+    pub multilib: Vec<String>,
 }
 
 impl Catalog {
@@ -374,6 +379,9 @@ impl Catalog {
                 }
                 push_unique(&mut out.services, &i.services);
                 push_unique(&mut out.dotfiles, &i.dotfiles);
+                if i.multilib {
+                    out.multilib.push(format!("{}/{}", c.id, i.id));
+                }
                 push_unique(&mut out.user_services, &i.user_services);
                 out.commands.extend(i.commands.iter().cloned());
                 out.user_commands.extend(i.user_commands.iter().cloned());

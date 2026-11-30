@@ -397,3 +397,16 @@ fn environment_lines() {
     a.environment.clear();
     assert_eq!(a.environment_file(), None);
 }
+
+#[test]
+fn multilib_items_need_multilib() {
+    let mut a = valid();
+    assert!(!a.multilib);
+    let c = Catalog::builtin();
+    let mut sel = c.defaults();
+    sel.insert(ItemRef::new("g-gaming", "steam"));
+    a.set_selection(&sel);
+    has(&problems(&a), "g-gaming/steam need the multilib repository");
+    a.multilib = true;
+    assert_eq!(problems(&a), Vec::<String>::new());
+}

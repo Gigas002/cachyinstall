@@ -200,3 +200,15 @@ which the user didn't pick.
 which systemd's user manager reads, so greetd sessions and compositors get it, and `$HOME`
 expands per user. Known gap the user accepted: a shell on a text console started by
 `login` doesn't read environment.d. `PATH=$HOME/.local/bin:$PATH` is the default line.
+
+## 2026-12-01 No multilib, no X11 by default
+
+**Context**: the user wants multilib off by default, a warning before packages that need
+it, and nothing X11-related except Xwayland. **Decision**: `[multilib]` is commented out
+in the new pacman.conf unless turned on; catalog items carry `multilib = true` and picking
+one asks to turn it on; answers files must set `multilib = true` themselves. chwd drops
+`lib32-*` from its profiles when multilib is off (its own check), but still installs
+xf86-video-amdgpu/-vesa, xf86-input-vmmouse and the X11 virtualbox-guest-utils: right after
+chwd they are removed (with the X server they pulled) and the VirtualBox tools swapped for
+`-nox`. X11 client libraries (libx11) stay: Wayland programs link them. **Rejected**:
+`IgnorePkg` (pacman --noconfirm installs ignored targets anyway) and leaving chwd off.
