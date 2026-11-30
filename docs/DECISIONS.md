@@ -179,3 +179,16 @@ so a packaged kernel stays required to boot when the build fails. The closed `nv
 modules exist only for `-rc` and aren't offered. **Rejected**: listing module packages
 as kernels (they aren't), and building the bcachefs kernel before the bootloader (an
 hour inside pacstrap with nothing to fall back on).
+
+## 2026-12-01 Swap choices
+
+**Context**: the user wants swap configurable (zram, zswap...). **Decision** (user): one
+choice of zram (default), zswap + swap partition, zswap + swap file, swap partition, none.
+zram keeps cachyos-settings' `zram-generator.conf` untouched unless its size or algorithm
+change; any other mode writes an empty `/etc/systemd/zram-generator.conf` (zram off),
+which also keeps CachyOS's udev rule from turning zswap off. zswap is
+`zswap.enabled=1 zswap.compressor=zstd` on the kernel command line; a plain partition gets
+`zswap.enabled=0`. On an erased disk the swap partition is the last one, so the root
+stays partition 2. The fstab entry uses the swap's UUID, read with blkid like the ESP's.
+Swap files only on ext4/XFS: bcachefs has none. **Not done**: hibernation (resume=),
+which the user didn't pick.

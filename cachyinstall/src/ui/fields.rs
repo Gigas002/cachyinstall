@@ -2,8 +2,8 @@
 //! applied to the answers.
 
 use libcachyinstall::answers::{
-    Bootloader, Filesystem, KERNEL_MODULES, KERNELS, Layout, Member, RootLogin, Secret,
-    XDG_USER_DIRS,
+    Bootloader, Filesystem, KERNEL_MODULES, KERNELS, Layout, Member, RootLogin, Secret, SwapMode,
+    XDG_USER_DIRS, ZRAM_ALGORITHMS,
 };
 use libcachyinstall::bcachefs::{BLOCK_SIZE, CHECKSUM, COMPRESSION, STR_HASH};
 use libcachyinstall::catalog::ItemRef;
@@ -109,6 +109,11 @@ pub enum FieldId {
     BcExtra,
     /// Extra `mkfs.ext4` / `mkfs.xfs` arguments, for the chosen filesystem.
     MkfsExtra,
+    SwapKind,
+    SwapSize,
+    SwapPartition,
+    ZramSize,
+    ZramAlgorithm,
     MemberLabel(usize),
     MemberDurability(usize),
     /// A home folder's name (`HomeDirs::entries` order).
@@ -674,7 +679,75 @@ fn disk_fields(w: &Wizard, f: &mut Vec<Field>) {
     }
 }
 
+fn swap_fields(w: &Wizard, f: &mut Vec<Field>) {
+    let a = &w.session.answers;
+    let sw = &a.swap;
+    f.push(heading("swap"));
+    let modes: Vec<String> = SwapMode::ALL.iter().map(|m| m.name().to_owned()).collect();
+    f.push(choice(
+        FieldId::SwapKind,
+        "Swap",
+        modes,
+        sw.mode.name(),
+        "zram: compressed swap in RAM (CachyOS's default). zswap: compressed cache in front of a disk swap. No swap files on bcachefs.",
+    ));
+    let manual = matches!(a.disk, Layout::Manual { .. });
+    if sw.mode == SwapMode::Zram {
+        f.push(text(
+            FieldId::ZramSize,
+            "zram size (MiB)",
+            &sw.zram_size,
+            "zram-generator's zram-size, an expression of ram (MiB): ram, ram / 2, min(ram, 8192).",
+        ));
+        f.push(choice(
+            FieldId::ZramAlgorithm,
+            "zram compression",
+            ZRAM_ALGORITHMS.iter().map(|x| (*x).to_owned()).collect(),
+            &sw.zram_algorithm,
+            "zstd compresses best; lz4 is faster.",
+        ));
+    } else if sw.mode.partition() && manual {
+        let parts: Vec<&Partition> = w
+            .session
+            .hardware
+            .disks
+            .iter()
+            .flat_map(|d| &d.partitions)
+            .collect();
+        let lines: Vec<String> = parts.iter().map(|p| partition_line(p)).collect();
+        let cur = parts.iter().position(|p| p.path == sw.partition);
+        f.push(Field::new(
+            FieldId::SwapPartition,
+            "Swap partition",
+            cur.map_or_else(|| "(pick)".to_owned(), |i| lines[i].clone()),
+            Kind::Choice {
+                options: lines,
+                current: cur.unwrap_or(0),
+            },
+            "Formatted as swap (mkswap).",
+        ));
+    }
+    if sw.mode == SwapMode::ZswapFile || (sw.mode.partition() && !manual) {
+        f.push(text(
+            FieldId::SwapSize,
+            if sw.mode == SwapMode::ZswapFile {
+                "Swap file (MiB)"
+            } else {
+                "Swap partition (MiB)"
+            },
+            &sw.size_mib.to_string(),
+            "Its size. The partition goes at the end of the erased disk; the file is /swapfile.",
+        ));
+    }
+}
+
+/// The filesystem page: the filesystem's options, then swap.
 fn fs_fields(w: &Wizard, f: &mut Vec<Field>) {
+    fs_options(w, f);
+    swap_fields(w, f);
+}
+
+fn fs_options(w: &Wizard, f: &mut Vec<Field>) {
     let a = &w.session.answers;
     let names: Vec<String> = Filesystem::ALL
         .iter()
@@ -899,6 +972,8 @@ pub fn text_value(w: &Wizard, id: FieldId) -> String {
             .and_then(|m| m.durability.map(|d| d.to_string()))
             .unwrap_or_default(),
         FieldId::Cmdline => a.boot.cmdline.clone(),
+        FieldId::SwapSize => a.swap.size_mib.to_string(),
+        FieldId::ZramSize => a.swap.zram_size.clone(),
         FieldId::UserName => a.user.name.clone(),
         FieldId::FullName => a.user.full_name.clone(),
         FieldId::HomeDir(i) => a
@@ -939,6 +1014,13 @@ pub fn set_text(w: &mut Wizard, id: FieldId, v: String) -> Result<(), String> {
                 *esp_size_mib = n;
             }
         }
+        FieldId::SwapSize => {
+            a.swap.size_mib = v
+                .trim()
+                .parse()
+                .map_err(|_| format!("`{v}` is not a number of MiB"))?;
+        }
+        FieldId::ZramSize => a.swap.zram_size = v.trim().to_owned(),
         FieldId::BcLabel => a.bcachefs.fs_label = v.trim().to_owned(),
         FieldId::BcExtra => {
             a.bcachefs.extra_args = v.split_whitespace().map(str::to_owned).collect()
@@ -1046,6 +1128,13 @@ pub fn set_choice(w: &mut Wizard, id: FieldId, options: &[String], i: usize) {
         }
         FieldId::Filesystem => {
             a.filesystem = Filesystem::ALL.get(i).copied().unwrap_or_default();
+        }
+        FieldId::SwapKind => a.swap.mode = SwapMode::ALL.get(i).copied().unwrap_or_default(),
+        FieldId::ZramAlgorithm => a.swap.zram_algorithm = value,
+        FieldId::SwapPartition => {
+            if let Some(p) = hw.disks.iter().flat_map(|d| &d.partitions).nth(i) {
+                a.swap.partition.clone_from(&p.path);
+            }
         }
         FieldId::BcBlockSize => o.block_size = none_if_default(options, i),
         FieldId::BcCompression => o.compression = none_if_default(options, i),

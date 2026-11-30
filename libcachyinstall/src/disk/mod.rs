@@ -8,14 +8,18 @@ pub const ESP_TYPE: &str = "ef00";
 pub const ROOT_TYPE: &str = "8304";
 /// GPT type code of a plain Linux partition (extra bcachefs members).
 pub const LINUX_TYPE: &str = "8300";
+/// GPT type code of Linux swap.
+pub const SWAP_TYPE: &str = "8200";
 
 /// A partition to create on a wiped disk.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NewPartition {
     /// 1-based number.
     pub number: u8,
-    /// Size in MiB; `None` takes the rest of the disk.
+    /// Size in MiB; `None` takes the rest of the disk, but `leave_mib`.
     pub size_mib: Option<u64>,
+    /// MiB left free after it, for the partition after it (`size_mib` is `None`).
+    pub leave_mib: u64,
     /// GPT type code.
     pub typecode: &'static str,
     /// GPT partition name.
@@ -42,6 +46,8 @@ pub struct DiskPlan {
     pub format_esp: bool,
     /// Root filesystem devices with their member options; the first one is mounted.
     pub root: Vec<(String, Member)>,
+    /// The partition formatted as swap.
+    pub swap: Option<String>,
 }
 
 /// The path of partition `n` of `disk`: `/dev/sda` → `/dev/sda1`,
@@ -62,22 +68,36 @@ pub fn plan(a: &Answers) -> DiskPlan {
             esp_size_mib,
             extra,
         } => {
+            let swap_mib = a.swap.partition_mib(&a.disk);
+            let mut partitions = vec![
+                NewPartition {
+                    number: 1,
+                    size_mib: Some(*esp_size_mib),
+                    leave_mib: 0,
+                    typecode: ESP_TYPE,
+                    name: "EFI",
+                },
+                NewPartition {
+                    number: 2,
+                    size_mib: None,
+                    leave_mib: swap_mib,
+                    typecode: ROOT_TYPE,
+                    name: "cachyos",
+                },
+            ];
+            // Swap at the end, so the root stays partition 2.
+            if swap_mib > 0 {
+                partitions.push(NewPartition {
+                    number: 3,
+                    size_mib: None,
+                    leave_mib: 0,
+                    typecode: SWAP_TYPE,
+                    name: "swap",
+                });
+            }
             let mut wipe = vec![WipedDisk {
                 disk: disk.device.clone(),
-                partitions: vec![
-                    NewPartition {
-                        number: 1,
-                        size_mib: Some(*esp_size_mib),
-                        typecode: ESP_TYPE,
-                        name: "EFI",
-                    },
-                    NewPartition {
-                        number: 2,
-                        size_mib: None,
-                        typecode: ROOT_TYPE,
-                        name: "cachyos",
-                    },
-                ],
+                partitions,
             }];
             let mut root = vec![(partition_path(&disk.device, 2), disk.clone())];
             for m in extra {
@@ -86,6 +106,7 @@ pub fn plan(a: &Answers) -> DiskPlan {
                     partitions: vec![NewPartition {
                         number: 1,
                         size_mib: None,
+                        leave_mib: 0,
                         typecode: LINUX_TYPE,
                         name: "cachyos",
                     }],
@@ -97,6 +118,7 @@ pub fn plan(a: &Answers) -> DiskPlan {
                 esp: partition_path(&disk.device, 1),
                 format_esp: true,
                 root,
+                swap: (swap_mib > 0).then(|| partition_path(&disk.device, 3)),
             }
         }
         Layout::Manual {
@@ -108,6 +130,7 @@ pub fn plan(a: &Answers) -> DiskPlan {
             esp: esp.clone(),
             format_esp: *format_esp,
             root: root.iter().map(|m| (m.device.clone(), m.clone())).collect(),
+            swap: a.swap.mode.partition().then(|| a.swap.partition.clone()),
         },
     }
 }
@@ -116,9 +139,11 @@ pub fn plan(a: &Answers) -> DiskPlan {
 pub fn sgdisk_args(w: &WipedDisk) -> Vec<String> {
     let mut a = vec!["sgdisk".to_owned()];
     for p in &w.partitions {
-        let end = p
-            .size_mib
-            .map_or_else(|| "0".to_owned(), |s| format!("+{s}M"));
+        let end = match (p.size_mib, p.leave_mib) {
+            (Some(s), _) => format!("+{s}M"),
+            (None, 0) => "0".to_owned(),
+            (None, l) => format!("-{l}M"),
+        };
         a.push(format!("--new={}:0:{end}", p.number));
         a.push(format!("--typecode={}:{}", p.number, p.typecode));
         a.push(format!("--change-name={}:{}", p.number, p.name));

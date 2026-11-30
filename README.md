@@ -13,6 +13,8 @@ first-class root filesystem.
   extra `bcachefs format` arguments; several disks in one filesystem with per-device
   labels and durability, and foreground/background/promote/metadata targets. ext4 and
   XFS are offered too, with extra `mkfs.ext4` / `mkfs.xfs` arguments passed as they are.
+- **Swap**: zram (CachyOS's default, size and compression editable), zswap in front of a
+  swap partition or a swap file (not on bcachefs), a plain swap partition, or none.
 - **Bootloaders**: systemd-boot (default), Limine or GRUB. UEFI only.
 - **Kernels**: any number of the packaged CachyOS kernels, with prebuilt nvidia-open or
   ZFS module packages for each, and linux-cachyos-bcachefs (bcachefs built in) built

@@ -145,31 +145,22 @@ impl Runner for SystemRunner {
                 let conf = pacman::insert_repos(&read_lossy(Path::new(source))?, *isa)?;
                 write_file(Path::new(dest), conf.as_bytes(), 0o644)
             }
-            Action::Fstab { dest, root, esp } => {
-                let mut uuid = String::new();
-                run_command(
-                    &[
-                        "blkid".into(),
-                        "-s".into(),
-                        "UUID".into(),
-                        "-o".into(),
-                        "value".into(),
-                        esp.clone(),
-                    ],
-                    None,
-                    &mut |l| {
-                        if uuid.is_empty() {
-                            uuid = l;
-                        }
-                    },
-                )?;
-                if uuid.is_empty() {
-                    return Err(Error::Probe {
-                        what: format!("blkid {esp}"),
-                        detail: "no filesystem UUID".into(),
-                    });
+            Action::Fstab {
+                dest,
+                root,
+                esp,
+                swap,
+            } => {
+                let uuid = blkid_uuid(esp)?;
+                let mut entries = vec![root.clone(), system::esp_entry(&uuid)];
+                match swap {
+                    Some(d) if d.starts_with("/dev/") => {
+                        entries.push(system::swap_entry(&format!("UUID={}", blkid_uuid(d)?)));
+                    }
+                    Some(f) => entries.push(system::swap_entry(f)),
+                    None => {}
                 }
-                let text = system::fstab(&[root.clone(), system::esp_entry(&uuid)]);
+                let text = system::fstab(&entries);
                 out(format!(
                     "root: {} {}, ESP: UUID={uuid}",
                     root.source, root.fstype
@@ -189,6 +180,34 @@ impl Runner for SystemRunner {
             }
         }
     }
+}
+
+/// The filesystem UUID of `device`, from `blkid`.
+fn blkid_uuid(device: &str) -> Result<String> {
+    let mut uuid = String::new();
+    run_command(
+        &[
+            "blkid".into(),
+            "-s".into(),
+            "UUID".into(),
+            "-o".into(),
+            "value".into(),
+            device.to_owned(),
+        ],
+        None,
+        &mut |l| {
+            if uuid.is_empty() {
+                uuid = l;
+            }
+        },
+    )?;
+    if uuid.is_empty() {
+        return Err(Error::Probe {
+            what: format!("blkid {device}"),
+            detail: "no filesystem UUID".into(),
+        });
+    }
+    Ok(uuid)
 }
 
 fn read_lossy(path: &Path) -> Result<String> {

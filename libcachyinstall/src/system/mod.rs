@@ -91,6 +91,12 @@ pub fn kernel_params(a: &Answers, plymouth: bool) -> String {
     if plymouth && !p.contains(&"splash") {
         p.push("splash");
     }
+    for z in a.swap.kernel_params().split_whitespace() {
+        let key = z.split('=').next().unwrap_or(z);
+        if !p.iter().any(|x| x.split('=').next() == Some(key)) {
+            p.push(z);
+        }
+    }
     p.join(" ")
 }
 
@@ -182,6 +188,20 @@ pub fn esp_entry(uuid: &str) -> FstabEntry {
         fstype: "vfat".into(),
         options: "defaults,umask=0077".into(),
         pass: 2,
+    }
+}
+
+/// Where the swap file goes (zswap + swap file).
+pub const SWAP_FILE: &str = "/swapfile";
+
+/// A swap entry: a partition's `UUID=...` or the swap file.
+pub fn swap_entry(source: &str) -> FstabEntry {
+    FstabEntry {
+        source: source.to_owned(),
+        target: "none".into(),
+        fstype: "swap".into(),
+        options: "defaults".into(),
+        pass: 0,
     }
 }
 

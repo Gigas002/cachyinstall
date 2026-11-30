@@ -130,6 +130,8 @@ pub struct Answers {
     pub ext4: MkfsOptions,
     /// XFS options (used when `filesystem = "xfs"`).
     pub xfs: MkfsOptions,
+    /// Swap.
+    pub swap: Swap,
     /// Home folders xdg-user-dirs creates (used when it is selected).
     pub home_dirs: HomeDirs,
     /// Bootloader and kernels.
@@ -175,6 +177,179 @@ impl MkfsOptions {
             }
         }
         p
+    }
+}
+
+/// Compression algorithms the zram kernel module offers.
+pub const ZRAM_ALGORITHMS: &[&str] = &["zstd", "lz4", "lz4hc", "lzo-rle", "lzo", "842"];
+
+/// Swap: compressed RAM, compressed cache in front of a swap partition or file, a plain
+/// swap partition, or nothing.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Swap {
+    /// What kind.
+    pub mode: SwapMode,
+    /// Size of the new swap partition (erase-disk layouts) or swap file, in MiB.
+    pub size_mib: u64,
+    /// The existing partition to format as swap (use-existing-partitions layouts).
+    pub partition: String,
+    /// zram-generator's `zram-size`: an expression of `ram` (MiB).
+    pub zram_size: String,
+    /// zram's compression algorithm.
+    pub zram_algorithm: String,
+}
+
+/// Kinds of swap.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum SwapMode {
+    /// Compressed swap in RAM (zram-generator), CachyOS's default.
+    #[default]
+    Zram,
+    /// zswap (compressed cache) in front of a swap partition.
+    ZswapPartition,
+    /// zswap in front of a swap file (ext4 and XFS: bcachefs has no swap files).
+    ZswapFile,
+    /// A plain swap partition.
+    Partition,
+    /// No swap.
+    None,
+}
+
+impl SwapMode {
+    /// All, in display order.
+    pub const ALL: [Self; 5] = [
+        Self::Zram,
+        Self::ZswapPartition,
+        Self::ZswapFile,
+        Self::Partition,
+        Self::None,
+    ];
+
+    /// Display name.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Zram => "zram",
+            Self::ZswapPartition => "zswap + swap partition",
+            Self::ZswapFile => "zswap + swap file",
+            Self::Partition => "swap partition",
+            Self::None => "none",
+        }
+    }
+
+    /// Whether it swaps to a partition.
+    pub fn partition(self) -> bool {
+        matches!(self, Self::ZswapPartition | Self::Partition)
+    }
+
+    /// Whether zswap is turned on.
+    pub fn zswap(self) -> bool {
+        matches!(self, Self::ZswapPartition | Self::ZswapFile)
+    }
+}
+
+impl Default for Swap {
+    fn default() -> Self {
+        Self {
+            mode: SwapMode::Zram,
+            size_mib: 8192,
+            partition: String::new(),
+            // What cachyos-settings' zram-generator.conf sets.
+            zram_size: "ram".into(),
+            zram_algorithm: "zstd".into(),
+        }
+    }
+}
+
+impl Swap {
+    /// MiB a new swap partition takes from the ESP disk (erase-disk layouts).
+    pub fn partition_mib(&self, layout: &Layout) -> u64 {
+        match layout {
+            Layout::Wipe { .. } if self.mode.partition() => self.size_mib,
+            _ => 0,
+        }
+    }
+
+    /// `/etc/systemd/zram-generator.conf`, when it differs from cachyos-settings' file
+    /// (which it replaces): CachyOS's own settings write nothing, other modes turn zram off.
+    pub fn zram_conf(&self) -> Option<String> {
+        let d = Self::default();
+        match self.mode {
+            SwapMode::Zram
+                if self.zram_size == d.zram_size && self.zram_algorithm == d.zram_algorithm =>
+            {
+                None
+            }
+            SwapMode::Zram => Some(format!(
+                "# Written by cachyinstall.\n[zram0]\ncompression-algorithm = {}\nzram-size = {}\nswap-priority = 100\nfs-type = swap\n",
+                self.zram_algorithm, self.zram_size
+            )),
+            _ => Some("# Written by cachyinstall: no zram (another swap was chosen).\n".into()),
+        }
+    }
+
+    /// Kernel parameters for zswap: on with zstd, or off (CachyOS turns it off only when
+    /// zram runs).
+    pub fn kernel_params(&self) -> &'static str {
+        match self.mode {
+            m if m.zswap() => "zswap.enabled=1 zswap.compressor=zstd",
+            SwapMode::Partition => "zswap.enabled=0",
+            _ => "",
+        }
+    }
+
+    fn problems(&self, fs: Filesystem, layout: &Layout, hw: &Hardware, p: &mut Vec<String>) {
+        if self.mode == SwapMode::ZswapFile && fs == Filesystem::Bcachefs {
+            p.push(
+                "bcachefs can't hold a swap file: pick zswap + swap partition, or ext4/XFS".into(),
+            );
+        }
+        let sized = self.mode == SwapMode::ZswapFile
+            || (self.mode.partition() && matches!(layout, Layout::Wipe { .. }));
+        if sized && !(256..=1 << 20).contains(&self.size_mib) {
+            p.push("swap size must be 256 MiB to 1 TiB".into());
+        }
+        if self.mode == SwapMode::Zram {
+            if !ZRAM_ALGORITHMS.contains(&self.zram_algorithm.as_str()) {
+                p.push(format!("unknown zram algorithm `{}`", self.zram_algorithm));
+            }
+            let z = &self.zram_size;
+            if z.trim().is_empty()
+                || !z
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || " .,()+-*/_".contains(c))
+            {
+                p.push(format!(
+                    "zram size `{}` must be an expression like `ram`, `ram / 2`, `min(ram, 8192)`",
+                    z.escape_debug()
+                ));
+            }
+        }
+        if let Layout::Manual { esp, root, .. } = layout
+            && self.mode.partition()
+        {
+            match hw.partition(&self.partition) {
+                None if self.partition.is_empty() => p.push("pick the swap partition".into()),
+                None => p.push(format!(
+                    "`{}` is not a partition on this machine (swap)",
+                    self.partition
+                )),
+                Some((_, part)) if part.mounted => {
+                    p.push(format!(
+                        "`{}` is mounted; unmount it first (swap)",
+                        self.partition
+                    ));
+                }
+                Some(_) => {}
+            }
+            if self.partition == *esp || root.iter().any(|m| m.device == self.partition) {
+                p.push(format!(
+                    "`{}` can't be both swap and another partition",
+                    self.partition
+                ));
+            }
+        }
     }
 }
 
@@ -484,6 +659,7 @@ impl Default for Answers {
             bcachefs: BcachefsOptions::default(),
             ext4: MkfsOptions::default(),
             xfs: MkfsOptions::default(),
+            swap: Swap::default(),
             home_dirs: HomeDirs::default(),
             boot: Boot::default(),
             packages: Packages::default(),
@@ -579,6 +755,7 @@ impl Answers {
             Filesystem::Ext4 => p.extend(self.ext4.problems(Filesystem::Ext4)),
             Filesystem::Xfs => p.extend(self.xfs.problems(Filesystem::Xfs)),
         }
+        self.swap.problems(self.filesystem, &self.disk, hw, &mut p);
         self.check_packages(catalog, &mut p);
         if !hw.uefi {
             p.push("this machine booted without UEFI; only UEFI installs are supported".into());
@@ -688,6 +865,9 @@ impl Answers {
                             // The ESP size comes from the user: no overflow.
                             let need = esp_size_mib
                                 .checked_add(MIN_ROOT_MIB)
+                                .and_then(|mib| {
+                                    mib.checked_add(self.swap.partition_mib(&self.disk))
+                                })
                                 .and_then(|mib| mib.checked_mul(1 << 20));
                             if m.device == disk.device && need.is_none_or(|n| d.size < n) {
                                 p.push(format!(

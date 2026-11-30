@@ -20,6 +20,7 @@ All notable changes to this project will be documented in this file.
 - A "Shells" category installs any number of shells (bash, fish, zsh, nushell, brush); the login shell is still one choice and installs its shell, which is added to /etc/shells when missing
 - Per-program configs from software-and-services: an item under each program that has one (`└ helix config`), copied only when picked; the catalog gained `dotfiles_repo`, `dotfiles_root` and item `dotfiles`
 - Kernels are checkboxes on the Boot page (linux-cachyos-gcc added), with nvidia-open and zfs module packages for every picked kernel (`[boot] modules`), and linux-cachyos-bcachefs / -nvidia built from their PKGBUILDs (catalog category `kernel-source`)
+- Swap on the Filesystem page (`[swap]`): zram (default, cachyos-settings' file unless its size or compression change), zswap + a swap partition (at the end of an erased disk, or an existing one) or + /swapfile (ext4/XFS), a plain swap partition, or none; other modes turn zram off and set `zswap.enabled`
 
 ### Changed
 

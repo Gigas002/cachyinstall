@@ -594,6 +594,9 @@ impl Wizard {
             if d.format_esp {
                 warnings.push(format!("FORMAT the EFI partition {}", d.esp));
             }
+            if let Some(swap) = &d.swap {
+                warnings.push(format!("FORMAT partition {swap} as swap"));
+            }
         }
         if self.session.demo {
             warnings.push("(demo: nothing is really erased)".into());

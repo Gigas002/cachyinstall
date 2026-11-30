@@ -708,3 +708,45 @@ fn home_dirs_follow_the_answers_when_xdg_user_dirs_is_selected() {
     let p = plan(&a);
     no_line(&p, "user-dirs");
 }
+
+#[test]
+fn swap_partition_at_the_end_with_zswap() {
+    let mut a = answers();
+    a.swap.mode = crate::answers::SwapMode::ZswapPartition;
+    a.swap.size_mib = 4096;
+    let p = plan(&a);
+    has_line(&p, "--new=2:0:-4096M --typecode=2:8304");
+    has_line(
+        &p,
+        "--new=3:0:0 --typecode=3:8200 --change-name=3:swap /dev/sda",
+    );
+    has_line(&p, "mkswap --label swap /dev/sda3");
+    has_line(&p, "write /mnt/etc/systemd/zram-generator.conf");
+    let sd = has_line(&p, "set LINUX_OPTIONS=");
+    assert!(sd.contains("zswap.enabled=1 zswap.compressor=zstd"), "{sd}");
+    let script = p.to_script("/mnt");
+    assert!(
+        script.contains("UUID=$(blkid -s UUID -o value /dev/sda3) none swap defaults 0 0"),
+        "{script}"
+    );
+}
+
+#[test]
+fn swap_file_and_default_zram() {
+    let mut a = answers();
+    // CachyOS's zram: nothing to do.
+    let p = plan(&a);
+    no_line(&p, "zram-generator.conf");
+    no_line(&p, "mkswap");
+    assert!(!p.steps.iter().any(|s| s.title.starts_with("Set up swap")));
+    a.filesystem = Filesystem::Ext4;
+    a.swap.mode = crate::answers::SwapMode::ZswapFile;
+    let p = plan(&a);
+    has_line(&p, "arch-chroot /mnt mkswap --file /swapfile --size 8192M");
+    // No swap partition: the root takes the whole disk.
+    has_line(&p, "--new=2:0:0 --typecode=2:8304");
+    assert!(
+        p.to_script("/mnt")
+            .contains("/swapfile none swap defaults 0 0")
+    );
+}

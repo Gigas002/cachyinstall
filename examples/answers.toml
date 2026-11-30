@@ -79,6 +79,14 @@ music = ""
 pictures = "Pictures"
 videos = ""
 
+[swap]
+# zram (CachyOS's default) | zswap-partition | zswap-file (ext4/xfs only) | partition | none
+mode = "zram"
+zram_size = "ram"           # zram-generator expression of ram (MiB): "ram / 2", "min(ram, 8192)"
+zram_algorithm = "zstd"     # zstd | lz4 | lz4hc | lzo-rle | lzo | 842
+size_mib = 8192             # new swap partition (erase-disk) or /swapfile
+partition = ""              # existing partition formatted as swap (use-existing-partitions)
+
 [boot]
 loader = "systemd-boot"   # systemd-boot | limine | grub
 kernels = ["linux-cachyos"]   # add "linux-cachyos-lts" for a fallback kernel

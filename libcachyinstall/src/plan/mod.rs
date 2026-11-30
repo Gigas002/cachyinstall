@@ -8,7 +8,7 @@
 
 use std::fmt::Write as _;
 
-use crate::answers::{Answers, Bootloader, Filesystem, RootLogin, Secret, XDG_USER_DIRS};
+use crate::answers::{Answers, Bootloader, Filesystem, RootLogin, Secret, SwapMode, XDG_USER_DIRS};
 use crate::catalog::{AurHelper, Catalog, Resolved};
 use crate::disk;
 use crate::error::{Error, Result};
@@ -109,6 +109,8 @@ pub enum Action {
         root: system::FstabEntry,
         /// The ESP partition.
         esp: String,
+        /// Swap: a partition (its UUID read with `blkid` too) or the swap file's path.
+        swap: Option<String>,
     },
     /// Removes a file if it exists.
     Remove {
@@ -242,6 +244,7 @@ impl Builder<'_> {
             steps.push(self.bcachefs_module());
         }
         steps.push(self.configure());
+        steps.push(self.swap());
         if self.a.drivers {
             steps.push(Step {
                 title: "Install drivers (chwd)".into(),
@@ -308,6 +311,9 @@ impl Builder<'_> {
         let mut actions = Vec::new();
         if plan.format_esp {
             actions.push(run(disk::mkfs_esp_args(&plan.esp)));
+        }
+        if let Some(swap) = &plan.swap {
+            actions.push(run(s(&["mkswap", "--label", "swap", swap])));
         }
         match self.a.filesystem {
             Filesystem::Bcachefs => {
@@ -527,6 +533,28 @@ impl Builder<'_> {
         }
     }
 
+    /// zram's settings (or zram off), and the swap file. zswap is a kernel parameter.
+    fn swap(&self) -> Step {
+        let sw = &self.a.swap;
+        let mut actions = Vec::new();
+        if let Some(conf) = sw.zram_conf() {
+            actions.push(write(self.t("/etc/systemd/zram-generator.conf"), conf));
+        }
+        if sw.mode == SwapMode::ZswapFile {
+            actions.push(chroot(vec![
+                "mkswap".into(),
+                "--file".into(),
+                system::SWAP_FILE.into(),
+                "--size".into(),
+                format!("{}M", sw.size_mib),
+            ]));
+        }
+        Step {
+            title: format!("Set up swap ({})", sw.mode.name()),
+            actions,
+        }
+    }
+
     fn packages(&self) -> Option<Step> {
         let mut pkgs: Vec<String> = self.r.packages.iter().cloned().collect();
         for p in &self.a.packages.extra {
@@ -622,6 +650,9 @@ impl Builder<'_> {
                 dest: self.t("/etc/fstab"),
                 root: system::root_entry(self.a.filesystem, &self.ctx.root_uuid, plan.root.len()),
                 esp: plan.esp,
+                swap: plan.swap.or_else(|| {
+                    (self.a.swap.mode == SwapMode::ZswapFile).then(|| system::SWAP_FILE.into())
+                }),
             }],
         }
     }
@@ -1077,15 +1108,29 @@ fn script_line(a: &Action, target: &str) -> String {
             shell_quote(dest),
             isa.name()
         ),
-        Action::Fstab { dest, root, esp } => format!(
-            "cat > {} <<EOF\n{} {} {} {} 0 {}\nUUID=$(blkid -s UUID -o value {esp}) /boot vfat defaults,umask=0077 0 2\ntmpfs /tmp tmpfs defaults,noatime,mode=1777 0 0\nEOF",
-            shell_quote(dest),
-            root.source,
-            root.target,
-            root.fstype,
-            root.options,
-            root.pass
-        ),
+        Action::Fstab {
+            dest,
+            root,
+            esp,
+            swap,
+        } => {
+            let swap = match swap {
+                Some(d) if d.starts_with("/dev/") => {
+                    format!("UUID=$(blkid -s UUID -o value {d}) none swap defaults 0 0\n")
+                }
+                Some(f) => format!("{f} none swap defaults 0 0\n"),
+                None => String::new(),
+            };
+            format!(
+                "cat > {} <<EOF\n{} {} {} {} 0 {}\nUUID=$(blkid -s UUID -o value {esp}) /boot vfat defaults,umask=0077 0 2\n{swap}tmpfs /tmp tmpfs defaults,noatime,mode=1777 0 0\nEOF",
+                shell_quote(dest),
+                root.source,
+                root.target,
+                root.fstype,
+                root.options,
+                root.pass
+            )
+        }
         Action::Remove { path } => format!("rm -f {}", shell_quote(path)),
         Action::SaveLog { dest } => format!("cp /var/log/cachyinstall.log {}", shell_quote(dest)),
     }

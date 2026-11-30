@@ -318,3 +318,60 @@ fn home_dirs() {
     a.set_selection(&sel);
     assert_eq!(problems(&a), Vec::<String>::new());
 }
+
+#[test]
+fn swap_problems() {
+    let mut a = valid();
+    a.swap.mode = SwapMode::ZswapFile;
+    has(&problems(&a), "bcachefs can't hold a swap file");
+    a.filesystem = Filesystem::Ext4;
+    assert_eq!(problems(&a), Vec::<String>::new());
+    a.swap.size_mib = 10;
+    has(&problems(&a), "swap size must be 256 MiB to 1 TiB");
+    a.swap = Swap::default();
+    a.swap.zram_algorithm = "gzip".into();
+    a.swap.zram_size = "ram; rm".into();
+    let p = problems(&a);
+    has(&p, "unknown zram algorithm `gzip`");
+    has(&p, "zram size `ram; rm`");
+    // The swap partition takes room from the root disk: /dev/sda is 500 GiB.
+    a.swap = Swap {
+        mode: SwapMode::Partition,
+        size_mib: 495 << 10,
+        ..Swap::default()
+    };
+    has(&problems(&a), "`/dev/sda` is too small");
+    // Existing partitions: one must be picked, and not twice.
+    a.disk = Layout::Manual {
+        esp: "/dev/nvme0n1p1".into(),
+        format_esp: false,
+        root: vec![Member::new("/dev/nvme0n1p4")],
+    };
+    has(&problems(&a), "pick the swap partition");
+    a.swap.partition = "/dev/nvme0n1p4".into();
+    has(&problems(&a), "can't be both swap and another partition");
+    a.swap.partition = "/dev/nvme0n1p2".into();
+    assert_eq!(problems(&a), Vec::<String>::new());
+}
+
+#[test]
+fn zram_conf_and_zswap_params() {
+    let mut s = Swap::default();
+    // CachyOS's own file stays.
+    assert_eq!(s.zram_conf(), None);
+    assert_eq!(s.kernel_params(), "");
+    s.zram_size = "min(ram, 8192)".into();
+    s.zram_algorithm = "lz4".into();
+    let c = s.zram_conf().unwrap();
+    assert!(
+        c.contains("[zram0]\ncompression-algorithm = lz4\nzram-size = min(ram, 8192)\n"),
+        "{c}"
+    );
+    s.mode = SwapMode::ZswapPartition;
+    assert!(!s.zram_conf().unwrap().contains("[zram0]"));
+    assert_eq!(s.kernel_params(), "zswap.enabled=1 zswap.compressor=zstd");
+    s.mode = SwapMode::Partition;
+    assert_eq!(s.kernel_params(), "zswap.enabled=0");
+    let t = toml::to_string(&Answers { swap: s, ..valid() }).unwrap();
+    assert!(t.contains("mode = \"partition\""), "{t}");
+}

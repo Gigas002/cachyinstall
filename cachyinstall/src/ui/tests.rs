@@ -673,3 +673,36 @@ fn kernels_are_checkboxes_with_module_packages_and_source_builds() {
     assert!(s.contains("linux-cachyos-lts") && s.contains("[x]"), "{s}");
     assert!(s.contains("built from source"), "{s}");
 }
+
+#[test]
+fn swap_fields_follow_the_kind() {
+    let mut w = blank();
+    w.go(Page::Filesystem);
+    assert_eq!(value(&w, FieldId::ZramSize), "ram");
+    focus(&mut w, FieldId::SwapKind);
+    press(&mut w, KeyCode::Right);
+    assert_eq!(value(&w, FieldId::SwapKind), "zswap + swap partition");
+    assert_eq!(value(&w, FieldId::SwapSize), "8192");
+    focus(&mut w, FieldId::SwapSize);
+    press(&mut w, KeyCode::Enter);
+    press_ctrl_u_and_type(&mut w, "x");
+    assert!(
+        w.status
+            .as_ref()
+            .is_some_and(|(m, err)| *err && m.contains("MiB"))
+    );
+    // Existing partitions: pick the swap partition instead of a size.
+    w.session.answers.disk = Layout::Manual {
+        esp: String::new(),
+        format_esp: false,
+        root: vec![],
+    };
+    assert!(!w.fields().iter().any(|f| f.id == FieldId::SwapSize));
+    assert_eq!(value(&w, FieldId::SwapPartition), "(pick)");
+}
+
+fn press_ctrl_u_and_type(w: &mut Wizard, s: &str) {
+    w.key(KeyEvent::new(KeyCode::Char('u'), KeyModifiers::CONTROL));
+    typing(w, s);
+    press(w, KeyCode::Enter);
+}
