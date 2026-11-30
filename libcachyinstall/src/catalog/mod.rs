@@ -18,6 +18,13 @@ pub const BUILTIN: &str = include_str!("default.toml");
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Catalog {
+    /// `https://` git repository the items' `dotfiles` come from.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dotfiles_repo: Option<String>,
+    /// Directory of the dotfiles inside that repository; `HOME/...` in it goes to the
+    /// user's home, anything else to the same path under `/`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub dotfiles_root: String,
     /// Categories, in display order.
     #[serde(rename = "category", default)]
     pub categories: Vec<Category>,
@@ -112,6 +119,11 @@ pub struct Item {
     /// PKGBUILDs built from git.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pkgbuilds: Vec<Pkgbuild>,
+    /// Config files and directories copied from the catalog's `dotfiles_repo`, relative
+    /// to its `dotfiles_root`: `HOME/.config/helix` lands in `~/.config/helix`,
+    /// `etc/greetd` in `/etc/greetd`. They replace what's there.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dotfiles: Vec<String>,
     /// Base-system packages this item replaces (left out of pacstrap), e.g. `sudo` for
     /// `sudo-rs`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -153,7 +165,12 @@ impl Item {
     pub fn repo_packages(&self) -> Vec<&str> {
         match &self.packages {
             Some(p) => p.iter().map(String::as_str).collect(),
-            None if self.aur.is_empty() && self.pkgbuilds.is_empty() => vec![self.id.as_str()],
+            None if self.aur.is_empty()
+                && self.pkgbuilds.is_empty()
+                && self.dotfiles.is_empty() =>
+            {
+                vec![self.id.as_str()]
+            }
             None => Vec::new(),
         }
     }
@@ -221,6 +238,10 @@ pub struct Resolved {
     pub login_shell: Option<String>,
     /// The AUR helper, if an item sets one.
     pub aur_helper: Option<AurHelper>,
+    /// Dotfiles to copy (paths under the catalog's `dotfiles_root`), in catalog order.
+    pub dotfiles: Vec<String>,
+    /// Where they come from: the catalog's `dotfiles_repo` and `dotfiles_root`.
+    pub dotfiles_source: Option<(String, String)>,
 }
 
 impl Catalog {
@@ -279,9 +300,18 @@ impl Catalog {
         while let Some(r) = todo.pop() {
             let Some(item) = self.item(&r) else { continue };
             for req in item.requires.iter().filter_map(|s| ItemRef::parse(s)) {
-                if out.insert(req.clone()) {
-                    todo.push(req);
+                if out.contains(&req) {
+                    continue;
                 }
+                // In a single-choice category the requirement becomes the choice.
+                if self
+                    .category(&req.category)
+                    .is_some_and(|c| c.choice == Choice::One)
+                {
+                    out.retain(|x| x.category != req.category);
+                }
+                out.insert(req.clone());
+                todo.push(req);
             }
         }
         out
@@ -343,6 +373,7 @@ impl Catalog {
                     }
                 }
                 push_unique(&mut out.services, &i.services);
+                push_unique(&mut out.dotfiles, &i.dotfiles);
                 push_unique(&mut out.user_services, &i.user_services);
                 out.commands.extend(i.commands.iter().cloned());
                 out.user_commands.extend(i.user_commands.iter().cloned());
@@ -354,6 +385,12 @@ impl Catalog {
                     out.packages.insert(h.command().to_owned());
                 }
             }
+        }
+        if !out.dotfiles.is_empty() {
+            out.dotfiles_source = self
+                .dotfiles_repo
+                .clone()
+                .map(|r| (r, self.dotfiles_root.clone()));
         }
         if !out.aur.is_empty() && out.aur_helper.is_none() {
             problems.push(format!(
@@ -372,6 +409,14 @@ impl Catalog {
         let bad = |m: String| Err(Error::Catalog(m));
         if self.categories.is_empty() {
             return bad("no categories".into());
+        }
+        if let Some(r) = &self.dotfiles_repo
+            && !r.starts_with("https://")
+        {
+            return bad("dotfiles_repo must be an https:// URL".into());
+        }
+        if !self.dotfiles_root.is_empty() && !is_relative_inside(&self.dotfiles_root) {
+            return bad("dotfiles_root must be a relative path inside the repo".into());
         }
         let mut seen = BTreeSet::new();
         for c in &self.categories {
@@ -424,12 +469,23 @@ impl Catalog {
                     if !p.repo.starts_with("https://") {
                         return bad(format!("`{at}`: PKGBUILD repo must be an https:// URL"));
                     }
-                    if p.path.starts_with('/')
-                        || p.path.split('/').any(|s| s == ".." || s.is_empty())
-                    {
+                    if !is_relative_inside(&p.path) {
                         return bad(format!(
                             "`{at}`: PKGBUILD path `{}` must be relative and inside the repo",
                             p.path
+                        ));
+                    }
+                }
+                if !i.dotfiles.is_empty() && self.dotfiles_repo.is_none() {
+                    return bad(format!(
+                        "`{at}` has dotfiles but the catalog has no dotfiles_repo"
+                    ));
+                }
+                for d in &i.dotfiles {
+                    if !is_relative_inside(d) || d == "HOME" || d.chars().any(char::is_control) {
+                        return bad(format!(
+                            "`{at}`: dotfile `{}` must be a relative path inside dotfiles_root",
+                            d.escape_debug()
                         ));
                     }
                 }
@@ -457,14 +513,6 @@ impl Catalog {
                                 "`{at}` requires `{req}`, which is not in the catalog"
                             ));
                         }
-                        // A requirement is added to the picks: it can't push out the
-                        // choice of a single-choice category.
-                        Some((cat, _)) if cat.choice == Choice::One => {
-                            return bad(format!(
-                                "`{at}` requires `{req}` of the single-choice category `{}`",
-                                cat.id
-                            ));
-                        }
                         Some(_) if *req == at => {
                             return bad(format!("`{at}` requires itself"));
                         }
@@ -484,6 +532,11 @@ impl Catalog {
         }
         Ok(())
     }
+}
+
+/// A relative path that stays inside its base: no leading `/`, no `..`, no empty parts.
+fn is_relative_inside(p: &str) -> bool {
+    !p.starts_with('/') && !p.split('/').any(|s| s == ".." || s.is_empty())
 }
 
 fn push_unique(into: &mut Vec<String>, from: &[String]) {

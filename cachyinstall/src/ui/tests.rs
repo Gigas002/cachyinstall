@@ -629,3 +629,17 @@ requires = ["editors/helix"]
     w.go(Page::Packages);
     assert!(screen(&w, 100, 30).contains("[ ]   └ helix-config"));
 }
+
+#[test]
+fn a_config_follows_its_single_choice_program() {
+    let mut w = blank();
+    let paru = ItemRef::new("aur-helper", "paru");
+    let config = ItemRef::new("packaging", "paru-config");
+    // Picking paru's config makes paru the helper.
+    w.toggle_item(&config);
+    assert!(w.selection.contains(&paru) && w.selection.contains(&config));
+    assert!(!w.selection.contains(&ItemRef::new("aur-helper", "none")));
+    // Another helper: paru's config goes with paru.
+    w.toggle_item(&ItemRef::new("aur-helper", "yay"));
+    assert!(!w.selection.contains(&paru) && !w.selection.contains(&config));
+}

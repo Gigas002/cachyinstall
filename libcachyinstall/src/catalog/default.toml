@@ -2,6 +2,10 @@
 # Required packages (base system, kernels, bootloader, filesystem tools) are not here:
 # the installer always adds them.
 
+# Per-program configs (`dotfiles` of items) come from here.
+dotfiles_repo = "https://github.com/Gigas002/software-and-services.git"
+dotfiles_root = "dotfiles"
+
 [[category]]
 id = "aur-helper"
 name = "AUR helper"
@@ -54,6 +58,20 @@ packages = ["zsh", "cachyos-zsh-config"]
 [[category.item]]
 id = "nushell"
 description = "A new type of shell: structured data in pipelines"
+
+[[category.item]]
+id = "nushell-config"
+name = "nushell config"
+description = "Your nushell config (see its README: starship, atuin, carapace init scripts)"
+requires = ["shells/nushell"]
+dotfiles = ["HOME/.config/nushell"]
+
+[[category.item]]
+id = "nushell-scripts"
+name = "nushell scripts"
+description = "Your scripts in ~/.local/bin (mount_win, umount_win, img2jxl, wallpaper)"
+requires = ["shells/nushell"]
+dotfiles = ["HOME/.local/bin/mount_win.nu", "HOME/.local/bin/umount_win.nu", "HOME/.local/bin/img2jxl.nu", "HOME/.local/bin/wallpaper.nu"]
 
 [[category.item]]
 id = "brush"
@@ -299,6 +317,13 @@ id = "downgrade"
 description = "Bash script for downgrading one or more packages to a version in your cache or the A.L.A."
 selected = true
 
+[[category.item]]
+id = "paru-config"
+name = "paru config"
+description = "Your paru.conf (makes paru the AUR helper)"
+requires = ["aur-helper/paru"]
+dotfiles = ["HOME/.config/paru"]
+
 [[category]]
 id = "integration"
 name = "System integration"
@@ -494,12 +519,26 @@ id = "fastfetch"
 description = "A feature-rich and performance oriented neofetch like system information tool"
 
 [[category.item]]
+id = "fastfetch-config"
+name = "fastfetch config"
+description = "Your config from software-and-services"
+requires = ["apps/fastfetch"]
+dotfiles = ["HOME/.config/fastfetch"]
+
+[[category.item]]
 id = "fsarchiver"
 description = "Safe and flexible file-system backup and deployment tool"
 
 [[category.item]]
 id = "git"
 description = "the fast distributed version control system"
+
+[[category.item]]
+id = "git-config"
+name = "git config"
+description = "Your config from software-and-services"
+requires = ["apps/git"]
+dotfiles = ["HOME/.config/git"]
 
 [[category.item]]
 id = "glances"
@@ -601,9 +640,23 @@ description = "Minimalistic Wayland-native bar with pango and cairo"
 aur = ["abar-git"]
 
 [[category.item]]
+id = "abar-config"
+name = "abar config"
+description = "Your config from software-and-services"
+requires = ["g-tools/abar-git"]
+dotfiles = ["HOME/.config/abar"]
+
+[[category.item]]
 id = "calendar-tui-git"
 description = "Interactive terminal calendar built with ratatui"
 aur = ["calendar-tui-git"]
+
+[[category.item]]
+id = "calendar-tui-config"
+name = "calendar-tui config"
+description = "Your config from software-and-services"
+requires = ["g-tools/calendar-tui-git"]
+dotfiles = ["HOME/.config/calendar-tui"]
 
 [[category.item]]
 id = "carboxyl-git"
@@ -631,9 +684,23 @@ description = "Minimal Wayland image viewer"
 aur = ["imgvwr-git"]
 
 [[category.item]]
+id = "imgvwr-config"
+name = "imgvwr config"
+description = "Your config from software-and-services"
+requires = ["g-tools/imgvwr-git"]
+dotfiles = ["HOME/.config/imgvwr"]
+
+[[category.item]]
 id = "lootrs-git"
 description = "Minimal TUI and CLI for running Windows games through wine, Proton (umu) or natively"
 aur = ["lootrs-git"]
+
+[[category.item]]
+id = "lootrs-config"
+name = "lootrs config"
+description = "Your config from software-and-services"
+requires = ["g-tools/lootrs-git"]
+dotfiles = ["HOME/.config/lootrs"]
 
 [[category.item]]
 id = "netman-git"
@@ -646,6 +713,13 @@ description = "Freedesktop notification daemon platform (session D-Bus + IPC)"
 aur = ["notred-git"]
 
 [[category.item]]
+id = "notred-config"
+name = "notred config"
+description = "Your notred config and user unit"
+requires = ["g-tools/notred-git"]
+dotfiles = ["HOME/.config/notred", "HOME/.config/systemd/user/notred.service"]
+
+[[category.item]]
 id = "pavuc-git"
 description = "A pavucontrol analogue TUI built with ratatui"
 aur = ["pavuc-git"]
@@ -654,6 +728,13 @@ aur = ["pavuc-git"]
 id = "poshanka-git"
 description = "Wayland-native popup renderer that subscribes to notred (or similar FDN daemon)"
 aur = ["poshanka-git"]
+
+[[category.item]]
+id = "poshanka-config"
+name = "poshanka config"
+description = "Your poshanka config and user unit"
+requires = ["g-tools/poshanka-git"]
+dotfiles = ["HOME/.config/poshanka", "HOME/.config/systemd/user/poshanka.service"]
 
 [[category.item]]
 id = "ratgreet-git"
@@ -676,9 +757,23 @@ description = "A Wayland application launcher — Rust port of tofi"
 aur = ["tofi-rs-git"]
 
 [[category.item]]
+id = "tofi-config"
+name = "tofi config"
+description = "Your config from software-and-services"
+requires = ["g-tools/tofi-rs-git"]
+dotfiles = ["HOME/.config/tofi"]
+
+[[category.item]]
 id = "trayd-git"
 description = "Minimalistic Wayland system tray daemon with IPC socket"
 aur = ["trayd-git"]
+
+[[category.item]]
+id = "trayd-config"
+name = "trayd unit"
+description = "Your trayd user unit"
+requires = ["g-tools/trayd-git"]
+dotfiles = ["HOME/.config/systemd/user/trayd.service"]
 
 [[category.item]]
 id = "wau-git"
@@ -686,9 +781,23 @@ description = "World of Warcraft Addon Updater"
 aur = ["wau-git"]
 
 [[category.item]]
+id = "wau-config"
+name = "wau config"
+description = "Your config from software-and-services"
+requires = ["g-tools/wau-git"]
+dotfiles = ["HOME/.config/wau"]
+
+[[category.item]]
 id = "wayshot-git"
 description = "Screenshotting tool for wayland compositors"
 aur = ["wayshot-git"]
+
+[[category.item]]
+id = "wayshot-config"
+name = "wayshot config"
+description = "Your config from software-and-services"
+requires = ["g-tools/wayshot-git"]
+dotfiles = ["HOME/.config/wayshot"]
 
 [[category.item]]
 id = "waysip-git"
@@ -701,9 +810,23 @@ description = "A simple TUI for Telegram"
 pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/tgrs-git" }]
 
 [[category.item]]
+id = "tgrs-config"
+name = "tgrs config"
+description = "Your config from software-and-services"
+requires = ["g-tools/tgrs-git"]
+dotfiles = ["HOME/.config/tgrs"]
+
+[[category.item]]
 id = "concord-client"
 description = "A feature-rich TUI client for Discord"
 pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/concord-client" }]
+
+[[category.item]]
+id = "concord-config"
+name = "concord config"
+description = "Your config from software-and-services"
+requires = ["g-tools/concord-client"]
+dotfiles = ["HOME/.config/concord/config.toml"]
 
 [[category]]
 id = "g-cli"
@@ -720,12 +843,26 @@ id = "atuin"
 description = "Magical shell history"
 
 [[category.item]]
+id = "atuin-config"
+name = "atuin config"
+description = "Your config from software-and-services"
+requires = ["g-cli/atuin"]
+dotfiles = ["HOME/.config/atuin"]
+
+[[category.item]]
 id = "bluetui"
 description = "TUI for managing bluetooth devices"
 
 [[category.item]]
 id = "bottom"
 description = "A graphical process/system monitor"
+
+[[category.item]]
+id = "bottom-config"
+name = "bottom config"
+description = "Your config from software-and-services"
+requires = ["g-cli/bottom"]
+dotfiles = ["HOME/.config/bottom"]
 
 [[category.item]]
 id = "carapace-bin"
@@ -755,6 +892,13 @@ description = "Blazing fast terminal-ui for git written in Rust"
 [[category.item]]
 id = "helix"
 description = "A post-modern modal text editor"
+
+[[category.item]]
+id = "helix-config"
+name = "helix config"
+description = "Your config from software-and-services"
+requires = ["g-cli/helix"]
+dotfiles = ["HOME/.config/helix"]
 
 [[category.item]]
 id = "jq"
@@ -789,6 +933,13 @@ id = "starship"
 description = "The cross-shell prompt for astronauts"
 
 [[category.item]]
+id = "starship-config"
+name = "starship config"
+description = "Your config from software-and-services"
+requires = ["g-cli/starship"]
+dotfiles = ["HOME/.config/starship"]
+
+[[category.item]]
 id = "typos"
 description = "Source code spell checker"
 
@@ -805,6 +956,13 @@ id = "yazi"
 description = "Blazing fast terminal file manager written in Rust, based on async I/O"
 
 [[category.item]]
+id = "yazi-config"
+name = "yazi config"
+description = "Your config from software-and-services"
+requires = ["g-cli/yazi"]
+dotfiles = ["HOME/.config/yazi"]
+
+[[category.item]]
 id = "yt-dlp"
 description = "A youtube-dl fork with additional features and fixes"
 
@@ -816,6 +974,13 @@ description = "External JavaScript for yt-dlp supporting many runtimes"
 id = "zellij"
 description = "A terminal multiplexer"
 
+[[category.item]]
+id = "zellij-config"
+name = "zellij config"
+description = "Your config from software-and-services"
+requires = ["g-cli/zellij"]
+dotfiles = ["HOME/.config/zellij"]
+
 [[category]]
 id = "g-dev"
 name = "Gigas002: development"
@@ -826,8 +991,22 @@ id = "base-devel"
 description = "Basic tools to build Arch Linux packages"
 
 [[category.item]]
+id = "makepkg-config"
+name = "makepkg config"
+description = "Your config from software-and-services"
+requires = ["g-dev/base-devel"]
+dotfiles = ["HOME/.config/pacman/makepkg.conf"]
+
+[[category.item]]
 id = "rust"
 description = "Systems programming language focused on safety, speed and concurrency"
+
+[[category.item]]
+id = "cargo-config"
+name = "cargo config"
+description = "Your config from software-and-services"
+requires = ["g-dev/rust"]
+dotfiles = ["HOME/.cargo/config.toml"]
 
 [[category.item]]
 id = "rust-analyzer"
@@ -901,6 +1080,13 @@ id = "hyprland"
 description = "a highly customizable dynamic tiling Wayland compositor"
 
 [[category.item]]
+id = "hyprland-config"
+name = "hyprland config"
+description = "Your hypr configs (Hyprland, hypridle, hyprlock, hyprpaper): tune monitors and input for this machine"
+requires = ["g-desktop/hyprland"]
+dotfiles = ["HOME/.config/hypr", "HOME/.config/systemd/user/hyprland-session.target", "HOME/.config/xdg-desktop-portal/hyprland-portals.conf"]
+
+[[category.item]]
 id = "hypridle"
 description = "hyprland’s idle daemon"
 
@@ -938,6 +1124,13 @@ description = "xdg-desktop-portal backend for your favorite terminal file choose
 aur = ["xdg-desktop-portal-termfilechooser"]
 
 [[category.item]]
+id = "termfilechooser-config"
+name = "termfilechooser config"
+description = "Your config from software-and-services"
+requires = ["g-desktop/xdg-desktop-portal-termfilechooser"]
+dotfiles = ["HOME/.config/xdg-desktop-portal-termfilechooser"]
+
+[[category.item]]
 id = "qt6-wayland"
 description = "Provides APIs for Wayland"
 
@@ -950,8 +1143,22 @@ id = "qt6ct"
 description = "Qt 6 Configuration Utility"
 
 [[category.item]]
+id = "qt6ct-config"
+name = "qt6ct config"
+description = "Your config from software-and-services"
+requires = ["g-desktop/qt6ct"]
+dotfiles = ["HOME/.config/qt6ct"]
+
+[[category.item]]
 id = "kvantum"
 description = "SVG-based theme engine for Qt6 (including config tool and extra themes)"
+
+[[category.item]]
+id = "kvantum-config"
+name = "kvantum config"
+description = "Your config from software-and-services"
+requires = ["g-desktop/kvantum"]
+dotfiles = ["HOME/.config/Kvantum"]
 
 [[category.item]]
 id = "greetd-tuigreet"
@@ -990,6 +1197,13 @@ description = "Open-source OpenCL drivers"
 id = "alacritty-kitty-git"
 description = "A cross-platform, GPU-accelerated terminal emulator (with kitty graphics protocol support)"
 pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/alacritty-kitty-git" }]
+
+[[category.item]]
+id = "alacritty-config"
+name = "alacritty config"
+description = "Your config from software-and-services"
+requires = ["g-desktop/alacritty-kitty-git"]
+dotfiles = ["HOME/.config/alacritty"]
 
 [[category]]
 id = "g-fonts"
@@ -1031,6 +1245,12 @@ description = "Google's signature family of fonts"
 [[category.item]]
 id = "awesome-terminal-fonts"
 description = "fonts/icons for powerlines"
+
+[[category.item]]
+id = "fontconfig-config"
+name = "fontconfig config"
+description = "Your fonts.conf (Noto and Caskaydia nerd fonts as defaults)"
+dotfiles = ["HOME/.config/fontconfig"]
 
 [[category]]
 id = "g-sweet"
@@ -1082,6 +1302,13 @@ id = "mpv"
 description = "a free, open source, and cross-platform media player"
 
 [[category.item]]
+id = "mpv-config"
+name = "mpv config"
+description = "Your config from software-and-services"
+requires = ["g-media/mpv"]
+dotfiles = ["HOME/.config/mpv"]
+
+[[category.item]]
 id = "mpv-mpris"
 description = "MPRIS plugin for mpv"
 
@@ -1089,6 +1316,13 @@ description = "MPRIS plugin for mpv"
 id = "ff2mpv-rust"
 description = "Native messaging host for ff2mpv written in Rust"
 aur = ["ff2mpv-rust"]
+
+[[category.item]]
+id = "ff2mpv-rust-config"
+name = "ff2mpv-rust config"
+description = "Your config from software-and-services"
+requires = ["g-media/ff2mpv-rust"]
+dotfiles = ["HOME/.config/ff2mpv-rust.json"]
 
 [[category.item]]
 id = "obs-studio"
@@ -1148,6 +1382,13 @@ id = "firefox"
 description = "Fast, Private & Safe Web Browser"
 
 [[category.item]]
+id = "firefox-config"
+name = "firefox config"
+description = "Your user-overrides.js and extension backups (see its README)"
+requires = ["g-apps/firefox"]
+dotfiles = ["HOME/.config/mozilla"]
+
+[[category.item]]
 id = "thorium-browser-bin"
 description = "Chromium fork focused on high performance and security"
 aur = ["thorium-browser-bin"]
@@ -1164,6 +1405,13 @@ aur = ["telegram-tdlib"]
 [[category.item]]
 id = "zed"
 description = "A high-performance, multiplayer code editor from the creators of Atom and Tree-sitter"
+
+[[category.item]]
+id = "zed-config"
+name = "zed config"
+description = "Your config from software-and-services"
+requires = ["g-apps/zed"]
+dotfiles = ["HOME/.config/zed"]
 
 [[category]]
 id = "g-gaming"
@@ -1234,14 +1482,3 @@ id = "dualsensectl"
 description = "Tool for controlling SONY PlayStation DualSense gamepad on Linux"
 aur = ["dualsensectl"]
 
-[[category]]
-id = "g-dotfiles"
-name = "Gigas002: dotfiles"
-description = "Your configuration files from software-and-services."
-
-[[category.item]]
-id = "dotfiles"
-name = "software-and-services ~/ dotfiles"
-description = "Copies dotfiles/HOME from github.com/Gigas002/software-and-services into the new home (existing files kept)"
-packages = ["git"]
-user_commands = [["git", "clone", "--depth", "1", "https://github.com/Gigas002/software-and-services.git", ".cache/cachyinstall/software-and-services"], ["cp", "-rn", ".cache/cachyinstall/software-and-services/dotfiles/HOME/.", "."]]

@@ -9,6 +9,9 @@ Required packages (base system, kernels and headers, microcode, bootloader, file
 tools) are not in the catalog: the installer always adds them.
 
 ```toml
+dotfiles_repo = "https://github.com/u/dots.git"   # where items' dotfiles come from
+dotfiles_root = "dotfiles"                        # their directory in it
+
 [[category]]
 id = "network"                 # lowercase letters, digits, - . _
 name = "Network"
@@ -27,7 +30,8 @@ services = ["NetworkManager"]  # systemctl enable
 user_services = []             # systemctl --global enable
 commands = [["ufw", "default", "deny", "incoming"]]   # as root in the new system
 user_commands = [["git", "clone", "..."]]             # as the user, in their home
-requires = ["shells/fish"]     # items picked along with this one (not in "one" categories)
+dotfiles = ["HOME/.config/helix"]   # copied from dotfiles_repo: HOME/x -> ~/x, etc/x -> /etc/x
+requires = ["shells/fish"]     # items picked along with this one
 selected = true                # picked by default
 login_shell = "/bin/fish"      # makes this the user's shell (use in a "one" category)
 aur_helper = "paru"            # paru | yay | aura: makes this the AUR helper
@@ -36,7 +40,18 @@ aur_helper = "paru"            # paru | yay | aura: makes this the AUR helper
 Rules the installer checks when it loads a catalog: unique ids, no empty categories,
 exactly one `selected` item in a `"one"` category, valid package and unit names,
 `https://` PKGBUILD repositories with relative paths inside them, absolute login shells,
-no empty commands, `requires` that name existing items outside single-choice categories.
+no empty commands, `requires` that name existing items, dotfiles only with a
+`dotfiles_repo` and as relative paths inside `dotfiles_root`.
+
+A requirement in a single-choice category becomes its choice (paru's config makes paru the
+AUR helper), and picking another choice unpicks what needed the old one.
+
+`dotfiles` are copied after packages, AUR builds and PKGBUILDs, from one shallow clone of
+`dotfiles_repo` in `~/.cache/cachyinstall/` (the PKGBUILD clone when it's the same
+repository). `HOME/...` goes into the user's home as the user, anything else into `/` as
+root, replacing what is there. An item with only `dotfiles` installs no package of its
+own; the per-program configs of the built-in catalog are such items, each requiring its
+program.
 
 An item that requires the item right above it is drawn under it (`└ helix config`), the
 way per-program configs are listed. Picking an item picks what it requires; unpicking one

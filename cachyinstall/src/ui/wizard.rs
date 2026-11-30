@@ -796,7 +796,19 @@ impl Wizard {
             return;
         };
         if cat.choice == Choice::One {
-            self.selection.retain(|x| x.category != r.category);
+            // The old choice goes, and with it what needed it (its config).
+            let old: Vec<ItemRef> = self
+                .selection
+                .iter()
+                .filter(|x| x.category == r.category && *x != r)
+                .cloned()
+                .collect();
+            for o in &old {
+                for d in catalog.dependents(&self.selection, o) {
+                    self.selection.remove(&d);
+                }
+                self.selection.remove(o);
+            }
             self.selection.insert(r.clone());
         } else if self.selection.contains(r) {
             let gone = catalog.dependents(&self.selection, r);

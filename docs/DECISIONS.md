@@ -153,3 +153,17 @@ from uutils. CachyOS marks the package experimental; the user's own bcachefs mac
 on it. **Rejected**: links in /usr/local/bin to Arch's `uu-*` commands, which would
 shadow GNU without replacing it and need a hook to stay in sync.
 
+
+## 2026-12-01 Per-program configs are catalog items
+
+**Context**: the user wants their software-and-services configs installed per program, only
+when picked, legacy ones left out. **Decision** (user, from three layouts): each config is
+its own item right under its program (`helix` then `└ helix config`), requiring it; the
+catalog names one dotfiles repository, and items list paths in it. The old item that
+copied the whole `dotfiles/HOME` tree is gone. Configs replace what's there (the user
+picked them); they're copied as the user into the home and as root elsewhere, all from
+one clone. Not offered: `legacy/` and `experimental/` (gaki, sruman: not where the
+programs read them), `user-dirs.dirs` (the installer names the home folders),
+`electron-flags.conf`, `mimeapps.list`, `gtk-*`, `xsettingsd`, `wireplumber` until their
+programs are in the catalog. **Rejected**: a second checkbox per row (a new key and a new
+answers field) and one separate "configs" category (far from the program).

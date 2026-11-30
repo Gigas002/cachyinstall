@@ -259,6 +259,9 @@ impl Builder<'_> {
         if let Some(step) = self.aur() {
             steps.push(step);
         }
+        if let Some(step) = self.dotfiles() {
+            steps.push(step);
+        }
         if let Some(step) = self.commands() {
             steps.push(step);
         }
@@ -531,7 +534,8 @@ impl Builder<'_> {
                 pkgs.push(p.clone());
             }
         }
-        if !self.r.pkgbuilds.is_empty() && !pkgs.iter().any(|p| p == "git") {
+        let clones = !self.r.pkgbuilds.is_empty() || !self.r.dotfiles.is_empty();
+        if clones && !pkgs.iter().any(|p| p == "git") {
             pkgs.push("git".into());
         }
         if pkgs.is_empty() {
@@ -796,6 +800,62 @@ impl Builder<'_> {
         actions.push(Action::Remove { path: sudoers });
         Some(Step {
             title: "Build AUR packages and PKGBUILDs".into(),
+            actions,
+        })
+    }
+
+    /// Copies the picked configs from the dotfiles repository: `HOME/...` into the
+    /// user's home as the user, the rest into `/` as root. A failed copy is a warning.
+    fn dotfiles(&self) -> Option<Step> {
+        let r = self.r;
+        let (repo, root) = r.dotfiles_source.as_ref()?;
+        if r.dotfiles.is_empty() {
+            return None;
+        }
+        let user = &self.a.user.name;
+        let home = format!("/home/{user}");
+        let dir = format!("{home}/.cache/cachyinstall/{}", repo_dir(repo));
+        let mut actions = Vec::new();
+        // The AUR step already cloned it when PKGBUILDs come from the same repository.
+        if !r.pkgbuilds.iter().any(|p| p.repo == *repo) {
+            actions.push(optional(retry(
+                as_user(
+                    chroot(vec![
+                        "git".into(),
+                        "clone".into(),
+                        "--depth".into(),
+                        "1".into(),
+                        repo.clone(),
+                        dir.clone(),
+                    ]),
+                    user,
+                ),
+                2,
+            )));
+        }
+        let base = if root.is_empty() {
+            dir
+        } else {
+            format!("{dir}/{root}")
+        };
+        for d in &r.dotfiles {
+            let src = format!("{base}/{d}");
+            let (dest, as_owner) = match d.strip_prefix("HOME/") {
+                Some(rel) => (format!("{home}/{rel}"), true),
+                None => (format!("/{d}"), false),
+            };
+            let copy = chroot(vec![
+                "sh".into(),
+                "-c".into(),
+                r#"mkdir -p "$(dirname "$2")" && cp -rT "$1" "$2""#.into(),
+                "sh".into(),
+                src,
+                dest,
+            ]);
+            actions.push(optional(if as_owner { as_user(copy, user) } else { copy }));
+        }
+        Some(Step {
+            title: "Copy your configs".into(),
             actions,
         })
     }

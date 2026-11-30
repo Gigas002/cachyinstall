@@ -289,9 +289,11 @@ requires = ["editors/helix", "login/fish"]
 
 #[test]
 fn requirements_are_added_and_dependents_found() {
-    let c = Catalog::parse(REQUIRES, "test").unwrap_err().to_string();
-    // login/fish is in a single-choice category: it can't be required.
-    assert!(c.contains("single-choice"), "{c}");
+    let c = Catalog::parse(REQUIRES, "test").unwrap();
+    // A requirement in a single-choice category becomes its choice.
+    let all = c.with_requirements(&sel(&["login/bash", "editors/helix-config"]));
+    assert!(all.contains(&ItemRef::new("login", "fish")));
+    assert!(!all.contains(&ItemRef::new("login", "bash")));
     let text = REQUIRES.replace(r#", "login/fish"]"#, "]");
     let c = Catalog::parse(&text, "test").unwrap();
     let picked = sel(&["login/fish", "editors/helix-config"]);
@@ -320,5 +322,62 @@ fn broken_requirements_are_refused() {
         );
         let e = Catalog::parse(&text, "test").unwrap_err().to_string();
         assert!(e.contains(msg), "{req}: {e}");
+    }
+}
+
+#[test]
+fn dotfiles_need_a_repo_and_safe_paths() {
+    let base = r#"
+dotfiles_repo = "https://example.org/dots.git"
+dotfiles_root = "dotfiles"
+
+[[category]]
+id = "editors"
+name = "Editors"
+
+[[category.item]]
+id = "helix"
+
+[[category.item]]
+id = "helix-config"
+requires = ["editors/helix"]
+dotfiles = ["HOME/.config/helix", "etc/helix"]
+"#;
+    let c = Catalog::parse(base, "test").unwrap();
+    let item = c.item(&ItemRef::new("editors", "helix-config")).unwrap();
+    // Dotfiles alone install no package named after the item.
+    assert!(item.repo_packages().is_empty());
+    let r = c.resolve(&sel(&["editors/helix-config"])).unwrap();
+    assert_eq!(r.dotfiles, ["HOME/.config/helix", "etc/helix"]);
+    assert_eq!(
+        r.dotfiles_source,
+        Some(("https://example.org/dots.git".into(), "dotfiles".into()))
+    );
+    assert!(r.packages.contains("helix"));
+    // Nothing picked with dotfiles: no source.
+    assert_eq!(
+        c.resolve(&sel(&["editors/helix"])).unwrap().dotfiles_source,
+        None
+    );
+    for (from, to, msg) in [
+        ("HOME/.config/helix\"", "../x\"", "relative path inside"),
+        ("HOME/.config/helix\"", "/etc/x\"", "relative path inside"),
+        ("HOME/.config/helix\"", "HOME\"", "relative path inside"),
+        ("https://example.org", "http://example.org", "https://"),
+        (
+            "dotfiles_root = \"dotfiles\"",
+            "dotfiles_root = \"../x\"",
+            "dotfiles_root",
+        ),
+        (
+            "dotfiles_repo = \"https://example.org/dots.git\"",
+            "",
+            "no dotfiles_repo",
+        ),
+    ] {
+        let e = Catalog::parse(&base.replace(from, to), "test")
+            .unwrap_err()
+            .to_string();
+        assert!(e.contains(msg), "{to}: {e}");
     }
 }

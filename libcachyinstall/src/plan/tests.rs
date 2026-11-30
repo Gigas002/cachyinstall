@@ -368,12 +368,109 @@ fn pkgbuilds_without_a_capable_helper_use_makepkg() {
 
 #[test]
 fn user_commands_run_in_the_home() {
+    let c = Catalog::parse(
+        r#"
+[[category]]
+id = "x"
+name = "X"
+
+[[category.item]]
+id = "y"
+packages = []
+user_commands = [["touch", "here"]]
+"#,
+        "test",
+    )
+    .unwrap();
     let mut a = answers();
-    select(&mut a, &["g-dotfiles/dotfiles"]);
-    let p = plan(&a);
+    a.packages.selected = Some(vec!["x/y".into()]);
+    let p = build(&a, &c, &Hardware::demo(), &ctx()).unwrap();
     has_line(
         &p,
-        "arch-chroot -u gigas /mnt env -C /home/gigas HOME=/home/gigas USER=gigas LOGNAME=gigas cp -rn .cache/cachyinstall/software-and-services/dotfiles/HOME/. .",
+        "arch-chroot -u gigas /mnt env -C /home/gigas HOME=/home/gigas USER=gigas LOGNAME=gigas touch here",
+    );
+}
+
+#[test]
+fn configs_are_copied_from_one_clone() {
+    let mut a = answers();
+    select(
+        &mut a,
+        &[
+            "aur-helper/paru",
+            "g-cli/helix-config",
+            "g-tools/notred-config",
+        ],
+    );
+    let p = plan(&a);
+    let step = p
+        .steps
+        .iter()
+        .find(|s| s.title == "Copy your configs")
+        .unwrap();
+    let l: Vec<String> = step.actions.iter().map(|x| x.describe("/mnt")).collect();
+    assert!(l[0].ends_with(
+        "git clone --depth 1 https://github.com/Gigas002/software-and-services.git /home/gigas/.cache/cachyinstall/software-and-services"
+    ), "{l:?}");
+    let src = "/home/gigas/.cache/cachyinstall/software-and-services/dotfiles";
+    let helix = l
+        .iter()
+        .find(|x| {
+            x.ends_with(&format!(
+                "sh {src}/HOME/.config/helix /home/gigas/.config/helix"
+            ))
+        })
+        .unwrap_or_else(|| panic!("{l:?}"));
+    assert!(helix.starts_with("arch-chroot -u gigas"), "{helix}");
+    assert!(l.iter().any(|x| x.contains(&format!("{src}/HOME/.config/systemd/user/notred.service /home/gigas/.config/systemd/user/notred.service"))));
+    // The program comes with its config, and git for the clone.
+    let pkgs = has_line(&p, "pacman -Syu");
+    for pkg in ["helix", "git"] {
+        assert!(pkgs.split(' ').any(|w| w == pkg), "{pkg} not in {pkgs}");
+    }
+    // A config failing to copy doesn't stop the install.
+    assert!(
+        step.actions
+            .iter()
+            .all(|x| matches!(x, Action::Chroot { optional: true, .. }))
+    );
+}
+
+#[test]
+fn configs_reuse_the_pkgbuild_clone_and_go_to_etc_as_root() {
+    let c = Catalog::parse(
+        r#"
+dotfiles_repo = "https://example.org/dots.git"
+
+[[category]]
+id = "x"
+name = "X"
+
+[[category.item]]
+id = "pkg"
+pkgbuilds = [{ repo = "https://example.org/dots.git", path = "PKGBUILDs/pkg" }]
+
+[[category.item]]
+id = "greetd"
+dotfiles = ["etc/greetd"]
+"#,
+        "test",
+    )
+    .unwrap();
+    let mut a = answers();
+    a.packages.selected = Some(vec!["x/pkg".into(), "x/greetd".into()]);
+    let p = build(&a, &c, &Hardware::demo(), &ctx()).unwrap();
+    let step = p
+        .steps
+        .iter()
+        .find(|s| s.title == "Copy your configs")
+        .unwrap();
+    assert_eq!(step.actions.len(), 1, "cloned once, by the AUR step");
+    let l = step.actions[0].describe("/mnt");
+    assert!(l.starts_with("arch-chroot /mnt sh -c"), "{l}");
+    assert!(
+        l.ends_with("sh /home/gigas/.cache/cachyinstall/dots/etc/greetd /etc/greetd"),
+        "{l}"
     );
 }
 
