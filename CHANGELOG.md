@@ -44,6 +44,7 @@ All notable changes to this project will be documented in this file.
 - Desktop utilities: screenshots (wayshot with your config, waysip, grim, slurp, swappy), clipboard (wl-clipboard, cliphist), brightnessctl, playerctl, zenity
 - netman (a TUI network applet) is in Network
 - Languages: bun (recommended over Node.js and Deno), Node.js, Deno, Python tools (pip, uv), Go, Rust with your cargo config
+- Devtools: git with your config, gitui, github-cli, gitoxide, makepkg config, cargo tools, compilers caches, wild, typos, claude-code
 
 ### Changed
 

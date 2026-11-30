@@ -553,17 +553,6 @@ id = "fsarchiver"
 description = "Safe and flexible file-system backup and deployment tool"
 
 [[category.item]]
-id = "git"
-description = "the fast distributed version control system"
-
-[[category.item]]
-id = "git-config"
-name = "git config"
-description = "Your config from software-and-services"
-requires = ["apps/git"]
-dotfiles = ["HOME/.config/git"]
-
-[[category.item]]
 id = "hwinfo"
 description = "Hardware detection tool from openSUSE"
 
@@ -1702,6 +1691,77 @@ id = "rust-src"
 description = "Source code for the Rust standard library"
 
 [[category]]
+id = "devtools"
+name = "Devtools"
+description = "Version control, build and code tools."
+
+[[category.item]]
+id = "git"
+description = "the fast distributed version control system"
+
+[[category.item]]
+id = "git-config"
+name = "git config"
+description = "Your config from software-and-services"
+requires = ["devtools/git"]
+dotfiles = ["HOME/.config/git"]
+
+[[category.item]]
+id = "gitui"
+description = "Blazing fast terminal-ui for git written in Rust"
+
+[[category.item]]
+id = "github-cli"
+description = "The GitHub CLI"
+
+[[category.item]]
+id = "gitoxide"
+description = "Pure-Rust git implementation (gix)"
+
+[[category.item]]
+id = "base-devel"
+description = "Basic tools to build Arch Linux packages"
+
+[[category.item]]
+id = "makepkg-config"
+name = "makepkg config"
+description = "Your config from software-and-services"
+requires = ["devtools/base-devel"]
+dotfiles = ["HOME/.config/pacman/makepkg.conf"]
+
+[[category.item]]
+id = "cargo-cache"
+description = "Display info and prune cargo cache"
+
+[[category.item]]
+id = "cargo-deny"
+description = "Cargo plugin for linting your dependencies"
+
+[[category.item]]
+id = "cargo-llvm-cov"
+description = "Cargo subcommand to easily use LLVM source-based code coverage (-Z instrument-coverage)."
+
+[[category.item]]
+id = "sccache"
+description = "Shared compilation cache"
+
+[[category.item]]
+id = "ccache"
+description = "Compiler cache that speeds up recompilation by caching previous compilations"
+
+[[category.item]]
+id = "wild"
+description = "A very fast linker for Linux written in Rust"
+
+[[category.item]]
+id = "typos"
+description = "Source code spell checker"
+
+[[category.item]]
+id = "claude-code"
+description = "An agentic coding tool that lives in your terminal"
+
+[[category]]
 id = "g-tools"
 name = "Gigas002: own tools"
 description = "Your own programs (AUR)."
@@ -1765,18 +1825,6 @@ id = "bluetui"
 description = "TUI for managing bluetooth devices"
 
 [[category.item]]
-id = "claude-code"
-description = "An agentic coding tool that lives in your terminal"
-
-[[category.item]]
-id = "github-cli"
-description = "The GitHub CLI"
-
-[[category.item]]
-id = "gitui"
-description = "Blazing fast terminal-ui for git written in Rust"
-
-[[category.item]]
 id = "less"
 description = "A terminal based program for viewing text files"
 
@@ -1791,50 +1839,6 @@ description = "Environment for sending and receiving mail"
 [[category.item]]
 id = "socat"
 description = "Multipurpose relay"
-
-[[category.item]]
-id = "typos"
-description = "Source code spell checker"
-
-[[category]]
-id = "g-dev"
-name = "Gigas002: development"
-description = "Rust and build tooling."
-
-[[category.item]]
-id = "base-devel"
-description = "Basic tools to build Arch Linux packages"
-
-[[category.item]]
-id = "makepkg-config"
-name = "makepkg config"
-description = "Your config from software-and-services"
-requires = ["g-dev/base-devel"]
-dotfiles = ["HOME/.config/pacman/makepkg.conf"]
-
-[[category.item]]
-id = "cargo-cache"
-description = "Display info and prune cargo cache"
-
-[[category.item]]
-id = "cargo-deny"
-description = "Cargo plugin for linting your dependencies"
-
-[[category.item]]
-id = "cargo-llvm-cov"
-description = "Cargo subcommand to easily use LLVM source-based code coverage (-Z instrument-coverage)."
-
-[[category.item]]
-id = "sccache"
-description = "Shared compilation cache"
-
-[[category.item]]
-id = "ccache"
-description = "Compiler cache that speeds up recompilation by caching previous compilations"
-
-[[category.item]]
-id = "wild"
-description = "A very fast linker for Linux written in Rust"
 
 [[category]]
 id = "g-system"
