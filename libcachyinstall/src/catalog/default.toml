@@ -859,6 +859,74 @@ id = "xdg-desktop-portal-gnome"
 description = "xdg-desktop-portal backend for GNOME"
 
 [[category]]
+id = "display-manager"
+name = "Login screen"
+choice = "one"
+description = "The display manager or greeter shown at boot. greetd greeters get /etc/greetd/config.toml written for them."
+
+[[category.item]]
+id = "none"
+description = "No login screen: log in on the console and start the desktop yourself"
+selected = true
+packages = []
+
+[[category.item]]
+id = "tuigreet"
+description = "Console greeter for greetd (tuigreet)"
+packages = ["greetd", "greetd-tuigreet"]
+services = ["greetd"]
+commands = [["sh", "-c", "mkdir -p /etc/greetd && printf '[terminal]\\nvt = 1\\n\\n[default_session]\\ncommand = \"%s\"\\nuser = \"greeter\"\\n' \"$1\" > /etc/greetd/config.toml", "sh", "tuigreet"]]
+
+[[category.item]]
+id = "ratgreet"
+description = "Console greeter for greetd, in Rust and ratatui (ratgreet, AUR)"
+packages = ["greetd"]
+aur = ["ratgreet-git"]
+services = ["greetd"]
+commands = [["sh", "-c", "mkdir -p /etc/greetd && printf '[terminal]\\nvt = 1\\n\\n[default_session]\\ncommand = \"%s\"\\nuser = \"greeter\"\\n' \"$1\" > /etc/greetd/config.toml", "sh", "ratgreet"]]
+
+[[category.item]]
+id = "regreet"
+description = "Graphical GTK greeter for greetd, run in the cage kiosk compositor (ReGreet)"
+packages = ["greetd", "greetd-regreet", "cage"]
+services = ["greetd"]
+commands = [["sh", "-c", "mkdir -p /etc/greetd && printf '[terminal]\\nvt = 1\\n\\n[default_session]\\ncommand = \"%s\"\\nuser = \"greeter\"\\n' \"$1\" > /etc/greetd/config.toml", "sh", "cage -s -mlast -- regreet"]]
+
+[[category.item]]
+id = "plasma-login-manager"
+description = "KDE's login manager (Plasma Login Manager, SDDM's successor)"
+services = ["plasmalogin"]
+
+[[category.item]]
+id = "gdm"
+description = "GNOME's display manager"
+services = ["gdm"]
+
+[[category.item]]
+id = "cosmic-greeter"
+description = "COSMIC's greeter (greetd with its own config)"
+services = ["cosmic-greeter"]
+
+[[category]]
+id = "display-manager-config"
+name = "Login screen configs"
+description = "Your greeter settings from software-and-services."
+
+[[category.item]]
+id = "tuigreet-config"
+name = "tuigreet config"
+description = "Your tuigreet settings and Sweet colors (/etc/tuigreet)"
+requires = ["display-manager/tuigreet"]
+dotfiles = ["etc/tuigreet"]
+
+[[category.item]]
+id = "ratgreet-config"
+name = "ratgreet config"
+description = "Your ratgreet theme (/etc/ratgreet)"
+requires = ["display-manager/ratgreet"]
+dotfiles = ["etc/ratgreet"]
+
+[[category]]
 id = "g-tools"
 name = "Gigas002: own tools"
 description = "Your own programs (AUR)."
@@ -964,11 +1032,6 @@ name = "poshanka config"
 description = "Your poshanka config and user unit"
 requires = ["g-tools/poshanka-git"]
 dotfiles = ["HOME/.config/poshanka", "HOME/.config/systemd/user/poshanka.service"]
-
-[[category.item]]
-id = "ratgreet-git"
-description = "Terminal login greeter for greetd, built with Rust and ratatui"
-aur = ["ratgreet-git"]
 
 [[category.item]]
 id = "scanmem-rs-git"
@@ -1344,11 +1407,6 @@ name = "kvantum config"
 description = "Your config from software-and-services"
 requires = ["g-desktop/kvantum"]
 dotfiles = ["HOME/.config/Kvantum"]
-
-[[category.item]]
-id = "greetd-tuigreet"
-description = "A console UI greeter for greetd"
-services = ["greetd"]
 
 [[category.item]]
 id = "brightnessctl"

@@ -829,3 +829,16 @@ fn private_pkgbuilds_become_a_paru_repository() {
         "git clone --depth 1 https://github.com/Gigas002/software-and-services.git /home/gigas/src/software-and-services",
     );
 }
+
+#[test]
+fn greetd_greeters_write_its_config() {
+    let mut a = answers();
+    select(&mut a, &["display-manager/regreet"]);
+    let p = plan(&a);
+    has_line(&p, "systemctl enable");
+    let l = has_line(&p, "/etc/greetd/config.toml");
+    assert!(l.ends_with("sh 'cage -s -mlast -- regreet'"), "{l}");
+    let mut a = answers();
+    select(&mut a, &["display-manager/gdm"]);
+    no_line(&plan(&a), "/etc/greetd/config.toml");
+}
