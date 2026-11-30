@@ -1273,6 +1273,43 @@ requires = ["bars/trayd-git"]
 dotfiles = ["HOME/.config/systemd/user/trayd.service"]
 
 [[category]]
+id = "terminals"
+name = "Terminals"
+description = "Terminal emulators."
+
+[[category.item]]
+id = "foot"
+description = "Fast, lightweight Wayland terminal"
+
+[[category.item]]
+id = "kitty"
+description = "GPU-based terminal with images and tabs"
+
+[[category.item]]
+id = "alacritty"
+description = "Fast, cross-platform OpenGL terminal"
+
+[[category.item]]
+id = "alacritty-kitty-git"
+description = "A cross-platform, GPU-accelerated terminal emulator (with kitty graphics protocol support)"
+pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/alacritty-kitty-git" }]
+
+[[category.item]]
+id = "alacritty-config"
+name = "alacritty config"
+description = "Your config from software-and-services"
+requires = ["terminals/alacritty-kitty-git"]
+dotfiles = ["HOME/.config/alacritty"]
+
+[[category.item]]
+id = "ghostty"
+description = "Fast, native terminal with GPU rendering"
+
+[[category.item]]
+id = "wezterm"
+description = "GPU-accelerated terminal and multiplexer"
+
+[[category]]
 id = "g-tools"
 name = "Gigas002: own tools"
 description = "Your own programs (AUR)."
@@ -1648,18 +1685,6 @@ description = "Stores passwords and encryption keys"
 [[category.item]]
 id = "zenity"
 description = "Display graphical dialog boxes from shell scripts"
-
-[[category.item]]
-id = "alacritty-kitty-git"
-description = "A cross-platform, GPU-accelerated terminal emulator (with kitty graphics protocol support)"
-pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/alacritty-kitty-git" }]
-
-[[category.item]]
-id = "alacritty-config"
-name = "alacritty config"
-description = "Your config from software-and-services"
-requires = ["g-desktop/alacritty-kitty-git"]
-dotfiles = ["HOME/.config/alacritty"]
 
 [[category]]
 id = "g-fonts"
