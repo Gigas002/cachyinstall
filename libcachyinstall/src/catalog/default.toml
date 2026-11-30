@@ -1854,6 +1854,19 @@ id = "gtklock"
 description = "GTK screen locker for Wayland"
 
 [[category]]
+id = "idle"
+name = "Idle daemons"
+description = "Dim, lock and suspend after inactivity."
+
+[[category.item]]
+id = "hypridle"
+description = "hyprland’s idle daemon"
+
+[[category.item]]
+id = "swayidle"
+description = "Idle management daemon for Wayland"
+
+[[category]]
 id = "g-tools"
 name = "Gigas002: own tools"
 description = "Your own programs (AUR)."
@@ -1956,15 +1969,6 @@ description = "A simple tool to maintain systemd-boot & systemd-boot entries for
 [[category.item]]
 id = "cachyos-sysctl-manager"
 description = "Manage linux kernel sysctl options"
-
-[[category]]
-id = "g-desktop"
-name = "Gigas002: Hyprland desktop"
-description = "Graphical session pieces. Off by default: this system has no GUI unless you add one."
-
-[[category.item]]
-id = "hypridle"
-description = "hyprland’s idle daemon"
 
 [[category]]
 id = "fonts"

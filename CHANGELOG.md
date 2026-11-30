@@ -49,6 +49,7 @@ All notable changes to this project will be documented in this file.
 - Power menus (wleave, wlogout) and wayout (turns outputs on and off) in Desktop utilities
 - Polkit agents: hyprpolkitagent, polkit-gnome, KDE's, LXQt's, MATE's and soteria
 - Screen lockers: hyprlock, swaylock, swaylock-effects, gtklock
+- Idle daemons: hypridle, swayidle
 
 ### Changed
 
