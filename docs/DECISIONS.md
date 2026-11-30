@@ -167,3 +167,15 @@ programs read them), `user-dirs.dirs` (the installer names the home folders),
 `electron-flags.conf`, `mimeapps.list`, `gtk-*`, `xsettingsd`, `wireplumber` until their
 programs are in the catalog. **Rejected**: a second checkbox per row (a new key and a new
 answers field) and one separate "configs" category (far from the program).
+
+## 2026-12-01 Kernel module packages and source-built kernels
+
+**Context**: the user wants kernels as checkboxes, with nvidia, zfs and bcachefs kernels.
+**Decision** (user): nvidia-open and zfs are module add-ons (`[boot] modules`) installed
+as `<kernel>-<module>` for every picked kernel that has one (rt-bore has no zfs package).
+The user's linux-cachyos-bcachefs (bcachefs built in) is a PKGBUILD in the catalog
+category `kernel-source`, shown on the Boot page too; it builds after the base install,
+so a packaged kernel stays required to boot when the build fails. The closed `nvidia`
+modules exist only for `-rc` and aren't offered. **Rejected**: listing module packages
+as kernels (they aren't), and building the bcachefs kernel before the bootloader (an
+hour inside pacstrap with nothing to fall back on).

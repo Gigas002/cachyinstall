@@ -82,6 +82,7 @@ videos = ""
 [boot]
 loader = "systemd-boot"   # systemd-boot | limine | grub
 kernels = ["linux-cachyos"]   # add "linux-cachyos-lts" for a fallback kernel
+modules = []                  # "nvidia-open", "zfs": module packages for every kernel
 cmdline = "nowatchdog quiet"
 
 [packages]

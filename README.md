@@ -14,6 +14,9 @@ first-class root filesystem.
   labels and durability, and foreground/background/promote/metadata targets. ext4 and
   XFS are offered too, with extra `mkfs.ext4` / `mkfs.xfs` arguments passed as they are.
 - **Bootloaders**: systemd-boot (default), Limine or GRUB. UEFI only.
+- **Kernels**: any number of the packaged CachyOS kernels, with prebuilt nvidia-open or
+  ZFS module packages for each, and linux-cachyos-bcachefs (bcachefs built in) built
+  from its PKGBUILD.
 - **Only pacman by default.** A category picker adds the rest, one item at a time: the
   AUR helper (paru, yay, aura), the login shell (bash, fish, zsh, nushell), networking,
   firewall, bluetooth, audio, printing, and the categories of the author's own tools and

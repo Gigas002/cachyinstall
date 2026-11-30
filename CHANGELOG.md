@@ -19,6 +19,7 @@ All notable changes to this project will be documented in this file.
 - Catalog items can `require` other items: they are picked along with them, unpicking one unpicks what needs it, and an item that requires the one above is drawn under it
 - A "Shells" category installs any number of shells (bash, fish, zsh, nushell, brush); the login shell is still one choice and installs its shell, which is added to /etc/shells when missing
 - Per-program configs from software-and-services: an item under each program that has one (`└ helix config`), copied only when picked; the catalog gained `dotfiles_repo`, `dotfiles_root` and item `dotfiles`
+- Kernels are checkboxes on the Boot page (linux-cachyos-gcc added), with nvidia-open and zfs module packages for every picked kernel (`[boot] modules`), and linux-cachyos-bcachefs / -nvidia built from their PKGBUILDs (catalog category `kernel-source`)
 
 ### Changed
 

@@ -83,3 +83,20 @@ fn base_packages_follow_the_answers() {
     );
     assert!(!v.iter().any(|x| x == "linux-cachyos"));
 }
+
+#[test]
+fn module_packages_come_for_every_kernel_that_has_them() {
+    let mut a = Answers::default();
+    a.boot.kernels = vec!["linux-cachyos".into(), "linux-cachyos-rt-bore".into()];
+    a.boot.modules = vec!["nvidia-open".into(), "zfs".into()];
+    let v = base_packages(&a, CpuVendor::Amd, &BTreeSet::new());
+    for p in [
+        "linux-cachyos-nvidia-open",
+        "linux-cachyos-zfs",
+        "linux-cachyos-rt-bore-nvidia-open",
+    ] {
+        assert!(v.iter().any(|x| x == p), "{p} missing");
+    }
+    // The repositories have no zfs package for rt-bore.
+    assert!(!v.iter().any(|x| x == "linux-cachyos-rt-bore-zfs"));
+}

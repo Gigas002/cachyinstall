@@ -643,3 +643,33 @@ fn a_config_follows_its_single_choice_program() {
     w.toggle_item(&ItemRef::new("aur-helper", "yay"));
     assert!(!w.selection.contains(&paru) && !w.selection.contains(&config));
 }
+
+#[test]
+fn kernels_are_checkboxes_with_module_packages_and_source_builds() {
+    let mut w = blank();
+    w.go(Page::Boot);
+    focus(&mut w, FieldId::Kernel(1));
+    press(&mut w, KeyCode::Char(' '));
+    focus(&mut w, FieldId::Kernel(0));
+    press(&mut w, KeyCode::Enter);
+    // Unpicking the default leaves the LTS kernel only; the order is the pick order.
+    assert_eq!(w.session.answers.boot.kernels, ["linux-cachyos-lts"]);
+    focus(&mut w, FieldId::Kernel(0));
+    press(&mut w, KeyCode::Char(' '));
+    assert_eq!(
+        w.session.answers.boot.kernels,
+        ["linux-cachyos-lts", "linux-cachyos"]
+    );
+    focus(&mut w, FieldId::KernelModule(0));
+    press(&mut w, KeyCode::Char(' '));
+    assert_eq!(w.session.answers.boot.modules, ["nvidia-open"]);
+    focus(&mut w, FieldId::SourceKernel(0));
+    press(&mut w, KeyCode::Char(' '));
+    assert!(
+        w.selection
+            .contains(&ItemRef::new("kernel-source", "linux-cachyos-bcachefs"))
+    );
+    let s = screen(&w, 120, 60);
+    assert!(s.contains("linux-cachyos-lts") && s.contains("[x]"), "{s}");
+    assert!(s.contains("built from source"), "{s}");
+}

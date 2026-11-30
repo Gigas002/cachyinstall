@@ -157,6 +157,7 @@ fn manual_problems() {
 fn boot_and_package_problems() {
     let mut a = valid();
     a.boot.kernels = vec!["linux-zen".into()];
+    a.boot.modules = vec!["nvidia".into()];
     a.boot.cmdline = "quiet\"".into();
     a.packages.selected = Some(vec![
         "g-tools/abar-git".into(),
@@ -167,6 +168,7 @@ fn boot_and_package_problems() {
     a.packages.extra = vec!["Bad Name".into()];
     let p = problems(&a);
     has(&p, "unknown kernel `linux-zen`");
+    has(&p, "unknown kernel module package `nvidia`");
     has(&p, "can't contain quotes");
     has(&p, "AUR packages need an AUR helper: abar-git");
     has(&p, "`bogus` must look like `category/item`");

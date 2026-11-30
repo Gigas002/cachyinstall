@@ -138,6 +138,21 @@ description = "The original sudo (already in base)"
 packages = []
 
 [[category]]
+id = "kernel-source"
+name = "Kernels from source"
+description = "Kernels built from PKGBUILDs after the base install (an hour or more). Also on the Boot page."
+
+[[category.item]]
+id = "linux-cachyos-bcachefs"
+description = "linux-cachyos with bcachefs built in (no DKMS), with headers. Slow: builds a whole kernel"
+pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/linux-cachyos-bcachefs" }]
+
+[[category.item]]
+id = "linux-cachyos-bcachefs-nvidia"
+description = "linux-cachyos-bcachefs plus its nvidia-open modules (Turing and newer). Slow: builds a whole kernel"
+pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/linux-cachyos-bcachefs-nvidia" }]
+
+[[category]]
 id = "coreutils"
 name = "Core utilities"
 choice = "one"
@@ -1065,11 +1080,6 @@ description = "A simple tool to maintain systemd-boot & systemd-boot entries for
 id = "cachyos-sysctl-manager"
 description = "Manage linux kernel sysctl options"
 
-[[category.item]]
-id = "linux-cachyos-gcc"
-description = "linux-cachyos built with GCC, with headers (bcachefs DKMS builds for it)"
-packages = ["linux-cachyos-gcc", "linux-cachyos-gcc-headers"]
-
 [[category]]
 id = "g-desktop"
 name = "Gigas002: Hyprland desktop"
@@ -1481,4 +1491,3 @@ aur = ["vcmi"]
 id = "dualsensectl"
 description = "Tool for controlling SONY PlayStation DualSense gamepad on Linux"
 aur = ["dualsensectl"]
-

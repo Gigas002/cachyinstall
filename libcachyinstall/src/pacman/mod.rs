@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use crate::answers::{Answers, Bootloader, Filesystem};
+use crate::answers::{Answers, Bootloader, Filesystem, module_package};
 use crate::error::{Error, Result};
 use crate::hardware::{CpuVendor, IsaLevel};
 
@@ -44,7 +44,7 @@ pub const BASE: &[&str] = &[
 ];
 
 /// Every package pacstrap installs for these answers: base (minus what selected items
-/// `replace`), kernels with headers, microcode, bootloader and filesystem tools.
+/// `replace`), kernels with headers and module packages, microcode, bootloader and filesystem tools.
 pub fn base_packages(a: &Answers, cpu: CpuVendor, replaced: &BTreeSet<String>) -> Vec<String> {
     let mut v: Vec<String> = BASE
         .iter()
@@ -54,6 +54,7 @@ pub fn base_packages(a: &Answers, cpu: CpuVendor, replaced: &BTreeSet<String>) -
     for k in &a.boot.kernels {
         v.push(k.clone());
         v.push(format!("{k}-headers"));
+        v.extend(a.boot.modules.iter().filter_map(|m| module_package(k, m)));
     }
     v.push(
         match cpu {

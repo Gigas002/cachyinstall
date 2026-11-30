@@ -25,8 +25,27 @@ pub const KERNELS: &[&str] = &[
     "linux-cachyos-rt-bore",
     "linux-cachyos-server",
     "linux-cachyos-hardened",
+    "linux-cachyos-gcc",
     "linux-cachyos-rc",
 ];
+
+/// Module packages built for the CachyOS kernels (`<kernel>-<module>`), with a line about
+/// each. They are installed for every picked kernel that has one.
+pub const KERNEL_MODULES: &[(&str, &str)] = &[
+    (
+        "nvidia-open",
+        "NVIDIA's open kernel modules, prebuilt per kernel (Turing / GTX 16xx and newer)",
+    ),
+    ("zfs", "OpenZFS, prebuilt per kernel"),
+];
+
+/// Kernels without a module package (`<kernel>-<module>` isn't in the repositories).
+const MISSING_MODULES: &[(&str, &str)] = &[("linux-cachyos-rt-bore", "zfs")];
+
+/// The module package of `module` for `kernel`, when the repositories have one.
+pub fn module_package(kernel: &str, module: &str) -> Option<String> {
+    (!MISSING_MODULES.contains(&(kernel, module))).then(|| format!("{kernel}-{module}"))
+}
 
 /// Smallest root filesystem (MiB): the base system, two kernels with headers, and room.
 pub const MIN_ROOT_MIB: u64 = 8 * 1024;
@@ -432,6 +451,9 @@ pub struct Boot {
     pub loader: Bootloader,
     /// Kernels, from [`KERNELS`].
     pub kernels: Vec<String>,
+    /// Kernel module packages for every kernel, from [`KERNEL_MODULES`].
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub modules: Vec<String>,
     /// Kernel parameters besides `root=` (and `splash` with plymouth).
     pub cmdline: String,
 }
@@ -502,6 +524,7 @@ impl Default for Boot {
             loader: Bootloader::default(),
             // What CachyOS installs.
             kernels: vec!["linux-cachyos".into()],
+            modules: Vec::new(),
             cmdline: "nowatchdog quiet".into(),
         }
     }
@@ -761,6 +784,11 @@ impl Answers {
         for k in &self.boot.kernels {
             if !KERNELS.contains(&k.as_str()) {
                 p.push(format!("unknown kernel `{k}`"));
+            }
+        }
+        for m in &self.boot.modules {
+            if !KERNEL_MODULES.iter().any(|(k, _)| k == m) {
+                p.push(format!("unknown kernel module package `{m}`"));
             }
         }
         if self.boot.cmdline.contains(['\n', '"', '\'', '\\']) {

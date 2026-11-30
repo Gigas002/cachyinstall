@@ -2,9 +2,11 @@
 //! applied to the answers.
 
 use libcachyinstall::answers::{
-    Bootloader, Filesystem, KERNELS, Layout, Member, RootLogin, Secret, XDG_USER_DIRS,
+    Bootloader, Filesystem, KERNEL_MODULES, KERNELS, Layout, Member, RootLogin, Secret,
+    XDG_USER_DIRS,
 };
 use libcachyinstall::bcachefs::{BLOCK_SIZE, CHECKSUM, COMPRESSION, STR_HASH};
+use libcachyinstall::catalog::ItemRef;
 use libcachyinstall::hardware::{Disk, Partition};
 
 use super::wizard::Wizard;
@@ -112,7 +114,12 @@ pub enum FieldId {
     /// A home folder's name (`HomeDirs::entries` order).
     HomeDir(usize),
     Loader,
-    Kernels,
+    /// A kernel of [`KERNELS`].
+    Kernel(usize),
+    /// A module package of [`KERNEL_MODULES`].
+    KernelModule(usize),
+    /// An item of the catalog's [`SOURCE_KERNELS`] category.
+    SourceKernel(usize),
     Cmdline,
     UserName,
     FullName,
@@ -315,6 +322,10 @@ pub fn partition_line(p: &Partition) -> String {
     s
 }
 
+/// The catalog category whose items are kernels built from source; the Boot page lists
+/// them with the packaged kernels.
+pub const SOURCE_KERNELS: &str = "kernel-source";
+
 /// The fields of a form page.
 pub fn fields(w: &Wizard, page: Page) -> Vec<Field> {
     let a = &w.session.answers;
@@ -389,15 +400,39 @@ pub fn fields(w: &Wizard, page: Page) -> Vec<Field> {
                 a.boot.loader.name(),
                 "systemd-boot (sdboot-manage), Limine (limine-mkinitcpio-hook) or GRUB. UEFI only.",
             ));
-            let options: Vec<String> = KERNELS.iter().map(|k| (*k).to_owned()).collect();
-            let picked = options.iter().map(|k| a.boot.kernels.contains(k)).collect();
-            f.push(Field::new(
-                FieldId::Kernels,
-                "Kernels",
-                a.boot.kernels.join(", "),
-                Kind::Multi { options, picked },
-                "Each comes with its headers; bcachefs is built for each by DKMS.",
-            ));
+            f.push(heading("kernels (pick any; each with its headers)"));
+            for (i, k) in KERNELS.iter().enumerate() {
+                f.push(toggle(
+                    FieldId::Kernel(i),
+                    k,
+                    a.boot.kernels.iter().any(|x| x == k),
+                    "A packaged CachyOS kernel. The first one picked boots by default; bcachefs is built for each by DKMS.",
+                ));
+            }
+            f.push(heading("module packages (for every kernel picked)"));
+            for (i, (m, _)) in KERNEL_MODULES.iter().enumerate() {
+                f.push(toggle(
+                    FieldId::KernelModule(i),
+                    m,
+                    a.boot.modules.iter().any(|x| x == m),
+                    match *m {
+                        "nvidia-open" => "NVIDIA's open modules built for each kernel (Turing / GTX 16xx and newer), instead of DKMS.",
+                        _ => "OpenZFS built for each kernel (not for rt-bore: there is no package).",
+                    },
+                ));
+            }
+            if let Some(cat) = w.session.catalog.category(SOURCE_KERNELS) {
+                f.push(heading("built from source (slow: an hour or more)"));
+                for (i, item) in cat.items.iter().enumerate() {
+                    let r = ItemRef::new(&cat.id, &item.id);
+                    f.push(toggle(
+                        FieldId::SourceKernel(i),
+                        item.display_name(),
+                        w.selection.contains(&r),
+                        "Built from its PKGBUILD after the base install, as an extra kernel: keep a packaged one to boot if the build fails.",
+                    ));
+                }
+            }
             f.push(text(
                 FieldId::Cmdline,
                 "Kernel parameters",
@@ -1041,14 +1076,6 @@ pub fn set_multi(w: &mut Wizard, id: FieldId, picked: &[bool]) {
     let hw = w.session.hardware.clone();
     let a = &mut w.session.answers;
     match id {
-        FieldId::Kernels => {
-            a.boot.kernels = KERNELS
-                .iter()
-                .zip(picked)
-                .filter(|(_, p)| **p)
-                .map(|(k, _)| (*k).to_owned())
-                .collect();
-        }
         FieldId::ExtraDisks => {
             if let Layout::Wipe { disk, extra, .. } = &mut a.disk {
                 let old = std::mem::take(extra);
@@ -1099,6 +1126,35 @@ pub fn toggle_field(w: &mut Wizard, id: FieldId) {
         FieldId::BcErasureCode => a.bcachefs.erasure_code = !a.bcachefs.erasure_code,
         FieldId::BcDiscard => a.bcachefs.discard = !a.bcachefs.discard,
         FieldId::BcEncrypted => a.bcachefs.encrypted = !a.bcachefs.encrypted,
+        FieldId::Kernel(i) => {
+            if let Some(k) = KERNELS.get(i) {
+                flip(&mut a.boot.kernels, k);
+            }
+        }
+        FieldId::KernelModule(i) => {
+            if let Some((m, _)) = KERNEL_MODULES.get(i) {
+                flip(&mut a.boot.modules, m);
+            }
+        }
+        FieldId::SourceKernel(i) => {
+            let r = w
+                .session
+                .catalog
+                .category(SOURCE_KERNELS)
+                .and_then(|c| c.items.get(i).map(|item| ItemRef::new(&c.id, &item.id)));
+            if let Some(r) = r {
+                w.toggle_item(&r);
+            }
+        }
         _ => {}
+    }
+}
+
+/// Adds `v` to a list, or takes it out.
+fn flip(list: &mut Vec<String>, v: &str) {
+    if let Some(i) = list.iter().position(|x| x == v) {
+        list.remove(i);
+    } else {
+        list.push(v.to_owned());
     }
 }
