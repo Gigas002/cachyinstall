@@ -399,7 +399,7 @@ fn configs_are_copied_from_one_clone() {
         &[
             "aur-helper/paru",
             "g-cli/helix-config",
-            "g-tools/notred-config",
+            "notifications/notred-config",
         ],
     );
     let p = plan(&a);

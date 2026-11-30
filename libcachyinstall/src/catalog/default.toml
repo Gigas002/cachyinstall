@@ -927,6 +927,47 @@ requires = ["display-manager/ratgreet"]
 dotfiles = ["etc/ratgreet"]
 
 [[category]]
+id = "notifications"
+name = "Notifications"
+description = "Notification daemons: pick one."
+
+[[category.item]]
+id = "poshanka-git"
+description = "Wayland-native popup renderer that subscribes to notred (or similar FDN daemon)"
+aur = ["poshanka-git"]
+
+[[category.item]]
+id = "poshanka-config"
+name = "poshanka config"
+description = "Your poshanka config and user unit"
+requires = ["notifications/poshanka-git"]
+dotfiles = ["HOME/.config/poshanka", "HOME/.config/systemd/user/poshanka.service"]
+
+[[category.item]]
+id = "notred-git"
+description = "Freedesktop notification daemon platform (session D-Bus + IPC)"
+aur = ["notred-git"]
+
+[[category.item]]
+id = "notred-config"
+name = "notred config"
+description = "Your notred config and user unit"
+requires = ["notifications/notred-git"]
+dotfiles = ["HOME/.config/notred", "HOME/.config/systemd/user/notred.service"]
+
+[[category.item]]
+id = "mako"
+description = "Lightweight notification daemon for Wayland"
+
+[[category.item]]
+id = "dunst"
+description = "Customizable and lightweight notification daemon"
+
+[[category.item]]
+id = "swaync"
+description = "Notification daemon with a control-center panel (SwayNC)"
+
+[[category]]
 id = "g-tools"
 name = "Gigas002: own tools"
 description = "Your own programs (AUR)."
@@ -1005,33 +1046,9 @@ description = "TUI applet analogue of network-manager-applet"
 aur = ["netman-git"]
 
 [[category.item]]
-id = "notred-git"
-description = "Freedesktop notification daemon platform (session D-Bus + IPC)"
-aur = ["notred-git"]
-
-[[category.item]]
-id = "notred-config"
-name = "notred config"
-description = "Your notred config and user unit"
-requires = ["g-tools/notred-git"]
-dotfiles = ["HOME/.config/notred", "HOME/.config/systemd/user/notred.service"]
-
-[[category.item]]
 id = "pavuc-git"
 description = "A pavucontrol analogue TUI built with ratatui"
 aur = ["pavuc-git"]
-
-[[category.item]]
-id = "poshanka-git"
-description = "Wayland-native popup renderer that subscribes to notred (or similar FDN daemon)"
-aur = ["poshanka-git"]
-
-[[category.item]]
-id = "poshanka-config"
-name = "poshanka config"
-description = "Your poshanka config and user unit"
-requires = ["g-tools/poshanka-git"]
-dotfiles = ["HOME/.config/poshanka", "HOME/.config/systemd/user/poshanka.service"]
 
 [[category.item]]
 id = "scanmem-rs-git"
