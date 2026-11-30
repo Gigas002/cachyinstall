@@ -226,3 +226,16 @@ folder's name by default. The TUI asks once before the first private item. The s
 goes to the user's paru.conf when their paru config is picked (paru reads only one file).
 **Rejected**: copying `PKGBUILDs/private` out of the clone (no git history to pull) and a
 separate pkgbuilds repository (doesn't exist).
+
+## 2026-12-01 Strictly typed catalog categories
+
+**Context**: the catalog had generic categories (`apps`, and the user's `g-*` groups by
+origin) that mixed editors, bars and games. **Decision**: every item sits in a category
+naming what it is (editors, bars, terminals, launchers, polkit agents...), one per
+desktop for desktop-specific pieces, with shared Wayland pieces and graphics drivers
+apart. The user's own programs and PKGBUILDs go where they belong (abar in Bars, tgrs
+in Social), each config right under its program; configs of one-choice categories
+(greeters) sit in a `<category>-config` category after it, since a one-choice category
+can't hold a second pick. Picks are per category, so answers files that name old ids
+(`g-cli/helix`) fail validation and say which item is unknown. **Rejected**: aliases
+for the old ids (no released answers files use them).
