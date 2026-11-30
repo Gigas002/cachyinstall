@@ -38,6 +38,7 @@ All notable changes to this project will be documented in this file.
 - Terminal utilities: prompts (starship with your config, oh-my-posh), multiplexers (zellij with your config, tmux), atuin, carapace, fetch tools, calendar-tui, diskonaut-ng; search and disk-usage tools in their own categories
 - Social: Telegram (telegram-desktop, tgrs with your config, TDLib), Discord (discord, concord with your config, acheron, discordo)
 - The fonts category is a plain "Fonts" category
+- Downloaders: yt-dlp (with its JavaScript helper), gallery-dl with your config, aria2, wget
 
 ### Changed
 

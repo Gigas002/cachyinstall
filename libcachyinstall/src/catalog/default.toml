@@ -578,10 +578,6 @@ description = "Core utilities for Python packages"
 id = "rsync"
 description = "A fast and versatile file copying tool for remote and local files"
 
-[[category.item]]
-id = "wget"
-description = "Network utility to retrieve files from the web"
-
 [[category]]
 id = "printing"
 name = "Printing"
@@ -1484,6 +1480,38 @@ packages = []
 aur = ["discordo-git"]
 
 [[category]]
+id = "downloaders"
+name = "Downloaders"
+description = "Download videos, galleries and files."
+
+[[category.item]]
+id = "yt-dlp"
+description = "A youtube-dl fork with additional features and fixes"
+
+[[category.item]]
+id = "yt-dlp-ejs"
+description = "External JavaScript for yt-dlp supporting many runtimes"
+
+[[category.item]]
+id = "gallery-dl"
+description = "Download image galleries and collections"
+
+[[category.item]]
+id = "gallery-dl-config"
+name = "gallery-dl config"
+description = "Your gallery-dl settings"
+requires = ["downloaders/gallery-dl"]
+dotfiles = ["HOME/.config/gallery-dl"]
+
+[[category.item]]
+id = "aria2"
+description = "Multi-protocol, multi-connection download utility"
+
+[[category.item]]
+id = "wget"
+description = "Network utility to retrieve files from the web"
+
+[[category]]
 id = "g-tools"
 name = "Gigas002: own tools"
 description = "Your own programs (AUR)."
@@ -1624,14 +1652,6 @@ description = "An extremely fast Python package installer and resolver written i
 [[category.item]]
 id = "deno"
 description = "A secure runtime for JavaScript and TypeScript"
-
-[[category.item]]
-id = "yt-dlp"
-description = "A youtube-dl fork with additional features and fixes"
-
-[[category.item]]
-id = "yt-dlp-ejs"
-description = "External JavaScript for yt-dlp supporting many runtimes"
 
 [[category]]
 id = "g-dev"
