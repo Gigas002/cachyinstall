@@ -249,3 +249,76 @@ fn control_characters_in_shown_text_are_refused() {
     let e = Catalog::parse(toml, "catalog").unwrap_err().to_string();
     assert!(e.contains("category `x`"), "{e}");
 }
+
+const REQUIRES: &str = r#"
+[[category]]
+id = "login"
+name = "Login shell"
+choice = "one"
+
+[[category.item]]
+id = "bash"
+packages = []
+selected = true
+
+[[category.item]]
+id = "fish"
+packages = []
+login_shell = "/bin/fish"
+requires = ["shells/fish"]
+
+[[category]]
+id = "shells"
+name = "Shells"
+
+[[category.item]]
+id = "fish"
+
+[[category]]
+id = "editors"
+name = "Editors"
+
+[[category.item]]
+id = "helix"
+
+[[category.item]]
+id = "helix-config"
+packages = []
+requires = ["editors/helix", "login/fish"]
+"#;
+
+#[test]
+fn requirements_are_added_and_dependents_found() {
+    let c = Catalog::parse(REQUIRES, "test").unwrap_err().to_string();
+    // login/fish is in a single-choice category: it can't be required.
+    assert!(c.contains("single-choice"), "{c}");
+    let text = REQUIRES.replace(r#", "login/fish"]"#, "]");
+    let c = Catalog::parse(&text, "test").unwrap();
+    let picked = sel(&["login/fish", "editors/helix-config"]);
+    let all = c.with_requirements(&picked);
+    assert!(all.contains(&ItemRef::new("shells", "fish")));
+    assert!(all.contains(&ItemRef::new("editors", "helix")));
+    let r = c.resolve(&picked).unwrap();
+    assert!(r.packages.contains("fish") && r.packages.contains("helix"));
+    assert_eq!(r.login_shell.as_deref(), Some("/bin/fish"));
+    let deps = c.dependents(&all, &ItemRef::new("shells", "fish"));
+    assert_eq!(deps, sel(&["login/fish"]));
+    let deps = c.dependents(&all, &ItemRef::new("editors", "helix"));
+    assert_eq!(deps, sel(&["editors/helix-config"]));
+}
+
+#[test]
+fn broken_requirements_are_refused() {
+    for (req, msg) in [
+        ("nope/x", "not in the catalog"),
+        ("editors/helix-config", "requires itself"),
+        ("bad", "not in the catalog"),
+    ] {
+        let text = REQUIRES.replace(
+            r#"["editors/helix", "login/fish"]"#,
+            &format!("[\"{req}\"]"),
+        );
+        let e = Catalog::parse(&text, "test").unwrap_err().to_string();
+        assert!(e.contains(msg), "{req}: {e}");
+    }
+}

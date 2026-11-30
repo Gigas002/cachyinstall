@@ -128,6 +128,10 @@ pub struct Item {
     /// Commands run as the new user in their home, after `commands`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub user_commands: Vec<Vec<String>>,
+    /// Items this one needs (`<category>/<item>`), picked along with it: a config needs
+    /// its program, a login shell its shell.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub requires: Vec<String>,
     /// Picked by default.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub selected: bool,
@@ -268,7 +272,36 @@ impl Catalog {
             .collect()
     }
 
-    /// Checks a selection and adds it up. Every problem is reported, not just the first.
+    /// The selection with everything its items require, recursively.
+    pub fn with_requirements(&self, selection: &BTreeSet<ItemRef>) -> BTreeSet<ItemRef> {
+        let mut out = selection.clone();
+        let mut todo: Vec<ItemRef> = selection.iter().cloned().collect();
+        while let Some(r) = todo.pop() {
+            let Some(item) = self.item(&r) else { continue };
+            for req in item.requires.iter().filter_map(|s| ItemRef::parse(s)) {
+                if out.insert(req.clone()) {
+                    todo.push(req);
+                }
+            }
+        }
+        out
+    }
+
+    /// Picked items that require `r`, directly or through others.
+    pub fn dependents(&self, selection: &BTreeSet<ItemRef>, r: &ItemRef) -> BTreeSet<ItemRef> {
+        selection
+            .iter()
+            .filter(|s| *s != r)
+            .filter(|s| {
+                self.with_requirements(&BTreeSet::from([(*s).clone()]))
+                    .contains(r)
+            })
+            .cloned()
+            .collect()
+    }
+
+    /// Checks a selection and adds it up, with the items it requires. Every problem is
+    /// reported, not just the first.
     pub fn resolve(
         &self,
         selection: &BTreeSet<ItemRef>,
@@ -279,6 +312,7 @@ impl Catalog {
                 problems.push(format!("unknown package selection `{r}`"));
             }
         }
+        let selection = &self.with_requirements(selection);
         let mut out = Resolved::default();
         // Walk in catalog order so commands and PKGBUILDs keep the catalog's order.
         for c in &self.categories {
@@ -413,6 +447,29 @@ impl Catalog {
                     && !s.starts_with('/')
                 {
                     return bad(format!("`{at}`: login_shell must be an absolute path"));
+                }
+                for req in &i.requires {
+                    let target = ItemRef::parse(req)
+                        .and_then(|r| Some((self.category(&r.category)?, self.item(&r)?)));
+                    match target {
+                        None => {
+                            return bad(format!(
+                                "`{at}` requires `{req}`, which is not in the catalog"
+                            ));
+                        }
+                        // A requirement is added to the picks: it can't push out the
+                        // choice of a single-choice category.
+                        Some((cat, _)) if cat.choice == Choice::One => {
+                            return bad(format!(
+                                "`{at}` requires `{req}` of the single-choice category `{}`",
+                                cat.id
+                            ));
+                        }
+                        Some(_) if *req == at => {
+                            return bad(format!("`{at}` requires itself"));
+                        }
+                        Some(_) => {}
+                    }
                 }
             }
             if c.choice == Choice::One {

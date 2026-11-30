@@ -16,6 +16,8 @@ All notable changes to this project will be documented in this file.
 - A one-choice "Core utilities" category: uutils (CachyOS's `coreutils-uutils`, which replaces GNU coreutils system-wide; the default) or GNU coreutils
 - Home folders: with xdg-user-dirs selected, the User page (and `[home_dirs]` in answers) picks which folders get created and their names (default Desktop, Downloads, Documents, Pictures); they are created at install, since its unit only runs in graphical sessions
 
+- Catalog items can `require` other items: they are picked along with them, unpicking one unpicks what needs it, and an item that requires the one above is drawn under it
+
 ### Changed
 
 - Leaner defaults, reviewed one package at a time: the base list drops cryptsetup, exfatprogs (now only a catalog item), logrotate, lvm2, s-nail, sysfsutils and texinfo; only `linux-cachyos` is picked (add the LTS kernel for a fallback); sudo-rs replaces sudo by default (a new one-choice `sudo` category); unticked by default: iwd, dnsmasq, bind, modemmanager, networkmanager-openvpn, nss-mdns, usb_modeswitch, xl2tpd, bluez-hid2hci, bluez-libs, bluez-obex, reflector, efitools, nfs-utils, nilfs-utils, unrar, alsa-firmware, realtime-privileges, dmraid, hwdetect, lsscsi, mtools, sg3_utils; ticked: cachy-chroot, downgrade, 7zip and the new `zip`

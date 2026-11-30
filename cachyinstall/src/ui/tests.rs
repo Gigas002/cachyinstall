@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use libcachyinstall::answers::{Answers, Layout};
 use libcachyinstall::catalog::{Catalog, ItemRef};
 use libcachyinstall::hardware::Hardware;
@@ -587,4 +589,43 @@ fn home_folders_are_named_on_the_user_page() {
             .iter()
             .all(|f| !matches!(f.id, FieldId::HomeDir(_)))
     );
+}
+
+#[test]
+fn picking_follows_requirements_both_ways() {
+    let text = r#"
+[[category]]
+id = "editors"
+name = "Editors"
+
+[[category.item]]
+id = "helix"
+
+[[category.item]]
+id = "helix-config"
+packages = []
+requires = ["editors/helix"]
+"#;
+    let mut s = session(Answers::default());
+    s.catalog = Catalog::parse(text, "test").unwrap();
+    let mut w = Wizard::new(s);
+    let helix = ItemRef::new("editors", "helix");
+    let config = ItemRef::new("editors", "helix-config");
+    w.toggle_item(&config);
+    assert!(w.selection.contains(&helix) && w.selection.contains(&config));
+    // Unpicking the program unpicks its config.
+    w.toggle_item(&helix);
+    assert!(w.selection.is_empty(), "{:?}", w.selection);
+    assert!(
+        w.status
+            .as_ref()
+            .is_some_and(|(m, _)| m.contains("editors/helix-config"))
+    );
+    // The config alone can go.
+    w.toggle_item(&config);
+    w.toggle_item(&config);
+    assert_eq!(w.selection, BTreeSet::from([helix]));
+    // Drawn under the program it belongs to.
+    w.go(Page::Packages);
+    assert!(screen(&w, 100, 30).contains("[ ]   └ helix-config"));
 }

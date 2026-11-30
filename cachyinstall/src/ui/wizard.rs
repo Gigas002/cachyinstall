@@ -186,7 +186,9 @@ pub struct Wizard {
 impl Wizard {
     /// A wizard at the welcome page.
     pub fn new(session: Session) -> Self {
-        let selection = session.answers.selection(&session.catalog);
+        let selection = session
+            .catalog
+            .with_requirements(&session.answers.selection(&session.catalog));
         Self {
             session,
             page: Page::Welcome,
@@ -786,16 +788,33 @@ impl Wizard {
             .collect()
     }
 
-    /// Toggles an item; in a single-choice category it becomes the choice.
+    /// Toggles an item; in a single-choice category it becomes the choice. Picking an
+    /// item picks what it requires; unpicking one unpicks the items that require it.
     pub fn toggle_item(&mut self, r: &ItemRef) {
-        let Some(cat) = self.session.catalog.category(&r.category) else {
+        let catalog = &self.session.catalog;
+        let Some(cat) = catalog.category(&r.category) else {
             return;
         };
         if cat.choice == Choice::One {
             self.selection.retain(|x| x.category != r.category);
             self.selection.insert(r.clone());
-        } else if !self.selection.remove(r) {
+        } else if self.selection.contains(r) {
+            let gone = catalog.dependents(&self.selection, r);
+            self.selection.remove(r);
+            if !gone.is_empty() {
+                let names: Vec<String> = gone.iter().map(ToString::to_string).collect();
+                for g in &gone {
+                    self.selection.remove(g);
+                }
+                self.status = Some((format!("also unpicked: {}", names.join(", ")), false));
+            }
+        } else {
             self.selection.insert(r.clone());
+        }
+        let before = self.selection.len();
+        self.selection = catalog.with_requirements(&self.selection);
+        if self.selection.len() > before {
+            self.status = Some(("picked what it needs too".into(), false));
         }
     }
 
@@ -851,15 +870,20 @@ impl Wizard {
                     let all = refs.iter().all(|r| self.selection.contains(r));
                     for r in refs {
                         if all {
+                            for d in self.session.catalog.dependents(&self.selection, &r) {
+                                self.selection.remove(&d);
+                            }
                             self.selection.remove(&r);
                         } else {
                             self.selection.insert(r);
                         }
                     }
+                    self.selection = self.session.catalog.with_requirements(&self.selection);
                 }
             }
             KeyCode::Char('d') => {
-                self.selection = self.session.catalog.defaults();
+                let c = &self.session.catalog;
+                self.selection = c.with_requirements(&c.defaults());
                 self.set_status("package selection reset to the defaults", false);
             }
             KeyCode::Char('e') => {
