@@ -41,6 +41,7 @@ All notable changes to this project will be documented in this file.
 - Downloaders: yt-dlp (with its JavaScript helper), gallery-dl with your config, aria2, wget
 - Browsers: firefox with your profile settings, Thorium (AVX, AVX2 and SSE4 builds), Ladybird, carboxyl
 - Launchers: tofi, tofi-rs with your config, rofi, wofi, fuzzel
+- Desktop utilities: screenshots (wayshot with your config, waysip, grim, slurp, swappy), clipboard (wl-clipboard, cliphist), brightnessctl, playerctl, zenity
 
 ### Changed
 

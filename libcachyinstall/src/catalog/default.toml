@@ -1594,6 +1594,60 @@ id = "fuzzel"
 description = "Wayland launcher, fuzzy search"
 
 [[category]]
+id = "desktop-utils"
+name = "Desktop utilities"
+description = "Screenshots, clipboard, brightness and media keys."
+
+[[category.item]]
+id = "wayshot-git"
+description = "Screenshotting tool for wayland compositors"
+aur = ["wayshot-git"]
+
+[[category.item]]
+id = "wayshot-config"
+name = "wayshot config"
+description = "Your config from software-and-services"
+requires = ["desktop-utils/wayshot-git"]
+dotfiles = ["HOME/.config/wayshot"]
+
+[[category.item]]
+id = "waysip-git"
+description = "A wayland-native, blazing-fast area selection tool"
+aur = ["waysip-git"]
+
+[[category.item]]
+id = "grim"
+description = "Screenshot tool for Wayland"
+
+[[category.item]]
+id = "slurp"
+description = "Select a region on a Wayland compositor"
+
+[[category.item]]
+id = "swappy"
+description = "Edit screenshots: annotate, crop"
+
+[[category.item]]
+id = "wl-clipboard"
+description = "Command-line copy and paste for Wayland"
+
+[[category.item]]
+id = "cliphist"
+description = "Clipboard history for Wayland"
+
+[[category.item]]
+id = "brightnessctl"
+description = "Lightweight brightness control tool"
+
+[[category.item]]
+id = "playerctl"
+description = "mpris media player controller and lib for spotify, vlc, audacious, bmp, xmms2, and others."
+
+[[category.item]]
+id = "zenity"
+description = "Display graphical dialog boxes from shell scripts"
+
+[[category]]
 id = "g-tools"
 name = "Gigas002: own tools"
 description = "Your own programs (AUR)."
@@ -1651,23 +1705,6 @@ name = "wau config"
 description = "Your config from software-and-services"
 requires = ["g-tools/wau-git"]
 dotfiles = ["HOME/.config/wau"]
-
-[[category.item]]
-id = "wayshot-git"
-description = "Screenshotting tool for wayland compositors"
-aur = ["wayshot-git"]
-
-[[category.item]]
-id = "wayshot-config"
-name = "wayshot config"
-description = "Your config from software-and-services"
-requires = ["g-tools/wayshot-git"]
-dotfiles = ["HOME/.config/wayshot"]
-
-[[category.item]]
-id = "waysip-git"
-description = "A wayland-native, blazing-fast area selection tool"
-aur = ["waysip-git"]
 
 [[category]]
 id = "g-cli"
@@ -1820,20 +1857,8 @@ id = "hyprpolkitagent"
 description = "Simple polkit authentication agent for Hyprland, written in QT/QML"
 
 [[category.item]]
-id = "brightnessctl"
-description = "Lightweight brightness control tool"
-
-[[category.item]]
-id = "playerctl"
-description = "mpris media player controller and lib for spotify, vlc, audacious, bmp, xmms2, and others."
-
-[[category.item]]
 id = "gnome-keyring"
 description = "Stores passwords and encryption keys"
-
-[[category.item]]
-id = "zenity"
-description = "Display graphical dialog boxes from shell scripts"
 
 [[category]]
 id = "fonts"
