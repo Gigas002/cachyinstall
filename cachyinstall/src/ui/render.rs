@@ -620,7 +620,7 @@ fn draw_popup(f: &mut Frame, w: &Wizard, p: &Popup) {
             f.render_widget(Paragraph::new(text).block(block("Quit")), r);
         }
         Popup::ConfirmInstall { warnings, .. } => {
-            let r = centered(area, 64, warnings.len() as u16 + 6);
+            let r = centered(area, 64, warnings.len() as u16 + 7);
             f.render_widget(Clear, r);
             let mut lines: Vec<Line> = warnings
                 .iter()
@@ -633,6 +633,19 @@ fn draw_popup(f: &mut Frame, w: &Wizard, p: &Popup) {
                 .collect();
             lines.push(Line::from(""));
             lines.push(Line::from(" Type yes and Enter to install; Esc cancels."));
+            // What was typed, in the popup itself: the bottom line is easy to miss.
+            let typed = w
+                .edit
+                .as_ref()
+                .filter(|e| e.target == EditTarget::Confirm)
+                .map_or("", |e| e.buffer.as_str());
+            lines.push(Line::from(vec![
+                Span::raw(" > "),
+                Span::styled(
+                    format!("{typed}_"),
+                    Style::new().fg(ACCENT).add_modifier(Modifier::BOLD),
+                ),
+            ]));
             f.render_widget(Paragraph::new(lines).block(block("Confirm")), r);
         }
         Popup::Text {

@@ -382,6 +382,16 @@ fn install_needs_yes_typed() {
             .any(|x| x == "ERASE the whole disk /dev/sda")
     );
     typing(&mut w, "no");
+    // The typed word shows in the popup, not only on the bottom line.
+    let popup_rows: Vec<String> = screen(&w, 100, 30)
+        .lines()
+        .filter(|l| l.contains(" > "))
+        .map(str::to_owned)
+        .collect();
+    assert!(
+        popup_rows.iter().any(|l| l.contains(" > no_")),
+        "{popup_rows:?}"
+    );
     press(&mut w, KeyCode::Enter);
     assert!(w.popup.is_none() && w.install.is_none());
 

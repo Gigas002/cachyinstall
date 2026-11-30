@@ -22,6 +22,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- The install confirmation shows what you type inside the popup; it was only on the bottom line, easy to miss
 - A huge EFI partition size overflowed the disk size check: a panic in debug builds, and in release builds validation passed and the install failed after wiping the disk
 - Devices too small to install on are refused up front (extra bcachefs disks under 1 GiB, root partitions under 8 GiB in total, a reused EFI partition under 256 MiB); they used to fail mid-install, after other disks were erased
 - Without a terminal, the TUI says to use `--answers FILE --yes` or `plan` (exit 2) instead of "terminal: No such device or address"
