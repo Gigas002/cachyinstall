@@ -544,21 +544,6 @@ name = "Applications"
 description = "CachyOS's \"some applications\" group, minus the graphical ones."
 
 [[category.item]]
-id = "duf"
-description = "Disk Usage/Free Utility"
-
-[[category.item]]
-id = "fastfetch"
-description = "A feature-rich and performance oriented neofetch like system information tool"
-
-[[category.item]]
-id = "fastfetch-config"
-name = "fastfetch config"
-description = "Your config from software-and-services"
-requires = ["apps/fastfetch"]
-dotfiles = ["HOME/.config/fastfetch"]
-
-[[category.item]]
 id = "fsarchiver"
 description = "Safe and flexible file-system backup and deployment tool"
 
@@ -588,10 +573,6 @@ description = "XML bomb protection for Python stdlib modules"
 [[category.item]]
 id = "python-packaging"
 description = "Core utilities for Python packages"
-
-[[category.item]]
-id = "ripgrep"
-description = "A search tool that combines the usability of ag with the raw speed of grep"
 
 [[category.item]]
 id = "rsync"
@@ -1330,9 +1311,72 @@ id = "htop"
 description = "Interactive process viewer"
 
 [[category]]
-id = "g-tools"
-name = "Gigas002: own tools"
-description = "Your own programs (AUR)."
+id = "terminal-utils"
+name = "Terminal utilities"
+description = "Prompts, multiplexers, history, completions and fetch tools."
+
+[[category.item]]
+id = "starship"
+description = "The cross-shell prompt for astronauts"
+
+[[category.item]]
+id = "starship-config"
+name = "starship config"
+description = "Your config from software-and-services"
+requires = ["terminal-utils/starship"]
+dotfiles = ["HOME/.config/starship"]
+
+[[category.item]]
+id = "oh-my-posh"
+description = "Prompt theme engine for any shell (oh-my-posh, AUR)"
+packages = []
+aur = ["oh-my-posh-bin"]
+
+[[category.item]]
+id = "zellij"
+description = "A terminal multiplexer"
+
+[[category.item]]
+id = "zellij-config"
+name = "zellij config"
+description = "Your config from software-and-services"
+requires = ["terminal-utils/zellij"]
+dotfiles = ["HOME/.config/zellij"]
+
+[[category.item]]
+id = "tmux"
+description = "Terminal multiplexer"
+
+[[category.item]]
+id = "atuin"
+description = "Magical shell history"
+
+[[category.item]]
+id = "atuin-config"
+name = "atuin config"
+description = "Your config from software-and-services"
+requires = ["terminal-utils/atuin"]
+dotfiles = ["HOME/.config/atuin"]
+
+[[category.item]]
+id = "carapace-bin"
+description = "A multi-shell completion binary"
+aur = ["carapace-bin"]
+
+[[category.item]]
+id = "fastfetch"
+description = "A feature-rich and performance oriented neofetch like system information tool"
+
+[[category.item]]
+id = "fastfetch-config"
+name = "fastfetch config"
+description = "Your config from software-and-services"
+requires = ["terminal-utils/fastfetch"]
+dotfiles = ["HOME/.config/fastfetch"]
+
+[[category.item]]
+id = "onefetch"
+description = "Git repository summary on your terminal"
 
 [[category.item]]
 id = "calendar-tui-git"
@@ -1343,18 +1387,57 @@ aur = ["calendar-tui-git"]
 id = "calendar-tui-config"
 name = "calendar-tui config"
 description = "Your config from software-and-services"
-requires = ["g-tools/calendar-tui-git"]
+requires = ["terminal-utils/calendar-tui-git"]
 dotfiles = ["HOME/.config/calendar-tui"]
 
+[[category]]
+id = "search"
+name = "Search and text"
+description = "Find files and text, edit streams."
+
 [[category.item]]
-id = "carboxyl-git"
-description = "Terminal browser built on Servo — community fork of Carbonyl"
-aur = ["carboxyl-git"]
+id = "ripgrep"
+description = "A search tool that combines the usability of ag with the raw speed of grep"
+
+[[category.item]]
+id = "fd"
+description = "Simple, fast and user-friendly alternative to find"
+
+[[category.item]]
+id = "sd"
+description = "Intuitive find & replace"
+
+[[category.item]]
+id = "jq"
+description = "Command-line JSON processor"
+
+[[category]]
+id = "disk-usage"
+name = "Disk usage"
+description = "See what takes the space."
+
+[[category.item]]
+id = "dust"
+description = "A more intuitive version of du in rust"
+
+[[category.item]]
+id = "duf"
+description = "Disk Usage/Free Utility"
 
 [[category.item]]
 id = "diskonaut-ng-git"
 description = "Interactive terminal disk-space navigator (diskonaut fork)"
 aur = ["diskonaut-ng-git"]
+
+[[category]]
+id = "g-tools"
+name = "Gigas002: own tools"
+description = "Your own programs (AUR)."
+
+[[category.item]]
+id = "carboxyl-git"
+description = "Terminal browser built on Servo — community fork of Carbonyl"
+aur = ["carboxyl-git"]
 
 [[category.item]]
 id = "fuzzylite-git"
@@ -1469,36 +1552,12 @@ name = "Gigas002: CLI"
 description = "Command-line tools you use."
 
 [[category.item]]
-id = "atuin"
-description = "Magical shell history"
-
-[[category.item]]
-id = "atuin-config"
-name = "atuin config"
-description = "Your config from software-and-services"
-requires = ["g-cli/atuin"]
-dotfiles = ["HOME/.config/atuin"]
-
-[[category.item]]
 id = "bluetui"
 description = "TUI for managing bluetooth devices"
 
 [[category.item]]
-id = "carapace-bin"
-description = "A multi-shell completion binary"
-aur = ["carapace-bin"]
-
-[[category.item]]
 id = "claude-code"
 description = "An agentic coding tool that lives in your terminal"
-
-[[category.item]]
-id = "dust"
-description = "A more intuitive version of du in rust"
-
-[[category.item]]
-id = "fd"
-description = "Simple, fast and user-friendly alternative to find"
 
 [[category.item]]
 id = "github-cli"
@@ -1509,16 +1568,8 @@ id = "gitui"
 description = "Blazing fast terminal-ui for git written in Rust"
 
 [[category.item]]
-id = "jq"
-description = "Command-line JSON processor"
-
-[[category.item]]
 id = "less"
 description = "A terminal based program for viewing text files"
-
-[[category.item]]
-id = "onefetch"
-description = "Git repository summary on your terminal"
 
 [[category.item]]
 id = "openbsd-netcat"
@@ -1529,23 +1580,8 @@ id = "s-nail"
 description = "Environment for sending and receiving mail"
 
 [[category.item]]
-id = "sd"
-description = "Intuitive find & replace"
-
-[[category.item]]
 id = "socat"
 description = "Multipurpose relay"
-
-[[category.item]]
-id = "starship"
-description = "The cross-shell prompt for astronauts"
-
-[[category.item]]
-id = "starship-config"
-name = "starship config"
-description = "Your config from software-and-services"
-requires = ["g-cli/starship"]
-dotfiles = ["HOME/.config/starship"]
 
 [[category.item]]
 id = "typos"
@@ -1566,17 +1602,6 @@ description = "A youtube-dl fork with additional features and fixes"
 [[category.item]]
 id = "yt-dlp-ejs"
 description = "External JavaScript for yt-dlp supporting many runtimes"
-
-[[category.item]]
-id = "zellij"
-description = "A terminal multiplexer"
-
-[[category.item]]
-id = "zellij-config"
-name = "zellij config"
-description = "Your config from software-and-services"
-requires = ["g-cli/zellij"]
-dotfiles = ["HOME/.config/zellij"]
 
 [[category]]
 id = "g-dev"

@@ -35,6 +35,7 @@ All notable changes to this project will be documented in this file.
 - Bars: waybar, ironbar, ashell, abar with your config, and trayd (tray) with your unit
 - Terminals: foot, kitty, alacritty, alacritty-kitty (your PKGBUILD) with your config, ghostty, wezterm
 - Process monitors: bottom with your config, htop, btop, glances (top is always there)
+- Terminal utilities: prompts (starship with your config, oh-my-posh), multiplexers (zellij with your config, tmux), atuin, carapace, fetch tools, calendar-tui, diskonaut-ng; search and disk-usage tools in their own categories
 
 ### Changed
 
