@@ -238,4 +238,4 @@ in Social), each config right under its program; configs of one-choice categorie
 (greeters) sit in a `<category>-config` category after it, since a one-choice category
 can't hold a second pick. Picks are per category, so answers files that name old ids
 (`g-cli/helix`) fail validation and say which item is unknown. **Rejected**: aliases
-for the old ids (no released answers files use them).
+for the old ids: answers files from older versions need their `selected` ids updated.

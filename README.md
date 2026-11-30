@@ -23,10 +23,12 @@ first-class root filesystem.
   package that needs it asks to turn it on), and the X.Org drivers chwd installs are
   taken out again, X server included; Xwayland comes with the compositors that need it.
 - **Only pacman by default.** A category picker adds the rest, one item at a time: the
-  AUR helper (paru, yay, aura), the login shell (bash, fish, zsh, nushell), networking,
-  firewall, bluetooth, audio, printing, and the categories of the author's own tools and
-  setup (AUR packages and PKGBUILDs from
-  [software-and-services](https://github.com/Gigas002/software-and-services)).
+  AUR helper (paru, yay, aura), shells, networking, firewall, bluetooth, audio, printing,
+  a category per desktop (Hyprland, Sway, niri, Plasma, COSMIC, GNOME), login screens,
+  and one category per kind of program (editors, terminals, bars, launchers, browsers,
+  gaming...), with the author's own tools, PKGBUILDs and configs from
+  [software-and-services](https://github.com/Gigas002/software-and-services) among them,
+  each config right under its program.
 - **`--demo`** runs every screen on a fake machine and walks the install without running
   anything.
 
