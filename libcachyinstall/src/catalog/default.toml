@@ -572,14 +572,6 @@ id = "pv"
 description = "A terminal-based tool for monitoring the progress of data through a pipeline"
 
 [[category.item]]
-id = "python-defusedxml"
-description = "XML bomb protection for Python stdlib modules"
-
-[[category.item]]
-id = "python-packaging"
-description = "Core utilities for Python packages"
-
-[[category.item]]
 id = "rsync"
 description = "A fast and versatile file copying tool for remote and local files"
 
@@ -1653,6 +1645,63 @@ id = "zenity"
 description = "Display graphical dialog boxes from shell scripts"
 
 [[category]]
+id = "languages"
+name = "Languages"
+description = "Language runtimes and toolchains (Python is always there)."
+
+[[category.item]]
+id = "bun"
+description = "JavaScript runtime, bundler and package manager: recommended over Node.js and Deno"
+
+[[category.item]]
+id = "nodejs"
+description = "JavaScript runtime (Node.js) with npm"
+packages = ["nodejs", "npm"]
+
+[[category.item]]
+id = "deno"
+description = "A secure runtime for JavaScript and TypeScript"
+
+[[category.item]]
+id = "python-pip"
+description = "Python's package installer"
+
+[[category.item]]
+id = "uv"
+description = "An extremely fast Python package installer and resolver written in Rust"
+
+[[category.item]]
+id = "python-defusedxml"
+description = "XML bomb protection for Python stdlib modules"
+
+[[category.item]]
+id = "python-packaging"
+description = "Core utilities for Python packages"
+
+[[category.item]]
+id = "go"
+description = "The Go toolchain"
+
+[[category.item]]
+id = "rust"
+description = "Systems programming language focused on safety, speed and concurrency"
+
+[[category.item]]
+id = "cargo-config"
+name = "cargo config"
+description = "Your config from software-and-services"
+requires = ["languages/rust"]
+dotfiles = ["HOME/.cargo/config.toml"]
+
+[[category.item]]
+id = "rust-analyzer"
+description = "Rust compiler front-end for IDEs"
+
+[[category.item]]
+id = "rust-src"
+description = "Source code for the Rust standard library"
+
+[[category]]
 id = "g-tools"
 name = "Gigas002: own tools"
 description = "Your own programs (AUR)."
@@ -1747,14 +1796,6 @@ description = "Multipurpose relay"
 id = "typos"
 description = "Source code spell checker"
 
-[[category.item]]
-id = "uv"
-description = "An extremely fast Python package installer and resolver written in Rust"
-
-[[category.item]]
-id = "deno"
-description = "A secure runtime for JavaScript and TypeScript"
-
 [[category]]
 id = "g-dev"
 name = "Gigas002: development"
@@ -1770,25 +1811,6 @@ name = "makepkg config"
 description = "Your config from software-and-services"
 requires = ["g-dev/base-devel"]
 dotfiles = ["HOME/.config/pacman/makepkg.conf"]
-
-[[category.item]]
-id = "rust"
-description = "Systems programming language focused on safety, speed and concurrency"
-
-[[category.item]]
-id = "cargo-config"
-name = "cargo config"
-description = "Your config from software-and-services"
-requires = ["g-dev/rust"]
-dotfiles = ["HOME/.cargo/config.toml"]
-
-[[category.item]]
-id = "rust-analyzer"
-description = "Rust compiler front-end for IDEs"
-
-[[category.item]]
-id = "rust-src"
-description = "Source code for the Rust standard library"
 
 [[category.item]]
 id = "cargo-cache"

@@ -43,6 +43,7 @@ All notable changes to this project will be documented in this file.
 - Launchers: tofi, tofi-rs with your config, rofi, wofi, fuzzel
 - Desktop utilities: screenshots (wayshot with your config, waysip, grim, slurp, swappy), clipboard (wl-clipboard, cliphist), brightnessctl, playerctl, zenity
 - netman (a TUI network applet) is in Network
+- Languages: bun (recommended over Node.js and Deno), Node.js, Deno, Python tools (pip, uv), Go, Rust with your cargo config
 
 ### Changed
 
