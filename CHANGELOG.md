@@ -17,6 +17,7 @@ All notable changes to this project will be documented in this file.
 - Home folders: with xdg-user-dirs selected, the User page (and `[home_dirs]` in answers) picks which folders get created and their names (default Desktop, Downloads, Documents, Pictures); they are created at install, since its unit only runs in graphical sessions
 
 - Catalog items can `require` other items: they are picked along with them, unpicking one unpicks what needs it, and an item that requires the one above is drawn under it
+- A "Shells" category installs any number of shells (bash, fish, zsh, nushell, brush); the login shell is still one choice and installs its shell, which is added to /etc/shells when missing
 
 ### Changed
 

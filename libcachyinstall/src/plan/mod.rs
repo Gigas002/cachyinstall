@@ -560,6 +560,16 @@ impl Builder<'_> {
                 self.a.home_dirs.defaults_file(),
             ));
         }
+        if shell != "/bin/bash" {
+            // Packages don't all register their shell; chsh and some logins need it.
+            actions.push(chroot(vec![
+                "sh".into(),
+                "-c".into(),
+                r#"grep -qxF "$1" /etc/shells || echo "$1" >> /etc/shells"#.into(),
+                "sh".into(),
+                shell.clone(),
+            ]));
+        }
         actions.push(chroot(vec![
             "useradd".into(),
             "--create-home".into(),

@@ -31,35 +31,75 @@ description = "A package manager for Arch Linux and its AUR"
 aur_helper = "aura"
 
 [[category]]
-id = "shell"
-name = "Login shell"
-choice = "one"
-description = "The new user's login shell. CachyOS shell configs come with fish and zsh."
+id = "shells"
+name = "Shells"
+description = "Shells to install. Any of them can be the login shell (next category)."
 
 [[category.item]]
 id = "bash"
-name = "bash"
-description = "GNU Bourne Again shell (already in base)"
+description = "GNU Bourne Again shell (always installed: it's in base)"
 packages = []
-login_shell = "/bin/bash"
 selected = true
 
 [[category.item]]
 id = "fish"
-description = "fish with CachyOS's fish configuration"
+description = "Smart and user friendly shell, with CachyOS's fish configuration"
 packages = ["fish", "cachyos-fish-config"]
-login_shell = "/bin/fish"
 
 [[category.item]]
 id = "zsh"
-description = "zsh with CachyOS's zsh configuration (oh-my-zsh, powerlevel10k)"
+description = "Z shell, with CachyOS's zsh configuration (oh-my-zsh, powerlevel10k)"
 packages = ["zsh", "cachyos-zsh-config"]
-login_shell = "/bin/zsh"
 
 [[category.item]]
 id = "nushell"
-description = "A new type of shell"
+description = "A new type of shell: structured data in pipelines"
+
+[[category.item]]
+id = "brush"
+description = "Bash/POSIX-compatible shell implemented in Rust"
+
+[[category]]
+id = "shell"
+name = "Login shell"
+choice = "one"
+description = "The new user's login shell. Picking one installs that shell too."
+
+[[category.item]]
+id = "bash"
+description = "GNU Bourne Again shell"
+packages = []
+login_shell = "/bin/bash"
+requires = ["shells/bash"]
+selected = true
+
+[[category.item]]
+id = "fish"
+packages = []
+description = "fish"
+login_shell = "/usr/bin/fish"
+requires = ["shells/fish"]
+
+[[category.item]]
+id = "zsh"
+packages = []
+description = "zsh"
+login_shell = "/usr/bin/zsh"
+requires = ["shells/zsh"]
+
+[[category.item]]
+id = "nushell"
+packages = []
+description = "nu"
 login_shell = "/usr/bin/nu"
+requires = ["shells/nushell"]
+
+[[category.item]]
+id = "brush"
+packages = []
+description = "brush"
+login_shell = "/usr/bin/brush"
+requires = ["shells/brush"]
 
 [[category]]
 id = "sudo"

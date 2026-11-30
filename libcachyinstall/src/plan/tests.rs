@@ -330,8 +330,9 @@ fn aur_and_pkgbuilds_with_paru() {
     let p = plan(&a);
     has_line(
         &p,
-        "useradd --create-home --groups wheel,rfkill,sys,users,lp,video,network,storage,audio --shell /bin/fish",
+        "useradd --create-home --groups wheel,rfkill,sys,users,lp,video,network,storage,audio --shell /usr/bin/fish",
     );
+    has_line(&p, "/etc/shells' sh /usr/bin/fish");
     let pkgs = has_line(&p, "pacman -Syu");
     for pkg in ["paru", "fish", "cachyos-fish-config", "git"] {
         assert!(pkgs.split(' ').any(|w| w == pkg), "{pkg} not in {pkgs}");
