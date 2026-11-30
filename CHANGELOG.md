@@ -52,6 +52,7 @@ All notable changes to this project will be documented in this file.
 - Idle daemons: hypridle, swayidle
 - Audio: pavuc (TUI mixer), wiremix, pavucontrol
 - Gaming: Steam (nolib32 or official), umu, Proton/Wine builds, gaki, lootrs and sruman, wau, gamemode, gamescope, MangoHud, vcmi, osu!, dualsensectl, scanmem and scanmem-rs, SamRewritten
+- No generic categories left: the last items went to Bluetooth (bluetui), Network (netcat, socat, s-nail), Filesystem (udisks2), Hardware (hwinfo), CachyOS (systemd-boot-manager, sysctl manager), Integration (logrotate), Devtools (bpf), Search and text (less) and a new Backup and copy (rsync, pv, fsarchiver)
 
 ### Changed
 

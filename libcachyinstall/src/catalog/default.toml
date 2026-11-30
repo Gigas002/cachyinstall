@@ -200,6 +200,14 @@ id = "cachy-chroot"
 description = "Chroot helper for CachyOS"
 selected = true
 
+[[category.item]]
+id = "systemd-boot-manager"
+description = "A simple tool to maintain systemd-boot & systemd-boot entries for CachyOS"
+
+[[category.item]]
+id = "cachyos-sysctl-manager"
+description = "Manage linux kernel sysctl options"
+
 [[category]]
 id = "network"
 name = "Network"
@@ -269,6 +277,18 @@ id = "netman-git"
 description = "TUI applet analogue of network-manager-applet"
 aur = ["netman-git"]
 
+[[category.item]]
+id = "openbsd-netcat"
+description = "TCP/IP swiss army knife. OpenBSD variant."
+
+[[category.item]]
+id = "socat"
+description = "Multipurpose relay"
+
+[[category.item]]
+id = "s-nail"
+description = "Environment for sending and receiving mail"
+
 [[category]]
 id = "firewall"
 name = "Firewall"
@@ -313,6 +333,10 @@ description = "Deprecated libraries for the bluetooth protocol stack"
 [[category.item]]
 id = "bluez-obex"
 description = "Object Exchange daemon for sharing content"
+
+[[category.item]]
+id = "bluetui"
+description = "TUI for managing bluetooth devices"
 
 [[category]]
 id = "packaging"
@@ -380,6 +404,10 @@ id = "xdg-utils"
 description = "Command line tools that assist applications with a variety of desktop integration tasks"
 selected = true
 
+[[category.item]]
+id = "logrotate"
+description = "Rotates system logs automatically"
+
 [[category]]
 id = "filesystem"
 name = "Filesystem tools"
@@ -406,6 +434,10 @@ selected = true
 id = "exfatprogs"
 description = "exFAT filesystem userspace utilities for the Linux Kernel exfat driver"
 selected = true
+
+[[category.item]]
+id = "udisks2"
+description = "Daemon, tools and libraries to access and manipulate disks, storage devices and technologies"
 
 [[category]]
 id = "ntfs"
@@ -536,6 +568,10 @@ id = "sof-firmware"
 description = "Sound Open Firmware"
 selected = true
 
+[[category.item]]
+id = "hwinfo"
+description = "Hardware detection tool from openSUSE"
+
 [[category]]
 id = "power"
 name = "Power"
@@ -555,27 +591,6 @@ selected = true
 id = "upower"
 description = "Abstraction for enumerating power devices, listening to device events and querying history and statistics"
 selected = true
-
-[[category]]
-id = "apps"
-name = "Applications"
-description = "CachyOS's \"some applications\" group, minus the graphical ones."
-
-[[category.item]]
-id = "fsarchiver"
-description = "Safe and flexible file-system backup and deployment tool"
-
-[[category.item]]
-id = "hwinfo"
-description = "Hardware detection tool from openSUSE"
-
-[[category.item]]
-id = "pv"
-description = "A terminal-based tool for monitoring the progress of data through a pipeline"
-
-[[category.item]]
-id = "rsync"
-description = "A fast and versatile file copying tool for remote and local files"
 
 [[category]]
 id = "printing"
@@ -1406,6 +1421,10 @@ description = "Intuitive find & replace"
 id = "jq"
 description = "Command-line JSON processor"
 
+[[category.item]]
+id = "less"
+description = "A terminal based program for viewing text files"
+
 [[category]]
 id = "disk-usage"
 name = "Disk usage"
@@ -1780,6 +1799,10 @@ description = "Source code spell checker"
 id = "claude-code"
 description = "An agentic coding tool that lives in your terminal"
 
+[[category.item]]
+id = "bpf"
+description = "BPF tools"
+
 [[category]]
 id = "keyring"
 name = "Keyring"
@@ -1880,54 +1903,21 @@ id = "swayidle"
 description = "Idle management daemon for Wayland"
 
 [[category]]
-id = "g-cli"
-name = "Gigas002: CLI"
-description = "Command-line tools you use."
+id = "backup"
+name = "Backup and copy"
+description = "Copy, sync and back up files and filesystems."
 
 [[category.item]]
-id = "bluetui"
-description = "TUI for managing bluetooth devices"
+id = "rsync"
+description = "A fast and versatile file copying tool for remote and local files"
 
 [[category.item]]
-id = "less"
-description = "A terminal based program for viewing text files"
+id = "pv"
+description = "A terminal-based tool for monitoring the progress of data through a pipeline"
 
 [[category.item]]
-id = "openbsd-netcat"
-description = "TCP/IP swiss army knife. OpenBSD variant."
-
-[[category.item]]
-id = "s-nail"
-description = "Environment for sending and receiving mail"
-
-[[category.item]]
-id = "socat"
-description = "Multipurpose relay"
-
-[[category]]
-id = "g-system"
-name = "Gigas002: system"
-description = "System pieces from your setup."
-
-[[category.item]]
-id = "udisks2"
-description = "Daemon, tools and libraries to access and manipulate disks, storage devices and technologies"
-
-[[category.item]]
-id = "bpf"
-description = "BPF tools"
-
-[[category.item]]
-id = "logrotate"
-description = "Rotates system logs automatically"
-
-[[category.item]]
-id = "systemd-boot-manager"
-description = "A simple tool to maintain systemd-boot & systemd-boot entries for CachyOS"
-
-[[category.item]]
-id = "cachyos-sysctl-manager"
-description = "Manage linux kernel sysctl options"
+id = "fsarchiver"
+description = "Safe and flexible file-system backup and deployment tool"
 
 [[category]]
 id = "fonts"
