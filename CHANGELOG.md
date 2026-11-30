@@ -25,6 +25,7 @@ All notable changes to this project will be documented in this file.
 - Environment variables for every session (User page, `environment` in answers), written to /etc/environment.d; `~/.local/bin` is on `PATH` by default
 - Private PKGBUILDs (software-and-services' `PKGBUILDs/private`): picking one asks first, then paru gets them as a local `[private]` repository in paru.conf (the user's own when their paru config is picked); the catalog gained `private_repo`
 - "Use existing partitions" can partition a disk on the spot: a button runs cfdisk on the picked disk (not the one in use), then reads the partitions again and drops picks that are gone
+- A category per desktop: Hyprland (only hypr-specific pieces), Sway, niri, KDE Plasma, COSMIC and GNOME, each with its portal and your config where there is one; shared pieces in "Wayland basics" (portals, Qt Wayland, Xwayland) and "Graphics" (Mesa, Vulkan, OpenCL)
 
 ### Changed
 

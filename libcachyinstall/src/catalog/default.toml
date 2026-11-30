@@ -681,6 +681,184 @@ description = "Plymouth with the CachyOS boot animation"
 packages = ["plymouth", "cachyos-plymouth-bootanimation"]
 
 [[category]]
+id = "wayland"
+name = "Wayland basics"
+description = "Pieces every Wayland desktop uses: portals, Qt's Wayland platform, Xwayland for X11 programs. Off by default: no GUI unless you add one."
+
+[[category.item]]
+id = "xdg-desktop-portal"
+description = "Desktop integration portals for sandboxed apps"
+
+[[category.item]]
+id = "xdg-desktop-portal-gtk"
+description = "A backend implementation for xdg-desktop-portal using GTK"
+
+[[category.item]]
+id = "qt6-wayland"
+description = "Provides APIs for Wayland"
+
+[[category.item]]
+id = "qt6-connectivity"
+description = "Provides access to Bluetooth hardware"
+
+[[category.item]]
+id = "xorg-xwayland"
+description = "Run X11 programs on a Wayland compositor (the only X11 piece offered)"
+
+[[category]]
+id = "graphics"
+name = "Graphics"
+description = "Userspace graphics drivers. chwd installs what this machine needs; pick these to add them anyway."
+
+[[category.item]]
+id = "mesa"
+description = "Open-source OpenGL drivers"
+
+[[category.item]]
+id = "vulkan-radeon"
+description = "Open-source Vulkan driver for AMD GPUs"
+
+[[category.item]]
+id = "opencl-mesa"
+description = "Open-source OpenCL drivers"
+
+[[category.item]]
+id = "vulkan-intel"
+description = "Open-source Vulkan driver for Intel GPUs"
+
+[[category]]
+id = "hyprland"
+name = "Hyprland"
+description = "Hyprland and the hypr-specific pieces. Lockers, idle daemons and polkit agents have their own categories."
+
+[[category.item]]
+id = "hyprland"
+description = "a highly customizable dynamic tiling Wayland compositor"
+
+[[category.item]]
+id = "hyprland-config"
+name = "hyprland config"
+description = "Your hypr configs (Hyprland, hypridle, hyprlock, hyprpaper, portals): tune monitors and input for this machine"
+requires = ["hyprland/hyprland"]
+dotfiles = ["HOME/.config/hypr", "HOME/.config/systemd/user/hyprland-session.target", "HOME/.config/xdg-desktop-portal/hyprland-portals.conf"]
+
+[[category.item]]
+id = "hyprpaper"
+description = "a blazing fast wayland wallpaper utility with IPC controls"
+
+[[category.item]]
+id = "hyprland-protocols"
+description = "Wayland protocol extensions for Hyprland"
+
+[[category.item]]
+id = "xdg-desktop-portal-hyprland"
+description = "xdg-desktop-portal backend for hyprland"
+
+[[category.item]]
+id = "hyprsunset"
+description = "Blue-light filter for Hyprland"
+
+[[category.item]]
+id = "hyprpicker"
+description = "Wayland color picker that does not suck"
+
+[[category.item]]
+id = "hyprcursor"
+description = "Hyprland's cursor theme format and library"
+
+[[category.item]]
+id = "hyprland-qt-support"
+description = "Qt6 QML style for hypr* programs"
+
+[[category]]
+id = "sway"
+name = "Sway"
+description = "Sway (i3-compatible) and its pieces."
+
+[[category.item]]
+id = "sway"
+description = "Tiling Wayland compositor and replacement for the i3 window manager"
+
+[[category.item]]
+id = "sway-config"
+name = "sway config"
+description = "Your sway config and portal settings: tune outputs and input for this machine"
+requires = ["sway/sway"]
+dotfiles = ["HOME/.config/sway", "HOME/.config/xdg-desktop-portal/sway-portals.conf"]
+
+[[category.item]]
+id = "swaybg"
+description = "Wallpaper tool for Wayland compositors"
+
+[[category.item]]
+id = "xdg-desktop-portal-wlr"
+description = "xdg-desktop-portal backend for wlroots (screen sharing)"
+
+[[category]]
+id = "niri"
+name = "niri"
+description = "niri (scrollable tiling) and its pieces."
+
+[[category.item]]
+id = "niri"
+description = "A scrollable-tiling Wayland compositor"
+
+[[category.item]]
+id = "niri-config"
+name = "niri config"
+description = "Your niri config and portal settings: tune outputs and input for this machine"
+requires = ["niri/niri"]
+dotfiles = ["HOME/.config/niri", "HOME/.config/xdg-desktop-portal/niri-portals.conf"]
+
+[[category.item]]
+id = "xwayland-satellite"
+description = "Xwayland outside the compositor: X11 programs on niri"
+
+[[category.item]]
+id = "xdg-desktop-portal-gnome"
+description = "xdg-desktop-portal backend for GNOME (niri's screen sharing)"
+
+[[category]]
+id = "plasma"
+name = "KDE Plasma"
+description = "KDE Plasma on Wayland."
+
+[[category.item]]
+id = "plasma-desktop"
+description = "KDE Plasma desktop, minimal (no KDE applications)"
+
+[[category.item]]
+id = "plasma-meta"
+description = "KDE Plasma, everything (meta package)"
+
+[[category.item]]
+id = "xdg-desktop-portal-kde"
+description = "xdg-desktop-portal backend for Qt/KF6"
+
+[[category]]
+id = "cosmic"
+name = "COSMIC"
+description = "System76's COSMIC desktop."
+
+[[category.item]]
+id = "cosmic-session"
+description = "COSMIC desktop session (compositor, panel, settings)"
+
+[[category]]
+id = "gnome"
+name = "GNOME"
+description = "GNOME on Wayland, minimal."
+
+[[category.item]]
+id = "gnome-shell"
+description = "GNOME's compositor and shell"
+packages = ["gnome-shell", "gnome-control-center"]
+
+[[category.item]]
+id = "xdg-desktop-portal-gnome"
+description = "xdg-desktop-portal backend for GNOME"
+
+[[category]]
 id = "g-tools"
 name = "Gigas002: own tools"
 description = "Your own programs (AUR)."
@@ -1122,17 +1300,6 @@ name = "Gigas002: Hyprland desktop"
 description = "Graphical session pieces. Off by default: this system has no GUI unless you add one."
 
 [[category.item]]
-id = "hyprland"
-description = "a highly customizable dynamic tiling Wayland compositor"
-
-[[category.item]]
-id = "hyprland-config"
-name = "hyprland config"
-description = "Your hypr configs (Hyprland, hypridle, hyprlock, hyprpaper): tune monitors and input for this machine"
-requires = ["g-desktop/hyprland"]
-dotfiles = ["HOME/.config/hypr", "HOME/.config/systemd/user/hyprland-session.target", "HOME/.config/xdg-desktop-portal/hyprland-portals.conf"]
-
-[[category.item]]
 id = "hypridle"
 description = "hyprland’s idle daemon"
 
@@ -1141,28 +1308,8 @@ id = "hyprlock"
 description = "hyprland’s GPU-accelerated screen locking utility"
 
 [[category.item]]
-id = "hyprpaper"
-description = "a blazing fast wayland wallpaper utility with IPC controls"
-
-[[category.item]]
 id = "hyprpolkitagent"
 description = "Simple polkit authentication agent for Hyprland, written in QT/QML"
-
-[[category.item]]
-id = "hyprland-protocols"
-description = "Wayland protocol extensions for Hyprland"
-
-[[category.item]]
-id = "xdg-desktop-portal"
-description = "Desktop integration portals for sandboxed apps"
-
-[[category.item]]
-id = "xdg-desktop-portal-gtk"
-description = "A backend implementation for xdg-desktop-portal using GTK"
-
-[[category.item]]
-id = "xdg-desktop-portal-hyprland"
-description = "xdg-desktop-portal backend for hyprland"
 
 [[category.item]]
 id = "xdg-desktop-portal-termfilechooser"
@@ -1175,14 +1322,6 @@ name = "termfilechooser config"
 description = "Your config from software-and-services"
 requires = ["g-desktop/xdg-desktop-portal-termfilechooser"]
 dotfiles = ["HOME/.config/xdg-desktop-portal-termfilechooser"]
-
-[[category.item]]
-id = "qt6-wayland"
-description = "Provides APIs for Wayland"
-
-[[category.item]]
-id = "qt6-connectivity"
-description = "Provides access to Bluetooth hardware"
 
 [[category.item]]
 id = "qt6ct"
@@ -1226,18 +1365,6 @@ description = "Stores passwords and encryption keys"
 [[category.item]]
 id = "zenity"
 description = "Display graphical dialog boxes from shell scripts"
-
-[[category.item]]
-id = "mesa"
-description = "Open-source OpenGL drivers"
-
-[[category.item]]
-id = "vulkan-radeon"
-description = "Open-source Vulkan driver for AMD GPUs"
-
-[[category.item]]
-id = "opencl-mesa"
-description = "Open-source OpenCL drivers"
 
 [[category.item]]
 id = "alacritty-kitty-git"
