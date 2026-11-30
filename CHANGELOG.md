@@ -28,6 +28,7 @@ All notable changes to this project will be documented in this file.
 - A category per desktop: Hyprland (only hypr-specific pieces), Sway, niri, KDE Plasma, COSMIC and GNOME, each with its portal and your config where there is one; shared pieces in "Wayland basics" (portals, Qt Wayland, Xwayland) and "Graphics" (Mesa, Vulkan, OpenCL)
 - "Login screen" category: none (default), tuigreet, ratgreet, ReGreet (in cage), Plasma Login Manager, GDM or COSMIC's greeter; greetd greeters get /etc/greetd/config.toml written, and your tuigreet/ratgreet configs sit in "Login screen configs"
 - Notifications category: poshanka (with notred, its history), mako, dunst and SwayNC, with your poshanka and notred configs
+- Editors: terminal ones (helix with your config, nano, micro, vim, neovim, kakoune) and visual ones (VS Code's open build, zed with your config)
 
 ### Changed
 

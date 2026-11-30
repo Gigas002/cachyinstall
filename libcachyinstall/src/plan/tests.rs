@@ -398,7 +398,7 @@ fn configs_are_copied_from_one_clone() {
         &mut a,
         &[
             "aur-helper/paru",
-            "g-cli/helix-config",
+            "editors/helix-config",
             "notifications/notred-config",
         ],
     );

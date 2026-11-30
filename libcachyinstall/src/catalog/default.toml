@@ -600,18 +600,6 @@ id = "hwinfo"
 description = "Hardware detection tool from openSUSE"
 
 [[category.item]]
-id = "micro"
-description = "Modern and intuitive terminal-based text editor"
-
-[[category.item]]
-id = "nano"
-description = "Pico editor clone with enhancements"
-
-[[category.item]]
-id = "nano-syntax-highlighting"
-description = "Nano editor syntax highlighting enhancements"
-
-[[category.item]]
 id = "pv"
 description = "A terminal-based tool for monitoring the progress of data through a pipeline"
 
@@ -630,10 +618,6 @@ description = "A search tool that combines the usability of ag with the raw spee
 [[category.item]]
 id = "rsync"
 description = "A fast and versatile file copying tool for remote and local files"
-
-[[category.item]]
-id = "vim"
-description = "Vi Improved, a highly configurable, improved version of the vi text editor"
 
 [[category.item]]
 id = "wget"
@@ -968,6 +952,66 @@ id = "swaync"
 description = "Notification daemon with a control-center panel (SwayNC)"
 
 [[category]]
+id = "editors"
+name = "Editors"
+description = "Text editors for the terminal."
+
+[[category.item]]
+id = "helix"
+description = "A post-modern modal text editor"
+
+[[category.item]]
+id = "helix-config"
+name = "helix config"
+description = "Your config from software-and-services"
+requires = ["editors/helix"]
+dotfiles = ["HOME/.config/helix"]
+
+[[category.item]]
+id = "nano"
+description = "Pico editor clone with enhancements"
+
+[[category.item]]
+id = "nano-syntax-highlighting"
+description = "Nano editor syntax highlighting enhancements"
+
+[[category.item]]
+id = "micro"
+description = "Modern and intuitive terminal-based text editor"
+
+[[category.item]]
+id = "vim"
+description = "Vi Improved, a highly configurable, improved version of the vi text editor"
+
+[[category.item]]
+id = "neovim"
+description = "Vim-fork focused on extensibility and usability"
+
+[[category.item]]
+id = "kakoune"
+description = "Modal editor, faster as in fewer keystrokes"
+
+[[category]]
+id = "visual-editors"
+name = "Visual editors"
+description = "Graphical code editors."
+
+[[category.item]]
+id = "code"
+description = "Code - OSS: the open-source build of Visual Studio Code"
+
+[[category.item]]
+id = "zed"
+description = "A high-performance, multiplayer code editor from the creators of Atom and Tree-sitter"
+
+[[category.item]]
+id = "zed-config"
+name = "zed config"
+description = "Your config from software-and-services"
+requires = ["visual-editors/zed"]
+dotfiles = ["HOME/.config/zed"]
+
+[[category]]
 id = "g-tools"
 name = "Gigas002: own tools"
 description = "Your own programs (AUR)."
@@ -1197,17 +1241,6 @@ description = "The GitHub CLI"
 [[category.item]]
 id = "gitui"
 description = "Blazing fast terminal-ui for git written in Rust"
-
-[[category.item]]
-id = "helix"
-description = "A post-modern modal text editor"
-
-[[category.item]]
-id = "helix-config"
-name = "helix config"
-description = "Your config from software-and-services"
-requires = ["g-cli/helix"]
-dotfiles = ["HOME/.config/helix"]
 
 [[category.item]]
 id = "jq"
@@ -1649,17 +1682,6 @@ description = "Official Telegram Desktop client"
 id = "telegram-tdlib"
 description = "Cross-platform library for building Telegram clients"
 aur = ["telegram-tdlib"]
-
-[[category.item]]
-id = "zed"
-description = "A high-performance, multiplayer code editor from the creators of Atom and Tree-sitter"
-
-[[category.item]]
-id = "zed-config"
-name = "zed config"
-description = "Your config from software-and-services"
-requires = ["g-apps/zed"]
-dotfiles = ["HOME/.config/zed"]
 
 [[category]]
 id = "g-gaming"
