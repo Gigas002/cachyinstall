@@ -1800,6 +1800,37 @@ id = "wlogout"
 description = "Logout menu for Wayland"
 
 [[category]]
+id = "polkit-agents"
+name = "Polkit agents"
+description = "The window that asks for your password when a program needs root: pick one."
+
+[[category.item]]
+id = "hyprpolkitagent"
+description = "Simple polkit authentication agent for Hyprland, written in QT/QML"
+
+[[category.item]]
+id = "polkit-gnome"
+description = "GNOME's polkit agent"
+
+[[category.item]]
+id = "polkit-kde-agent"
+description = "KDE's polkit agent"
+
+[[category.item]]
+id = "lxqt-policykit"
+description = "LXQt's polkit agent"
+
+[[category.item]]
+id = "mate-polkit"
+description = "MATE's polkit agent"
+
+[[category.item]]
+id = "soteria"
+description = "Polkit agent in GTK4 and Rust (AUR)"
+packages = []
+aur = ["soteria-git"]
+
+[[category]]
 id = "g-tools"
 name = "Gigas002: own tools"
 description = "Your own programs (AUR)."
@@ -1915,10 +1946,6 @@ description = "hyprland’s idle daemon"
 [[category.item]]
 id = "hyprlock"
 description = "hyprland’s GPU-accelerated screen locking utility"
-
-[[category.item]]
-id = "hyprpolkitagent"
-description = "Simple polkit authentication agent for Hyprland, written in QT/QML"
 
 [[category]]
 id = "fonts"

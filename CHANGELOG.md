@@ -47,6 +47,7 @@ All notable changes to this project will be documented in this file.
 - Devtools: git with your config, gitui, github-cli, gitoxide, makepkg config, cargo tools, compilers caches, wild, typos, claude-code
 - Keyring: gnome-keyring, KWallet, KeePassXC
 - Power menus (wleave, wlogout) and wayout (turns outputs on and off) in Desktop utilities
+- Polkit agents: hyprpolkitagent, polkit-gnome, KDE's, LXQt's, MATE's and soteria
 
 ### Changed
 
