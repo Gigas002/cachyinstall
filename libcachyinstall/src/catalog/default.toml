@@ -264,6 +264,11 @@ id = "openssh"
 description = "SSH protocol implementation for remote login, command execution and file transfer"
 services = ["sshd"]
 
+[[category.item]]
+id = "netman-git"
+description = "TUI applet analogue of network-manager-applet"
+aur = ["netman-git"]
+
 [[category]]
 id = "firewall"
 name = "Firewall"
@@ -1673,11 +1678,6 @@ name = "lootrs config"
 description = "Your config from software-and-services"
 requires = ["g-tools/lootrs-git"]
 dotfiles = ["HOME/.config/lootrs"]
-
-[[category.item]]
-id = "netman-git"
-description = "TUI applet analogue of network-manager-applet"
-aur = ["netman-git"]
 
 [[category.item]]
 id = "pavuc-git"

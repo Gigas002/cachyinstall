@@ -42,6 +42,7 @@ All notable changes to this project will be documented in this file.
 - Browsers: firefox with your profile settings, Thorium (AVX, AVX2 and SSE4 builds), Ladybird, carboxyl
 - Launchers: tofi, tofi-rs with your config, rofi, wofi, fuzzel
 - Desktop utilities: screenshots (wayshot with your config, waysip, grim, slurp, swappy), clipboard (wl-clipboard, cliphist), brightnessctl, playerctl, zenity
+- netman (a TUI network applet) is in Network
 
 ### Changed
 
