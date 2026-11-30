@@ -45,6 +45,7 @@ All notable changes to this project will be documented in this file.
 - netman (a TUI network applet) is in Network
 - Languages: bun (recommended over Node.js and Deno), Node.js, Deno, Python tools (pip, uv), Go, Rust with your cargo config
 - Devtools: git with your config, gitui, github-cli, gitoxide, makepkg config, cargo tools, compilers caches, wild, typos, claude-code
+- Keyring: gnome-keyring, KWallet, KeePassXC
 
 ### Changed
 

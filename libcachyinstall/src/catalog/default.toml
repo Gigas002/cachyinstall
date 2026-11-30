@@ -1762,6 +1762,23 @@ id = "claude-code"
 description = "An agentic coding tool that lives in your terminal"
 
 [[category]]
+id = "keyring"
+name = "Keyring"
+description = "Keep passwords and secrets (the Secret Service programs ask for)."
+
+[[category.item]]
+id = "gnome-keyring"
+description = "Stores passwords and encryption keys"
+
+[[category.item]]
+id = "kwallet"
+description = "KDE's secret store"
+
+[[category.item]]
+id = "keepassxc"
+description = "Password manager; can serve the Secret Service too"
+
+[[category]]
 id = "g-tools"
 name = "Gigas002: own tools"
 description = "Your own programs (AUR)."
@@ -1881,10 +1898,6 @@ description = "hyprland’s GPU-accelerated screen locking utility"
 [[category.item]]
 id = "hyprpolkitagent"
 description = "Simple polkit authentication agent for Hyprland, written in QT/QML"
-
-[[category.item]]
-id = "gnome-keyring"
-description = "Stores passwords and encryption keys"
 
 [[category]]
 id = "fonts"
