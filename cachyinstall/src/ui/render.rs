@@ -10,7 +10,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Clear, List, ListItem, ListState, Paragraph, Wrap};
 
 use super::fields::{Field, Kind, Page};
-use super::wizard::{EditTarget, Popup, StepState, Wizard};
+use super::wizard::{EditTarget, Picker, Popup, StepState, Wizard, grid_columns};
 
 const ACCENT: Color = Color::Cyan;
 const WARN: Color = Color::Yellow;
@@ -683,6 +683,7 @@ fn draw_popup(f: &mut Frame, w: &Wizard, p: &Popup) {
                 .collect();
             f.render_widget(Paragraph::new(text).block(b), r);
         }
+        Popup::Picker(pk) if pk.grid => draw_grid(f, pk),
         Popup::Picker(pk) => {
             let visible = pk.visible();
             let h = (visible.len() as u16 + 3).clamp(6, area.height.saturating_sub(4));
@@ -709,5 +710,67 @@ fn draw_popup(f: &mut Frame, w: &Wizard, p: &Popup) {
             let mut s = ListState::default().with_selected(Some(pk.index));
             f.render_stateful_widget(List::new(items).block(block(&title)), r, &mut s);
         }
+    }
+}
+
+/// A long single-choice list in columns, filling the screen: type to narrow it.
+fn draw_grid(f: &mut Frame, pk: &Picker) {
+    let area = f.area();
+    let r = centered(
+        area,
+        area.width.saturating_sub(4),
+        area.height.saturating_sub(2),
+    );
+    f.render_widget(Clear, r);
+    let visible = pk.visible();
+    let cols = grid_columns(&pk.options, area.width);
+    let cell = usize::from(r.width.saturating_sub(2)) / cols;
+    let title = if pk.filter.is_empty() {
+        format!("{} (type to filter; arrows move)", pk.title)
+    } else {
+        format!(
+            "{}  filter: {}_  ({} of {})",
+            pk.title,
+            pk.filter,
+            visible.len(),
+            pk.options.len()
+        )
+    };
+    let b = block(&title).title_bottom(" Enter picks  Esc cancels  Backspace edits the filter ");
+    let inner = b.inner(r);
+    f.render_widget(b, r);
+    let height = usize::from(inner.height).max(1);
+    let sel_row = pk.index / cols;
+    let first = sel_row.saturating_sub(height - 1);
+    let lines: Vec<Line> = visible
+        .chunks(cols)
+        .enumerate()
+        .skip(first)
+        .take(height)
+        .map(|(row, chunk)| {
+            Line::from(
+                chunk
+                    .iter()
+                    .enumerate()
+                    .map(|(c, &o)| {
+                        let text = format!(
+                            " {:<w$}",
+                            truncate(&pk.options[o], cell.saturating_sub(2)),
+                            w = cell.saturating_sub(1)
+                        );
+                        if row * cols + c == pk.index {
+                            Span::styled(text, hl())
+                        } else {
+                            Span::raw(text)
+                        }
+                    })
+                    .collect::<Vec<_>>(),
+            )
+        })
+        .collect();
+    if lines.is_empty() {
+        f.render_widget(Paragraph::new(" nothing matches"), inner);
+    } else {
+        f.render_widget(Paragraph::new(lines), inner);
     }
 }

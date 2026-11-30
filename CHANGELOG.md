@@ -25,6 +25,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Long single-choice lists (language, formats, keymap, timezone) open as a grid filling the screen, filtered as you type, with the number of matches shown
 - The "Gigas002: dotfiles" item that copied every config is gone: pick configs per program
 - Leaner defaults, reviewed one package at a time: the base list drops cryptsetup, exfatprogs (now only a catalog item), logrotate, lvm2, s-nail, sysfsutils and texinfo; only `linux-cachyos` is picked (add the LTS kernel for a fallback); sudo-rs replaces sudo by default (a new one-choice `sudo` category); unticked by default: iwd, dnsmasq, bind, modemmanager, networkmanager-openvpn, nss-mdns, usb_modeswitch, xl2tpd, bluez-hid2hci, bluez-libs, bluez-obex, reflector, efitools, nfs-utils, nilfs-utils, unrar, alsa-firmware, realtime-privileges, dmraid, hwdetect, lsscsi, mtools, sg3_utils; ticked: cachy-chroot, downgrade, 7zip and the new `zip`
 

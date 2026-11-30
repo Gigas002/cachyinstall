@@ -67,6 +67,19 @@ pub struct Picker {
     pub index: usize,
     /// Picks, for multi-select.
     pub picked: Option<Vec<bool>>,
+    /// Laid out in columns (long single-choice lists: languages, keymaps, timezones).
+    pub grid: bool,
+}
+
+/// Single-choice lists longer than this are shown as a grid.
+const GRID_FROM: usize = 24;
+
+/// Columns of a grid picker on a screen `width` wide: as many cells of the longest
+/// option as fit in the popup.
+pub fn grid_columns(options: &[String], width: u16) -> usize {
+    let cell = options.iter().map(|o| o.chars().count()).max().unwrap_or(1) + 2;
+    let inner = usize::from(width.saturating_sub(6));
+    (inner / cell.max(1)).max(1)
 }
 
 impl Picker {
@@ -177,6 +190,8 @@ pub struct Wizard {
     pub install: Option<Install>,
     /// Network state shown on the welcome page.
     pub network: String,
+    /// Terminal width, for grid pickers (set by the run loop).
+    pub width: u16,
     /// The loop should exit.
     pub quit: bool,
     /// For the run loop.
@@ -203,6 +218,7 @@ impl Wizard {
             status: None,
             install: None,
             network: String::new(),
+            width: 80,
             quit: false,
             request: None,
         }
@@ -496,6 +512,7 @@ impl Wizard {
         };
         match f.kind {
             Kind::Choice { options, current } => {
+                let grid = options.len() > GRID_FROM;
                 self.popup = Some(Popup::Picker(Picker {
                     field: f.id,
                     title: f.label.clone(),
@@ -503,6 +520,7 @@ impl Wizard {
                     filter: String::new(),
                     index: current,
                     picked: None,
+                    grid,
                 }));
             }
             Kind::Multi { options, picked } => {
@@ -513,6 +531,7 @@ impl Wizard {
                     filter: String::new(),
                     index: 0,
                     picked: Some(picked),
+                    grid: false,
                 }));
             }
             Kind::Text => {
@@ -720,14 +739,23 @@ impl Wizard {
             },
             Popup::Picker(pk) => {
                 let visible = pk.visible();
+                let last = visible.len().saturating_sub(1);
+                // In a grid, Up/Down move a row and Left/Right a cell.
+                let row = if pk.grid {
+                    grid_columns(&pk.options, self.width)
+                } else {
+                    1
+                };
                 match k.code {
                     KeyCode::Esc => self.popup = None,
-                    KeyCode::Up => pk.index = pk.index.saturating_sub(1),
-                    KeyCode::Down => pk.index = (pk.index + 1).min(visible.len().saturating_sub(1)),
-                    KeyCode::PageUp => pk.index = pk.index.saturating_sub(15),
-                    KeyCode::PageDown => {
-                        pk.index = (pk.index + 15).min(visible.len().saturating_sub(1))
-                    }
+                    KeyCode::Up => pk.index = pk.index.saturating_sub(row),
+                    KeyCode::Down => pk.index = (pk.index + row).min(last),
+                    KeyCode::Left if pk.grid => pk.index = pk.index.saturating_sub(1),
+                    KeyCode::Right if pk.grid => pk.index = (pk.index + 1).min(last),
+                    KeyCode::Home => pk.index = 0,
+                    KeyCode::End => pk.index = last,
+                    KeyCode::PageUp => pk.index = pk.index.saturating_sub(15 * row),
+                    KeyCode::PageDown => pk.index = (pk.index + 15 * row).min(last),
                     KeyCode::Char(' ') if pk.picked.is_some() => {
                         if let (Some(picked), Some(&o)) = (&mut pk.picked, visible.get(pk.index)) {
                             picked[o] = !picked[o];
@@ -924,6 +952,8 @@ Keys
 
 Lists
   type              filter
+  arrows            move (long lists are grids: Left/Right too)
+  Home / End        first / last
   Space             pick (multi-select lists)
   Enter             done
 

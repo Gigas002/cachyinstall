@@ -43,6 +43,7 @@ pub fn run(session: Session) -> io::Result<()> {
 fn event_loop(term: &mut DefaultTerminal, w: &mut Wizard) -> io::Result<()> {
     let (tx, rx) = mpsc::channel::<Msg>();
     while !w.quit {
+        w.width = term.size()?.width;
         term.draw(|f| render::draw(f, w))?;
         // Install events arrive in bursts; take them all before redrawing.
         while let Ok(m) = rx.try_recv() {

@@ -706,3 +706,45 @@ fn press_ctrl_u_and_type(w: &mut Wizard, s: &str) {
     typing(w, s);
     press(w, KeyCode::Enter);
 }
+
+#[test]
+fn long_choices_open_as_a_filterable_grid() {
+    let mut s = session(Answers::default());
+    s.hardware.timezones = (0..300).map(|i| format!("Zone/City{i:03}")).collect();
+    s.hardware.timezones.push("UTC".into());
+    let mut w = Wizard::new(s);
+    w.width = 100;
+    w.go(Page::Locale);
+    focus(&mut w, FieldId::Timezone);
+    press(&mut w, KeyCode::Enter);
+    let Some(Popup::Picker(pk)) = &w.popup else {
+        panic!("{:?}", w.popup)
+    };
+    assert!(pk.grid);
+    let cols = super::wizard::grid_columns(&pk.options, 100);
+    assert!(cols >= 5, "{cols} columns");
+    let start = pk.index;
+    press(&mut w, KeyCode::Down);
+    press(&mut w, KeyCode::Right);
+    let Some(Popup::Picker(pk)) = &w.popup else {
+        panic!()
+    };
+    assert_eq!(pk.index, (start + cols + 1).min(300));
+    // Typing narrows it; the screen shows how many are left.
+    w.popup = None;
+    press(&mut w, KeyCode::Enter);
+    typing(&mut w, "city12");
+    let sc = screen(&w, 100, 30);
+    assert!(sc.contains("filter: city12_  (10 of 301)"), "{sc}");
+    assert!(
+        sc.contains("Zone/City120") && sc.contains("Zone/City129"),
+        "{sc}"
+    );
+    press(&mut w, KeyCode::Right);
+    press(&mut w, KeyCode::Enter);
+    assert_eq!(w.session.answers.locale.timezone, "Zone/City121");
+    // Short lists stay plain lists.
+    focus(&mut w, FieldId::Keymap);
+    press(&mut w, KeyCode::Enter);
+    assert!(matches!(&w.popup, Some(Popup::Picker(pk)) if !pk.grid));
+}
