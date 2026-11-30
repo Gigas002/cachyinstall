@@ -398,20 +398,6 @@ description = "Control and monitor S.M.A.R.T. enabled ATA and SCSI Hard Drives"
 selected = true
 
 [[category.item]]
-id = "unrar"
-description = "The RAR uncompression program"
-
-[[category.item]]
-id = "unzip"
-description = "For extracting and viewing files in .zip archives"
-selected = true
-
-[[category.item]]
-id = "zip"
-description = "Compressor/archiver for creating and modifying zipfiles"
-selected = true
-
-[[category.item]]
 id = "exfatprogs"
 description = "exFAT filesystem userspace utilities for the Linux Kernel exfat driver"
 selected = true
@@ -1012,6 +998,90 @@ requires = ["visual-editors/zed"]
 dotfiles = ["HOME/.config/zed"]
 
 [[category]]
+id = "archivers"
+name = "Archivers"
+description = "Pack and unpack archives (tar is always there)."
+
+[[category.item]]
+id = "7zip"
+description = "File archiver for extremely high compression"
+selected = true
+
+[[category.item]]
+id = "zip"
+description = "Compressor/archiver for creating and modifying zipfiles"
+selected = true
+
+[[category.item]]
+id = "unzip"
+description = "For extracting and viewing files in .zip archives"
+selected = true
+
+[[category.item]]
+id = "unrar"
+description = "The RAR uncompression program"
+
+[[category.item]]
+id = "ouch"
+description = "Compress and decompress most formats with one command (ouch)"
+
+[[category.item]]
+id = "unarchiver"
+description = "unar and lsar: unpack almost any archive"
+
+[[category]]
+id = "file-managers"
+name = "File managers"
+description = "Browse files, in the terminal or a window."
+
+[[category.item]]
+id = "yazi"
+description = "Blazing fast terminal file manager written in Rust, based on async I/O"
+
+[[category.item]]
+id = "yazi-config"
+name = "yazi config"
+description = "Your config from software-and-services"
+requires = ["file-managers/yazi"]
+dotfiles = ["HOME/.config/yazi"]
+
+[[category.item]]
+id = "xdg-desktop-portal-termfilechooser"
+description = "xdg-desktop-portal backend for your favorite terminal file chooser (hunkyburrito fork)"
+aur = ["xdg-desktop-portal-termfilechooser"]
+
+[[category.item]]
+id = "termfilechooser-config"
+name = "termfilechooser config"
+description = "Your config from software-and-services"
+requires = ["file-managers/xdg-desktop-portal-termfilechooser"]
+dotfiles = ["HOME/.config/xdg-desktop-portal-termfilechooser"]
+
+[[category.item]]
+id = "lf"
+description = "Terminal file manager inspired by ranger, in Go"
+
+[[category.item]]
+id = "nnn"
+description = "The unorthodox terminal file manager"
+
+[[category.item]]
+id = "ranger"
+description = "Terminal file manager with vi key bindings"
+
+[[category.item]]
+id = "dolphin"
+description = "KDE's file manager"
+
+[[category.item]]
+id = "nautilus"
+description = "GNOME's file manager (Files)"
+
+[[category.item]]
+id = "thunar"
+description = "Xfce's file manager"
+
+[[category]]
 id = "g-tools"
 name = "Gigas002: own tools"
 description = "Your own programs (AUR)."
@@ -1187,11 +1257,6 @@ name = "Gigas002: CLI"
 description = "Command-line tools you use."
 
 [[category.item]]
-id = "7zip"
-description = "File archiver for extremely high compression"
-selected = true
-
-[[category.item]]
 id = "atuin"
 description = "Magical shell history"
 
@@ -1292,17 +1357,6 @@ description = "An extremely fast Python package installer and resolver written i
 [[category.item]]
 id = "deno"
 description = "A secure runtime for JavaScript and TypeScript"
-
-[[category.item]]
-id = "yazi"
-description = "Blazing fast terminal file manager written in Rust, based on async I/O"
-
-[[category.item]]
-id = "yazi-config"
-name = "yazi config"
-description = "Your config from software-and-services"
-requires = ["g-cli/yazi"]
-dotfiles = ["HOME/.config/yazi"]
 
 [[category.item]]
 id = "yt-dlp"
@@ -1423,18 +1477,6 @@ description = "hyprland’s GPU-accelerated screen locking utility"
 [[category.item]]
 id = "hyprpolkitagent"
 description = "Simple polkit authentication agent for Hyprland, written in QT/QML"
-
-[[category.item]]
-id = "xdg-desktop-portal-termfilechooser"
-description = "xdg-desktop-portal backend for your favorite terminal file chooser (hunkyburrito fork)"
-aur = ["xdg-desktop-portal-termfilechooser"]
-
-[[category.item]]
-id = "termfilechooser-config"
-name = "termfilechooser config"
-description = "Your config from software-and-services"
-requires = ["g-desktop/xdg-desktop-portal-termfilechooser"]
-dotfiles = ["HOME/.config/xdg-desktop-portal-termfilechooser"]
 
 [[category.item]]
 id = "qt6ct"
