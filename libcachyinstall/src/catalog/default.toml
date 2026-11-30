@@ -1751,9 +1751,9 @@ id = "zenity"
 description = "Display graphical dialog boxes from shell scripts"
 
 [[category]]
-id = "g-fonts"
-name = "Gigas002: fonts"
-description = "Fonts for a graphical session."
+id = "fonts"
+name = "Fonts"
+description = "Fonts and your fontconfig."
 
 [[category.item]]
 id = "ttf-cascadia-code-nerd"
@@ -1796,6 +1796,10 @@ id = "fontconfig-config"
 name = "fontconfig config"
 description = "Your fonts.conf (Noto and Caskaydia nerd fonts as defaults)"
 dotfiles = ["HOME/.config/fontconfig"]
+
+[[category.item]]
+id = "ttf-jetbrains-mono-nerd"
+description = "JetBrains Mono with Nerd Font icons"
 
 [[category]]
 id = "themes"
