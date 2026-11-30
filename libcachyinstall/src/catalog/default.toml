@@ -1195,6 +1195,41 @@ id = "poppler-glib"
 description = "Poppler glib bindings"
 
 [[category]]
+id = "theming"
+name = "Theming"
+description = "Tools that apply themes to Qt and GTK programs."
+
+[[category.item]]
+id = "kvantum"
+description = "SVG-based theme engine for Qt6 (including config tool and extra themes)"
+
+[[category.item]]
+id = "kvantum-config"
+name = "kvantum config"
+description = "Your config from software-and-services"
+requires = ["theming/kvantum"]
+dotfiles = ["HOME/.config/Kvantum"]
+
+[[category.item]]
+id = "qt6ct"
+description = "Qt 6 Configuration Utility"
+
+[[category.item]]
+id = "qt6ct-config"
+name = "qt6ct config"
+description = "Your config from software-and-services"
+requires = ["theming/qt6ct"]
+dotfiles = ["HOME/.config/qt6ct"]
+
+[[category.item]]
+id = "qt5ct"
+description = "Qt5 configuration tool (for Qt5 programs)"
+
+[[category.item]]
+id = "nwg-look"
+description = "GTK settings editor for wlroots compositors"
+
+[[category]]
 id = "g-tools"
 name = "Gigas002: own tools"
 description = "Your own programs (AUR)."
@@ -1580,28 +1615,6 @@ id = "hyprpolkitagent"
 description = "Simple polkit authentication agent for Hyprland, written in QT/QML"
 
 [[category.item]]
-id = "qt6ct"
-description = "Qt 6 Configuration Utility"
-
-[[category.item]]
-id = "qt6ct-config"
-name = "qt6ct config"
-description = "Your config from software-and-services"
-requires = ["g-desktop/qt6ct"]
-dotfiles = ["HOME/.config/qt6ct"]
-
-[[category.item]]
-id = "kvantum"
-description = "SVG-based theme engine for Qt6 (including config tool and extra themes)"
-
-[[category.item]]
-id = "kvantum-config"
-name = "kvantum config"
-description = "Your config from software-and-services"
-requires = ["g-desktop/kvantum"]
-dotfiles = ["HOME/.config/Kvantum"]
-
-[[category.item]]
 id = "brightnessctl"
 description = "Lightweight brightness control tool"
 
@@ -1677,9 +1690,9 @@ description = "Your fonts.conf (Noto and Caskaydia nerd fonts as defaults)"
 dotfiles = ["HOME/.config/fontconfig"]
 
 [[category]]
-id = "g-sweet"
-name = "Gigas002: Sweet theme"
-description = "The Sweet theme family (AUR)."
+id = "themes"
+name = "Sweet themes"
+description = "The Sweet GTK, Kvantum, KDE, cursor and icon themes (AUR)."
 
 [[category.item]]
 id = "sweet-gtk-theme-git"
