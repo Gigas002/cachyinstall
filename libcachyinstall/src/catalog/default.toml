@@ -483,6 +483,19 @@ selected = true
 id = "realtime-privileges"
 description = "Realtime privileges for users"
 
+[[category.item]]
+id = "pavuc-git"
+description = "A pavucontrol analogue TUI built with ratatui"
+aur = ["pavuc-git"]
+
+[[category.item]]
+id = "wiremix"
+description = "TUI mixer for PipeWire"
+
+[[category.item]]
+id = "pavucontrol"
+description = "PulseAudio/PipeWire volume control"
+
 [[category]]
 id = "hardware"
 name = "Hardware"
@@ -1892,11 +1905,6 @@ name = "lootrs config"
 description = "Your config from software-and-services"
 requires = ["g-tools/lootrs-git"]
 dotfiles = ["HOME/.config/lootrs"]
-
-[[category.item]]
-id = "pavuc-git"
-description = "A pavucontrol analogue TUI built with ratatui"
-aur = ["pavuc-git"]
 
 [[category.item]]
 id = "scanmem-rs-git"
