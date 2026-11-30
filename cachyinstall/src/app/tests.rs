@@ -55,3 +55,28 @@ fn closed_stdout_is_not_an_error() {
     }
     assert!(write_out(&mut Closed, "x").is_ok());
 }
+
+#[test]
+fn multilib_items_are_checked_only_with_a_multilib_database() {
+    let c = Catalog::parse(
+        r#"
+[[category]]
+id = "g"
+name = "G"
+
+[[category.item]]
+id = "steam"
+multilib = true
+
+[[category.item]]
+id = "gamemode"
+"#,
+        "test",
+    )
+    .unwrap();
+    assert_eq!(
+        packages_to_check(&c, true),
+        (vec!["gamemode", "steam"], 0, 0)
+    );
+    assert_eq!(packages_to_check(&c, false), (vec!["gamemode"], 0, 1));
+}

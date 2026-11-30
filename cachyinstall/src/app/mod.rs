@@ -274,18 +274,30 @@ fn install_unattended(s: &Session, out: &mut dyn Write) -> Result<(), AppError> 
     }
 }
 
-/// `catalog check`: every repository package must be in the sync databases.
-fn check_catalog(c: &Catalog, out: &mut dyn Write) -> Result<(), AppError> {
+/// Repository packages `catalog check` looks up, and how many AUR packages, PKGBUILDs
+/// and (without a multilib database here) multilib items' packages it can't.
+pub fn packages_to_check(c: &Catalog, multilib_here: bool) -> (Vec<&str>, usize, usize) {
     let mut repo: Vec<&str> = Vec::new();
-    let mut other = 0;
+    let (mut other, mut multilib) = (0, 0);
     for cat in &c.categories {
         for i in &cat.items {
-            repo.extend(i.repo_packages());
+            if i.multilib && !multilib_here {
+                multilib += i.repo_packages().len();
+            } else {
+                repo.extend(i.repo_packages());
+            }
             other += i.aur.len() + i.pkgbuilds.len();
         }
     }
     repo.sort_unstable();
     repo.dedup();
+    (repo, other, multilib)
+}
+
+/// `catalog check`: every repository package must be in the sync databases.
+fn check_catalog(c: &Catalog, out: &mut dyn Write) -> Result<(), AppError> {
+    let multilib_here = std::path::Path::new("/var/lib/pacman/sync/multilib.db").exists();
+    let (repo, other, multilib) = packages_to_check(c, multilib_here);
     let output = Command::new("pacman")
         .arg("-Si")
         .arg("--")
@@ -298,6 +310,11 @@ fn check_catalog(c: &Catalog, out: &mut dyn Write) -> Result<(), AppError> {
         repo.len(),
         missing.len()
     );
+    if multilib > 0 {
+        text.push_str(&format!(
+            "{multilib} multilib packages not checked: this system has no multilib database\n"
+        ));
+    }
     for m in &missing {
         text.push_str(&format!("missing: {m}\n"));
     }
