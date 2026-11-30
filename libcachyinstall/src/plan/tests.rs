@@ -322,8 +322,8 @@ fn aur_and_pkgbuilds_with_paru() {
         &[
             "aur-helper/paru",
             "bars/abar-git",
-            "g-tools/tgrs-git",
-            "g-tools/concord-client",
+            "social/tgrs-git",
+            "social/concord-client",
             "shell/fish",
         ],
     );
@@ -358,7 +358,7 @@ fn aur_and_pkgbuilds_with_paru() {
 #[test]
 fn pkgbuilds_without_a_capable_helper_use_makepkg() {
     let mut a = answers();
-    select(&mut a, &["aur-helper/aura", "g-tools/tgrs-git"]);
+    select(&mut a, &["aur-helper/aura", "social/tgrs-git"]);
     let p = plan(&a);
     has_line(
         &p,
@@ -624,7 +624,7 @@ fn failed_aur_builds_still_remove_the_build_sudoers() {
     let mut a = answers();
     select(
         &mut a,
-        &["aur-helper/paru", "bars/abar-git", "g-tools/tgrs-git"],
+        &["aur-helper/paru", "bars/abar-git", "social/tgrs-git"],
     );
     let p = plan(&a);
     let mut r = FailBuilds(Vec::new());
@@ -792,7 +792,7 @@ fn multilib_off_by_default_and_no_x11_drivers() {
 #[test]
 fn private_pkgbuilds_become_a_paru_repository() {
     let mut a = answers();
-    select(&mut a, &["aur-helper/paru", "g-tools/tgrs-git"]);
+    select(&mut a, &["aur-helper/paru", "social/tgrs-git"]);
     let p = plan(&a);
     let l = has_line(&p, "[$2]");
     assert!(l.starts_with("arch-chroot /mnt sh -c"), "{l}");
@@ -803,7 +803,7 @@ fn private_pkgbuilds_become_a_paru_repository() {
         &mut a,
         &[
             "aur-helper/paru",
-            "g-tools/tgrs-git",
+            "social/tgrs-git",
             "packaging/paru-config",
         ],
     );
@@ -815,7 +815,7 @@ fn private_pkgbuilds_become_a_paru_repository() {
     );
     // yay has no local repositories; AUR-only picks have nothing to add.
     let mut a = answers();
-    select(&mut a, &["aur-helper/yay", "g-tools/tgrs-git"]);
+    select(&mut a, &["aur-helper/yay", "social/tgrs-git"]);
     no_line(&plan(&a), "[$2]");
     let mut a = answers();
     select(&mut a, &["aur-helper/paru", "bars/abar-git"]);
@@ -823,7 +823,7 @@ fn private_pkgbuilds_become_a_paru_repository() {
     // Another repositories folder.
     let mut a = answers();
     a.repos_dir = "src".into();
-    select(&mut a, &["aur-helper/paru", "g-tools/tgrs-git"]);
+    select(&mut a, &["aur-helper/paru", "social/tgrs-git"]);
     has_line(
         &plan(&a),
         "git clone --depth 1 https://github.com/Gigas002/software-and-services.git /home/gigas/src/software-and-services",

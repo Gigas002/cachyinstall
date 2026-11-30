@@ -1430,6 +1430,60 @@ description = "Interactive terminal disk-space navigator (diskonaut fork)"
 aur = ["diskonaut-ng-git"]
 
 [[category]]
+id = "social"
+name = "Social"
+description = "Chat clients."
+
+[[category.item]]
+id = "telegram-desktop"
+description = "Official Telegram Desktop client"
+
+[[category.item]]
+id = "tgrs-git"
+description = "A simple TUI for Telegram"
+pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/tgrs-git" }]
+
+[[category.item]]
+id = "tgrs-config"
+name = "tgrs config"
+description = "Your config from software-and-services"
+requires = ["social/tgrs-git"]
+dotfiles = ["HOME/.config/tgrs"]
+
+[[category.item]]
+id = "telegram-tdlib"
+description = "Cross-platform library for building Telegram clients"
+aur = ["telegram-tdlib"]
+
+[[category.item]]
+id = "discord"
+description = "Discord's official client"
+
+[[category.item]]
+id = "concord-client"
+description = "A feature-rich TUI client for Discord"
+pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/concord-client" }]
+
+[[category.item]]
+id = "concord-config"
+name = "concord config"
+description = "Your config from software-and-services"
+requires = ["social/concord-client"]
+dotfiles = ["HOME/.config/concord/config.toml"]
+
+[[category.item]]
+id = "acheron"
+description = "Discord client in C++ and Qt 6 (AUR)"
+packages = []
+aur = ["acheron-git"]
+
+[[category.item]]
+id = "discordo"
+description = "Terminal Discord client (AUR)"
+packages = []
+aur = ["discordo-git"]
+
+[[category]]
 id = "g-tools"
 name = "Gigas002: own tools"
 description = "Your own programs (AUR)."
@@ -1521,30 +1575,6 @@ dotfiles = ["HOME/.config/wayshot"]
 id = "waysip-git"
 description = "A wayland-native, blazing-fast area selection tool"
 aur = ["waysip-git"]
-
-[[category.item]]
-id = "tgrs-git"
-description = "A simple TUI for Telegram"
-pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/tgrs-git" }]
-
-[[category.item]]
-id = "tgrs-config"
-name = "tgrs config"
-description = "Your config from software-and-services"
-requires = ["g-tools/tgrs-git"]
-dotfiles = ["HOME/.config/tgrs"]
-
-[[category.item]]
-id = "concord-client"
-description = "A feature-rich TUI client for Discord"
-pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/concord-client" }]
-
-[[category.item]]
-id = "concord-config"
-name = "concord config"
-description = "Your config from software-and-services"
-requires = ["g-tools/concord-client"]
-dotfiles = ["HOME/.config/concord/config.toml"]
 
 [[category]]
 id = "g-cli"
@@ -1827,15 +1857,6 @@ dotfiles = ["HOME/.config/mozilla"]
 id = "thorium-browser-bin"
 description = "Chromium fork focused on high performance and security"
 aur = ["thorium-browser-bin"]
-
-[[category.item]]
-id = "telegram-desktop"
-description = "Official Telegram Desktop client"
-
-[[category.item]]
-id = "telegram-tdlib"
-description = "Cross-platform library for building Telegram clients"
-aur = ["telegram-tdlib"]
 
 [[category]]
 id = "g-gaming"

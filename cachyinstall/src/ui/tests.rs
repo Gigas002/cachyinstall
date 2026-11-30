@@ -802,7 +802,7 @@ fn multilib_items_ask_before_turning_it_on() {
 fn private_pkgbuilds_ask_once_and_show_where_they_go() {
     let mut w = blank();
     w.session.answers.user.name = "gigas".into();
-    let tgrs = ItemRef::new("g-tools", "tgrs-git");
+    let tgrs = ItemRef::new("social", "tgrs-git");
     w.toggle_item(&tgrs);
     let Some(Popup::ConfirmPrivate { path, name, .. }) = &w.popup else {
         panic!("{:?}", w.popup)
@@ -818,7 +818,7 @@ fn private_pkgbuilds_ask_once_and_show_where_they_go() {
     press(&mut w, KeyCode::Char('y'));
     assert!(w.selection.contains(&tgrs));
     // Not asked again.
-    let concord = ItemRef::new("g-tools", "concord-client");
+    let concord = ItemRef::new("social", "concord-client");
     w.toggle_item(&concord);
     assert!(w.popup.is_none() && w.selection.contains(&concord));
     // The folder is on the User page, and follows the documents folder by default.
