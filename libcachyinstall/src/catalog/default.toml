@@ -1082,6 +1082,119 @@ id = "thunar"
 description = "Xfce's file manager"
 
 [[category]]
+id = "media"
+name = "Media"
+description = "Players, viewers, image and video tools."
+
+[[category.item]]
+id = "mpv"
+description = "a free, open source, and cross-platform media player"
+
+[[category.item]]
+id = "mpv-config"
+name = "mpv config"
+description = "Your config from software-and-services"
+requires = ["media/mpv"]
+dotfiles = ["HOME/.config/mpv"]
+
+[[category.item]]
+id = "mpv-mpris"
+description = "MPRIS plugin for mpv"
+
+[[category.item]]
+id = "ff2mpv-rust"
+description = "Native messaging host for ff2mpv written in Rust"
+aur = ["ff2mpv-rust"]
+
+[[category.item]]
+id = "ff2mpv-rust-config"
+name = "ff2mpv-rust config"
+description = "Your config from software-and-services"
+requires = ["media/ff2mpv-rust"]
+dotfiles = ["HOME/.config/ff2mpv-rust.json"]
+
+[[category.item]]
+id = "imgvwr-git"
+description = "Minimal Wayland image viewer"
+aur = ["imgvwr-git"]
+
+[[category.item]]
+id = "imgvwr-config"
+name = "imgvwr config"
+description = "Your config from software-and-services"
+requires = ["media/imgvwr-git"]
+dotfiles = ["HOME/.config/imgvwr"]
+
+[[category.item]]
+id = "libvips"
+description = "A fast image processing library with low memory needs"
+
+[[category.item]]
+id = "obs-studio"
+description = "Free, open source software for live streaming and recording"
+
+[[category.item]]
+id = "imv"
+description = "Image viewer for Wayland"
+
+[[category.item]]
+id = "imagemagick"
+description = "Create, edit and convert images from the command line"
+
+[[category.item]]
+id = "libjxl"
+description = "JPEG XL tools (cjxl, djxl)"
+
+[[category.item]]
+id = "ffmpeg"
+description = "Record, convert and stream audio and video"
+
+[[category]]
+id = "codecs"
+name = "Codecs"
+description = "Formats for programs that use GStreamer and image libraries."
+
+[[category.item]]
+id = "gst-libav"
+description = "Multimedia graph framework - libav plugin"
+
+[[category.item]]
+id = "gst-plugin-pipewire"
+description = "Multimedia graph framework - pipewire plugin"
+
+[[category.item]]
+id = "gst-plugin-va"
+description = "Multimedia graph framework - va plugin"
+
+[[category.item]]
+id = "gst-plugins-base"
+description = "Multimedia graph framework - base plugins"
+
+[[category.item]]
+id = "gst-plugins-good"
+description = "Multimedia graph framework - good plugins"
+
+[[category.item]]
+id = "gst-plugins-bad"
+description = "Multimedia graph framework - bad plugins"
+
+[[category.item]]
+id = "gst-plugins-ugly"
+description = "Multimedia graph framework - ugly plugins"
+
+[[category.item]]
+id = "libwebp-utils"
+description = "WebP image codec library"
+
+[[category.item]]
+id = "libopenraw"
+description = "Library for decoding RAW files"
+
+[[category.item]]
+id = "poppler-glib"
+description = "Poppler glib bindings"
+
+[[category]]
 id = "g-tools"
 name = "Gigas002: own tools"
 description = "Your own programs (AUR)."
@@ -1129,18 +1242,6 @@ aur = ["fuzzylite-git"]
 id = "gaki-git"
 description = "Headless Steam launcher and library manager: CLI and TUI"
 aur = ["gaki-git"]
-
-[[category.item]]
-id = "imgvwr-git"
-description = "Minimal Wayland image viewer"
-aur = ["imgvwr-git"]
-
-[[category.item]]
-id = "imgvwr-config"
-name = "imgvwr config"
-description = "Your config from software-and-services"
-requires = ["g-tools/imgvwr-git"]
-dotfiles = ["HOME/.config/imgvwr"]
 
 [[category.item]]
 id = "lootrs-git"
@@ -1614,86 +1715,6 @@ aur = ["sweet-kde-theme-git"]
 id = "candy-icons-git"
 description = "Sweet gradient icons"
 aur = ["candy-icons-git"]
-
-[[category]]
-id = "g-media"
-name = "Gigas002: media"
-description = "Media playback and capture."
-
-[[category.item]]
-id = "mpv"
-description = "a free, open source, and cross-platform media player"
-
-[[category.item]]
-id = "mpv-config"
-name = "mpv config"
-description = "Your config from software-and-services"
-requires = ["g-media/mpv"]
-dotfiles = ["HOME/.config/mpv"]
-
-[[category.item]]
-id = "mpv-mpris"
-description = "MPRIS plugin for mpv"
-
-[[category.item]]
-id = "ff2mpv-rust"
-description = "Native messaging host for ff2mpv written in Rust"
-aur = ["ff2mpv-rust"]
-
-[[category.item]]
-id = "ff2mpv-rust-config"
-name = "ff2mpv-rust config"
-description = "Your config from software-and-services"
-requires = ["g-media/ff2mpv-rust"]
-dotfiles = ["HOME/.config/ff2mpv-rust.json"]
-
-[[category.item]]
-id = "obs-studio"
-description = "Free, open source software for live streaming and recording"
-
-[[category.item]]
-id = "gst-libav"
-description = "Multimedia graph framework - libav plugin"
-
-[[category.item]]
-id = "gst-plugin-pipewire"
-description = "Multimedia graph framework - pipewire plugin"
-
-[[category.item]]
-id = "gst-plugin-va"
-description = "Multimedia graph framework - va plugin"
-
-[[category.item]]
-id = "gst-plugins-base"
-description = "Multimedia graph framework - base plugins"
-
-[[category.item]]
-id = "gst-plugins-good"
-description = "Multimedia graph framework - good plugins"
-
-[[category.item]]
-id = "gst-plugins-bad"
-description = "Multimedia graph framework - bad plugins"
-
-[[category.item]]
-id = "gst-plugins-ugly"
-description = "Multimedia graph framework - ugly plugins"
-
-[[category.item]]
-id = "libvips"
-description = "A fast image processing library with low memory needs"
-
-[[category.item]]
-id = "libwebp-utils"
-description = "WebP image codec library"
-
-[[category.item]]
-id = "libopenraw"
-description = "Library for decoding RAW files"
-
-[[category.item]]
-id = "poppler-glib"
-description = "Poppler glib bindings"
 
 [[category]]
 id = "g-apps"
