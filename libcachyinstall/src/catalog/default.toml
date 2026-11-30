@@ -410,9 +410,39 @@ id = "exfatprogs"
 description = "exFAT filesystem userspace utilities for the Linux Kernel exfat driver"
 selected = true
 
+[[category]]
+id = "ntfs"
+name = "NTFS driver"
+choice = "one"
+description = "Windows (NTFS) disks. Three drivers: ntfs-3g (old, FUSE, slow, most tested), ntfs3 (in the kernel since 5.15, fast, no fsck of its own), ntfs (new in-kernel read-write driver of Linux 7.x, fastest, experimental). Picks what `mount -t ntfs` and udisks use."
+
+[[category.item]]
+id = "none"
+name = "None"
+description = "No NTFS tools. The kernel's drivers stay available (mount -t ntfs3 / -t ntfs)."
+packages = []
+selected = true
+
 [[category.item]]
 id = "ntfs-3g"
-description = "NTFS FUSE driver"
+name = "ntfs-3g (old, stable)"
+description = "OLD: the FUSE driver since 2006. Slowest (userspace), but the most tested; its mount.ntfs helper takes over `mount -t ntfs`. With ntfsfix and mkntfs."
+packages = ["ntfs-3g"]
+commands = [["sh", "-c", "mkdir -p /etc/udisks2 && printf '[defaults]\\nntfs_drivers=ntfs\\n' > /etc/udisks2/mount_options.conf"]]
+
+[[category.item]]
+id = "ntfs3"
+name = "ntfs3 (kernel, mature)"
+description = "IN THE KERNEL since 5.15 (Paragon): fast, read-write. Use `-t ntfs3` in fstab; udisks prefers it. Tools (mkfs, fsck) from ntfsprogs-plus."
+packages = ["ntfsprogs-plus"]
+commands = [["sh", "-c", "mkdir -p /etc/udisks2 && printf '[defaults]\\nntfs_drivers=ntfs3\\n' > /etc/udisks2/mount_options.conf"]]
+
+[[category.item]]
+id = "ntfs"
+name = "ntfs (kernel, new, experimental)"
+description = "NEW, EXPERIMENTAL: the read-write rewrite of the old ntfs driver (ntfsplus), in the kernel since 7.x; `mount -t ntfs` and udisks use it. Back up first. Tools: ntfsprogs-plus (mkfs.ntfs, ntfsck)."
+packages = ["ntfsprogs-plus"]
+commands = [["sh", "-c", "mkdir -p /etc/udisks2 && printf '[defaults]\\nntfs_drivers=ntfs\\n' > /etc/udisks2/mount_options.conf"]]
 
 [[category]]
 id = "audio"

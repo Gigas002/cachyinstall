@@ -750,3 +750,17 @@ fn swap_file_and_default_zram() {
             .contains("/swapfile none swap defaults 0 0")
     );
 }
+
+#[test]
+fn ntfs_driver_choice_sets_udisks() {
+    let mut a = answers();
+    select(&mut a, &["ntfs/ntfs3"]);
+    let p = plan(&a);
+    let pkgs = has_line(&p, "pacman -Syu");
+    assert!(pkgs.split(' ').any(|w| w == "ntfsprogs-plus"), "{pkgs}");
+    assert!(!pkgs.split(' ').any(|w| w == "ntfs-3g"), "{pkgs}");
+    has_line(&p, "ntfs_drivers=ntfs3");
+    // None: nothing.
+    let p = plan(&answers());
+    no_line(&p, "ntfs_drivers");
+}
