@@ -1831,6 +1831,29 @@ packages = []
 aur = ["soteria-git"]
 
 [[category]]
+id = "lockers"
+name = "Screen lockers"
+description = "Lock the screen."
+
+[[category.item]]
+id = "hyprlock"
+description = "hyprland’s GPU-accelerated screen locking utility"
+
+[[category.item]]
+id = "swaylock"
+description = "Screen locker for Wayland"
+
+[[category.item]]
+id = "swaylock-effects"
+description = "swaylock with blur and effects (AUR)"
+packages = []
+aur = ["swaylock-effects"]
+
+[[category.item]]
+id = "gtklock"
+description = "GTK screen locker for Wayland"
+
+[[category]]
 id = "g-tools"
 name = "Gigas002: own tools"
 description = "Your own programs (AUR)."
@@ -1942,10 +1965,6 @@ description = "Graphical session pieces. Off by default: this system has no GUI 
 [[category.item]]
 id = "hypridle"
 description = "hyprland’s idle daemon"
-
-[[category.item]]
-id = "hyprlock"
-description = "hyprland’s GPU-accelerated screen locking utility"
 
 [[category]]
 id = "fonts"
