@@ -39,6 +39,7 @@ All notable changes to this project will be documented in this file.
 - Social: Telegram (telegram-desktop, tgrs with your config, TDLib), Discord (discord, concord with your config, acheron, discordo)
 - The fonts category is a plain "Fonts" category
 - Downloaders: yt-dlp (with its JavaScript helper), gallery-dl with your config, aria2, wget
+- Browsers: firefox with your profile settings, Thorium (AVX, AVX2 and SSE4 builds), Ladybird, carboxyl
 
 ### Changed
 

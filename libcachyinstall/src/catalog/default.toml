@@ -1512,14 +1512,56 @@ id = "wget"
 description = "Network utility to retrieve files from the web"
 
 [[category]]
-id = "g-tools"
-name = "Gigas002: own tools"
-description = "Your own programs (AUR)."
+id = "browsers"
+name = "Browsers"
+description = "Web browsers."
+
+[[category.item]]
+id = "firefox"
+description = "Fast, Private & Safe Web Browser"
+
+[[category.item]]
+id = "firefox-config"
+name = "firefox config"
+description = "Your user-overrides.js and extension backups (see its README)"
+requires = ["browsers/firefox"]
+dotfiles = ["HOME/.config/mozilla"]
+
+[[category.item]]
+id = "thorium-browser-bin"
+name = "thorium (AVX)"
+description = "Chromium fork focused on high performance and security"
+aur = ["thorium-browser-bin"]
+
+[[category.item]]
+id = "thorium-browser-avx2-bin"
+name = "thorium (AVX2)"
+description = "Thorium's AVX2 build (x86-64-v3 CPUs), AUR"
+packages = []
+aur = ["thorium-browser-avx2-bin"]
+
+[[category.item]]
+id = "thorium-browser-sse4-bin"
+name = "thorium (SSE4)"
+description = "Thorium's SSE4.1 build for older CPUs, AUR"
+packages = []
+aur = ["thorium-browser-sse4-bin"]
+
+[[category.item]]
+id = "ladybird"
+description = "Truly independent web browser (AUR, builds from source: slow)"
+packages = []
+aur = ["ladybird"]
 
 [[category.item]]
 id = "carboxyl-git"
 description = "Terminal browser built on Servo — community fork of Carbonyl"
 aur = ["carboxyl-git"]
+
+[[category]]
+id = "g-tools"
+name = "Gigas002: own tools"
+description = "Your own programs (AUR)."
 
 [[category.item]]
 id = "fuzzylite-git"
@@ -1860,27 +1902,6 @@ aur = ["sweet-kde-theme-git"]
 id = "candy-icons-git"
 description = "Sweet gradient icons"
 aur = ["candy-icons-git"]
-
-[[category]]
-id = "g-apps"
-name = "Gigas002: applications"
-description = "Graphical applications."
-
-[[category.item]]
-id = "firefox"
-description = "Fast, Private & Safe Web Browser"
-
-[[category.item]]
-id = "firefox-config"
-name = "firefox config"
-description = "Your user-overrides.js and extension backups (see its README)"
-requires = ["g-apps/firefox"]
-dotfiles = ["HOME/.config/mozilla"]
-
-[[category.item]]
-id = "thorium-browser-bin"
-description = "Chromium fork focused on high performance and security"
-aur = ["thorium-browser-bin"]
 
 [[category]]
 id = "g-gaming"
