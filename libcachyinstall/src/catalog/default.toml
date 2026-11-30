@@ -544,10 +544,6 @@ name = "Applications"
 description = "CachyOS's \"some applications\" group, minus the graphical ones."
 
 [[category.item]]
-id = "btop"
-description = "A monitor of system resources, bpytop ported to C++"
-
-[[category.item]]
 id = "duf"
 description = "Disk Usage/Free Utility"
 
@@ -576,10 +572,6 @@ name = "git config"
 description = "Your config from software-and-services"
 requires = ["apps/git"]
 dotfiles = ["HOME/.config/git"]
-
-[[category.item]]
-id = "glances"
-description = "CLI curses-based monitoring tool"
 
 [[category.item]]
 id = "hwinfo"
@@ -1310,6 +1302,34 @@ id = "wezterm"
 description = "GPU-accelerated terminal and multiplexer"
 
 [[category]]
+id = "process-monitors"
+name = "Process monitors"
+description = "Watch processes and resources (top is always there)."
+
+[[category.item]]
+id = "bottom"
+description = "A graphical process/system monitor"
+
+[[category.item]]
+id = "bottom-config"
+name = "bottom config"
+description = "Your config from software-and-services"
+requires = ["process-monitors/bottom"]
+dotfiles = ["HOME/.config/bottom"]
+
+[[category.item]]
+id = "btop"
+description = "A monitor of system resources, bpytop ported to C++"
+
+[[category.item]]
+id = "glances"
+description = "CLI curses-based monitoring tool"
+
+[[category.item]]
+id = "htop"
+description = "Interactive process viewer"
+
+[[category]]
 id = "g-tools"
 name = "Gigas002: own tools"
 description = "Your own programs (AUR)."
@@ -1462,17 +1482,6 @@ dotfiles = ["HOME/.config/atuin"]
 [[category.item]]
 id = "bluetui"
 description = "TUI for managing bluetooth devices"
-
-[[category.item]]
-id = "bottom"
-description = "A graphical process/system monitor"
-
-[[category.item]]
-id = "bottom-config"
-name = "bottom config"
-description = "Your config from software-and-services"
-requires = ["g-cli/bottom"]
-dotfiles = ["HOME/.config/bottom"]
 
 [[category.item]]
 id = "carapace-bin"

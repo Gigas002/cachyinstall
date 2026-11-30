@@ -34,6 +34,7 @@ All notable changes to this project will be documented in this file.
 - Theming (Kvantum, qt6ct with your configs, qt5ct, nwg-look) and the Sweet themes as their own category
 - Bars: waybar, ironbar, ashell, abar with your config, and trayd (tray) with your unit
 - Terminals: foot, kitty, alacritty, alacritty-kitty (your PKGBUILD) with your config, ghostty, wezterm
+- Process monitors: bottom with your config, htop, btop, glances (top is always there)
 
 ### Changed
 
