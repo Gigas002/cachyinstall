@@ -1559,6 +1559,41 @@ description = "Terminal browser built on Servo — community fork of Carbonyl"
 aur = ["carboxyl-git"]
 
 [[category]]
+id = "launchers"
+name = "Launchers"
+description = "Application launchers and menus."
+
+[[category.item]]
+id = "tofi"
+description = "Tiny rofi/dmenu replacement for wlroots compositors (AUR)"
+packages = []
+aur = ["tofi"]
+
+[[category.item]]
+id = "tofi-rs-git"
+description = "A Wayland application launcher — Rust port of tofi"
+aur = ["tofi-rs-git"]
+
+[[category.item]]
+id = "tofi-config"
+name = "tofi config"
+description = "Your config from software-and-services"
+requires = ["launchers/tofi-rs-git"]
+dotfiles = ["HOME/.config/tofi"]
+
+[[category.item]]
+id = "rofi"
+description = "Window switcher, launcher and dmenu replacement (Wayland support)"
+
+[[category.item]]
+id = "wofi"
+description = "Launcher for wlroots compositors"
+
+[[category.item]]
+id = "fuzzel"
+description = "Wayland launcher, fuzzy search"
+
+[[category]]
 id = "g-tools"
 name = "Gigas002: own tools"
 description = "Your own programs (AUR)."
@@ -1604,18 +1639,6 @@ aur = ["scanmem-rs-git"]
 id = "sruman-git"
 description = "Steam Linux Runtime manager and launcher for native games, without Steam"
 aur = ["sruman-git"]
-
-[[category.item]]
-id = "tofi-rs-git"
-description = "A Wayland application launcher — Rust port of tofi"
-aur = ["tofi-rs-git"]
-
-[[category.item]]
-id = "tofi-config"
-name = "tofi config"
-description = "Your config from software-and-services"
-requires = ["g-tools/tofi-rs-git"]
-dotfiles = ["HOME/.config/tofi"]
 
 [[category.item]]
 id = "wau-git"
