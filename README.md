@@ -55,7 +55,9 @@ Other options: `--catalog FILE` (your own catalog, see [docs/CATALOG.md](docs/CA
 
 In the TUI: Tab / Shift-Tab move between pages, arrows and Enter edit, Space toggles, F2
 saves the answers, F1 lists every key. On the packages page `/` searches every category.
-Installing asks you to type `yes`; erasing a disk in use (the live USB) is refused.
+Installing asks you to type `yes`; erasing a disk in use (the live USB) is refused. With
+"use existing partitions", the Disks page runs cfdisk on a disk and reads the partitions
+again afterwards.
 
 **Answers files** ([examples/answers.toml](examples/answers.toml)) hold everything the TUI
 asks, except secrets: passwords are crypt(3) hashes (`openssl passwd -6`), and an encrypted

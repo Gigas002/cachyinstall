@@ -831,3 +831,40 @@ fn private_pkgbuilds_ask_once_and_show_where_they_go() {
     press_ctrl_u_and_type(&mut w, "~/src/");
     assert_eq!(w.session.answers.repos_dir, "src");
 }
+
+#[test]
+fn cfdisk_runs_on_a_picked_disk_and_partitions_are_read_again() {
+    let mut w = blank();
+    w.go(Page::Disk);
+    focus(&mut w, FieldId::DiskMode);
+    press(&mut w, KeyCode::Right);
+    focus(&mut w, FieldId::Partition);
+    press(&mut w, KeyCode::Enter);
+    assert!(matches!(&w.popup, Some(Popup::Picker(pk)) if pk.field == FieldId::Partition));
+    // The live USB (/dev/sdc, last) is refused.
+    press(&mut w, KeyCode::End);
+    press(&mut w, KeyCode::Enter);
+    assert!(w.request.is_none());
+    assert!(w.status.as_ref().is_some_and(|(_, err)| *err));
+    press(&mut w, KeyCode::Enter);
+    typing(&mut w, "sda");
+    press(&mut w, KeyCode::Enter);
+    assert_eq!(w.request, Some(Request::Partition("/dev/sda".into())));
+    // Picks of partitions that are gone are dropped.
+    w.session.answers.disk = Layout::Manual {
+        esp: "/dev/nvme0n1p1".into(),
+        format_esp: false,
+        root: vec![
+            libcachyinstall::answers::Member::new("/dev/nvme0n1p4"),
+            libcachyinstall::answers::Member::new("/dev/sda1"),
+        ],
+    };
+    let mut disks = w.session.hardware.disks.clone();
+    disks[0].partitions.pop();
+    w.disks_changed(disks);
+    let Layout::Manual { esp, root, .. } = &w.session.answers.disk else {
+        panic!()
+    };
+    assert_eq!(esp, "/dev/nvme0n1p1");
+    assert!(root.is_empty(), "{root:?}");
+}

@@ -24,6 +24,7 @@ All notable changes to this project will be documented in this file.
 - An "NTFS driver" choice next to the filesystem tools: none, ntfs-3g (old, FUSE), ntfs3 (in the kernel since 5.15) or the new experimental in-kernel ntfs driver, each explained; it installs the matching tools and tells udisks which driver to use
 - Environment variables for every session (User page, `environment` in answers), written to /etc/environment.d; `~/.local/bin` is on `PATH` by default
 - Private PKGBUILDs (software-and-services' `PKGBUILDs/private`): picking one asks first, then paru gets them as a local `[private]` repository in paru.conf (the user's own when their paru config is picked); the catalog gained `private_repo`
+- "Use existing partitions" can partition a disk on the spot: a button runs cfdisk on the picked disk (not the one in use), then reads the partitions again and drops picks that are gone
 
 ### Changed
 

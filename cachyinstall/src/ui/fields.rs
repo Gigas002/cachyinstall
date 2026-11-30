@@ -88,6 +88,8 @@ pub enum FieldId {
     ManualEsp,
     FormatEsp,
     ManualRoot,
+    /// Runs cfdisk on a disk.
+    Partition,
     Filesystem,
     BcLabel,
     BcBlockSize,
@@ -624,7 +626,7 @@ fn disk_fields(w: &Wizard, f: &mut Vec<Field>) {
             options: modes,
             current: cur,
         },
-        "Erase a disk (new GPT: ESP + root), or pick partitions you made (cfdisk, gdisk).",
+        "Erase a disk (new GPT: ESP + root), or use partitions you make here with cfdisk (or made before).",
     ));
     let disks: Vec<String> = hw.disks.iter().map(disk_line).collect();
     match &a.disk {
@@ -671,6 +673,11 @@ fn disk_fields(w: &Wizard, f: &mut Vec<Field>) {
             format_esp,
             root,
         } => {
+            f.push(button(
+                FieldId::Partition,
+                "Partition a disk (cfdisk)...",
+                "Create, delete and resize partitions with cfdisk; the lists below are read again after it.",
+            ));
             let parts: Vec<&Partition> = hw.disks.iter().flat_map(|d| &d.partitions).collect();
             let lines: Vec<String> = parts.iter().map(|p| partition_line(p)).collect();
             let cur = parts.iter().position(|p| p.path == *esp);

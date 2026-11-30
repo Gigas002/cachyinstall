@@ -18,6 +18,8 @@ use crate::app::Session;
 pub enum Request {
     /// Leave the TUI, run nmtui, come back.
     Network,
+    /// Leave the TUI, run cfdisk on this disk, come back and read the disks again.
+    Partition(String),
     /// Run the plan in the background.
     Install(Box<Plan>),
     /// Leave the TUI and print this (dry run).
@@ -515,7 +517,16 @@ impl Wizard {
     }
 
     fn choose(&mut self, id: FieldId, options: &[String], i: usize) {
-        if id == FieldId::WipeDisk && self.session.hardware.disks.get(i).is_some_and(|d| d.in_use) {
+        let in_use = self.session.hardware.disks.get(i).is_some_and(|d| d.in_use);
+        if id == FieldId::Partition {
+            if in_use {
+                self.set_status("that disk is in use (mounted, or the live system)", true);
+            } else if let Some(d) = self.session.hardware.disks.get(i) {
+                self.request = Some(Request::Partition(d.path.clone()));
+            }
+            return;
+        }
+        if id == FieldId::WipeDisk && in_use {
             self.set_status(
                 "that disk is in use (mounted, or the live system); pick another",
                 true,
@@ -568,6 +579,24 @@ impl Wizard {
         match id {
             FieldId::Next => self.next_page(true),
             FieldId::Network => self.request = Some(Request::Network),
+            FieldId::Partition => {
+                let options: Vec<String> = self
+                    .session
+                    .hardware
+                    .disks
+                    .iter()
+                    .map(fields::disk_line)
+                    .collect();
+                self.popup = Some(Popup::Picker(Picker {
+                    field: FieldId::Partition,
+                    title: "Partition which disk? (cfdisk)".into(),
+                    options,
+                    filter: String::new(),
+                    index: 0,
+                    picked: None,
+                    grid: false,
+                }));
+            }
             FieldId::SaveAnswers => self.start_edit(
                 EditTarget::SavePath,
                 "cachyinstall-answers.toml".into(),
@@ -661,6 +690,24 @@ impl Wizard {
         self.page = Page::Install;
         self.status = None;
         self.request = Some(Request::Install(plan));
+    }
+
+    /// The disks after cfdisk ran: the picks of partitions that are gone are dropped.
+    pub fn disks_changed(&mut self, disks: Vec<libcachyinstall::hardware::Disk>) {
+        self.session.hardware.disks = disks;
+        let hw = &self.session.hardware;
+        let exists = |p: &str| hw.partition(p).is_some();
+        let a = &mut self.session.answers;
+        if let Layout::Manual { esp, root, .. } = &mut a.disk {
+            if !exists(esp) {
+                esp.clear();
+            }
+            root.retain(|m| exists(&m.device));
+        }
+        if !exists(&a.swap.partition) {
+            a.swap.partition.clear();
+        }
+        self.set_status("partitions read again", false);
     }
 
     /// Takes an install event.

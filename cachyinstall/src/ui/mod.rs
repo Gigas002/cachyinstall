@@ -79,6 +79,23 @@ fn event_loop(term: &mut DefaultTerminal, w: &mut Wizard) -> io::Result<()> {
                     };
                 }
             }
+            Some(Request::Partition(disk)) => {
+                if w.session.demo {
+                    w.status = Some((format!("demo: cfdisk {disk} is not started"), false));
+                } else {
+                    ratatui::try_restore()?;
+                    let r = Command::new("cfdisk").arg(&disk).status();
+                    // The kernel may still be rereading the table.
+                    let _ = Command::new("udevadm").arg("settle").status();
+                    *term = ratatui::try_init()?;
+                    term.clear()?;
+                    match (r, libcachyinstall::hardware::probe_disks()) {
+                        (Err(e), _) => w.status = Some((format!("cannot run cfdisk: {e}"), true)),
+                        (_, Err(e)) => w.status = Some((e.to_string(), true)),
+                        (Ok(_), Ok(disks)) => w.disks_changed(disks),
+                    }
+                }
+            }
             Some(Request::Install(plan)) => {
                 let tx = tx.clone();
                 let target = w.session.context.target.clone();

@@ -416,7 +416,7 @@ pub fn probe_lists() -> (Vec<String>, Vec<String>, Vec<String>) {
 
 /// Probes the real machine.
 pub fn probe() -> Result<Hardware> {
-    let disks = parse_lsblk(&run(LSBLK)?)?;
+    let disks = probe_disks()?;
     let cpuinfo = read("/proc/cpuinfo")?;
     let ld = run(&["/lib/ld-linux-x86-64.so.2", "--help"]).unwrap_or_default();
     let (locales, keymaps, timezones) = probe_lists();
@@ -429,6 +429,11 @@ pub fn probe() -> Result<Hardware> {
         keymaps,
         timezones,
     })
+}
+
+/// The disks and their partitions, as `lsblk` sees them now (after partitioning).
+pub fn probe_disks() -> Result<Vec<Disk>> {
+    parse_lsblk(&run(LSBLK)?)
 }
 
 #[cfg(test)]
