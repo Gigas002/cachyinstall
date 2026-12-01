@@ -145,7 +145,8 @@ packages = []
 [[category]]
 id = "kernel-source"
 name = "Kernels from source"
-description = "Kernels built from PKGBUILDs after the base install (an hour or more). Also on the Boot page."
+description = "Kernels built from PKGBUILDs after the base install (an hour or more). Picked on the Boot page, next to the other kernels."
+hidden = true
 
 [[category.item]]
 id = "linux-cachyos-bcachefs"

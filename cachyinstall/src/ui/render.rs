@@ -340,8 +340,8 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
     let [left, right] =
         Layout::horizontal([Constraint::Length(30), Constraint::Min(20)]).areas(lists);
     let filtering = !p.filter.is_empty();
-    let cats: Vec<ListItem> = c
-        .categories
+    let shown = w.package_categories();
+    let cats: Vec<ListItem> = shown
         .iter()
         .enumerate()
         .map(|(i, cat)| {
@@ -412,16 +412,14 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
     let title = if filtering {
         format!("Search \"{}\": {} items", p.filter, refs.len())
     } else {
-        c.categories
-            .get(p.category)
-            .map_or_else(String::new, |cat| {
-                let kind = if cat.choice == Choice::One {
-                    "pick one"
-                } else {
-                    "pick any"
-                };
-                format!("{} ({kind})", cat.name)
-            })
+        shown.get(p.category).map_or_else(String::new, |cat| {
+            let kind = if cat.choice == Choice::One {
+                "pick one"
+            } else {
+                "pick any"
+            };
+            format!("{} ({kind})", cat.name)
+        })
     };
     let mut is = ListState::default().with_selected(Some(p.item));
     f.render_stateful_widget(List::new(items).block(block(&title)), right, &mut is);
@@ -460,7 +458,7 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
                 Style::new().fg(DIM),
             ));
         }
-    } else if let Some(cat) = c.categories.get(p.category) {
+    } else if let Some(cat) = shown.get(p.category) {
         lines.push(Line::from(cat.description.clone()));
     }
     let extra = &w.session.answers.packages.extra;

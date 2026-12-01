@@ -283,9 +283,7 @@ fn single_choice_categories_keep_one_pick() {
     let mut w = blank();
     w.go(Page::Packages);
     let dm = w
-        .session
-        .catalog
-        .categories
+        .package_categories()
         .iter()
         .position(|c| c.id == "display-manager")
         .unwrap();
@@ -328,14 +326,12 @@ fn all_none_and_defaults() {
     let mut w = blank();
     w.go(Page::Packages);
     let apps = w
-        .session
-        .catalog
-        .categories
+        .package_categories()
         .iter()
         .position(|c| c.id == "search")
         .unwrap();
     w.packages.category = apps;
-    let n = w.session.catalog.categories[apps].items.len();
+    let n = w.package_categories()[apps].items.len();
     press(&mut w, KeyCode::Char('a'));
     assert_eq!(
         w.selection
@@ -907,4 +903,23 @@ fn cfdisk_runs_on_a_picked_disk_and_partitions_are_read_again() {
     };
     assert_eq!(esp, "/dev/nvme0n1p1");
     assert!(root.is_empty(), "{root:?}");
+}
+
+#[test]
+fn source_kernels_are_only_on_the_boot_page() {
+    let mut w = blank();
+    w.go(Page::Packages);
+    assert!(
+        w.package_categories()
+            .iter()
+            .all(|c| c.id != "kernel-source")
+    );
+    w.packages.filter = "bcachefs".into();
+    assert!(
+        w.visible_items()
+            .iter()
+            .all(|r| r.category != "kernel-source")
+    );
+    w.go(Page::Boot);
+    assert!(screen(&w, 100, 40).contains("linux-cachyos-bcachefs"));
 }

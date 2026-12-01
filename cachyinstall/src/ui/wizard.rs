@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 
 use libcachyinstall::answers::{Layout, RootLogin, Secret};
-use libcachyinstall::catalog::{Choice, ItemRef};
+use libcachyinstall::catalog::{Category, Choice, ItemRef};
 use libcachyinstall::disk;
 use libcachyinstall::plan::{self, Plan};
 use libcachyinstall::runner::Event;
@@ -875,13 +875,22 @@ impl Wizard {
         }
     }
 
+    /// The categories listed on the packages page, in order.
+    pub fn package_categories(&self) -> Vec<&Category> {
+        self.session
+            .catalog
+            .categories
+            .iter()
+            .filter(|c| !c.hidden)
+            .collect()
+    }
+
     /// Items shown in the right pane of the packages page.
     pub fn visible_items(&self) -> Vec<ItemRef> {
-        let c = &self.session.catalog;
+        let cats = self.package_categories();
         let f = self.packages.filter.to_lowercase();
         if f.is_empty() {
-            return c
-                .categories
+            return cats
                 .get(self.packages.category)
                 .map(|cat| {
                     cat.items
@@ -891,8 +900,7 @@ impl Wizard {
                 })
                 .unwrap_or_default();
         }
-        c.categories
-            .iter()
+        cats.into_iter()
             .flat_map(|cat| cat.items.iter().map(move |i| (cat, i)))
             .filter(|(_, i)| {
                 i.id.contains(&f)
@@ -1006,7 +1014,7 @@ impl Wizard {
     }
 
     fn packages_key(&mut self, k: KeyEvent) {
-        let ncat = self.session.catalog.categories.len();
+        let ncat = self.package_categories().len();
         let items = self.visible_items();
         let p = &mut self.packages;
         match k.code {
@@ -1046,7 +1054,8 @@ impl Wizard {
                 p.item = 0;
             }
             KeyCode::Char('a') if p.filter.is_empty() => {
-                if let Some(cat) = self.session.catalog.categories.get(p.category).cloned()
+                let at = p.category;
+                if let Some(cat) = self.package_categories().get(at).map(|c| (*c).clone())
                     && cat.choice == Choice::Many
                 {
                     let refs: Vec<ItemRef> = cat

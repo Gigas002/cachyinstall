@@ -48,6 +48,10 @@ pub struct Category {
     /// Whether any number of items or exactly one can be picked.
     #[serde(default)]
     pub choice: Choice,
+    /// Not listed on the Packages page: another page shows it (the source-built kernels
+    /// are on the Boot page).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hidden: bool,
     /// Items, in display order.
     #[serde(rename = "item", default)]
     pub items: Vec<Item>,
