@@ -39,7 +39,7 @@ All notable changes to this project will be documented in this file.
 - Social: Telegram (telegram-desktop, tgrs with its config, TDLib), Discord (discord, concord with its config, acheron, discordo)
 - The fonts category is a plain "Fonts" category
 - Downloaders: yt-dlp (with its JavaScript helper), gallery-dl with its config, aria2, wget
-- Browsers: firefox with its profile settings, Thorium (AVX, AVX2 and SSE4 builds), Ladybird, carboxyl
+- Browsers: firefox with its profile settings, Thorium (beta channel only, as upstream ships it: generic, AVX-512, AVX2, AVX and SSE4.1 builds), Ladybird, carboxyl
 - Launchers: tofi, tofi-rs with its config, rofi, wofi, fuzzel
 - Desktop utilities: screenshots (wayshot with its config, waysip, grim, slurp, swappy), clipboard (wl-clipboard, cliphist), brightnessctl, playerctl, zenity
 - netman (a TUI network applet) is in Network

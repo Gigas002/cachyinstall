@@ -1598,24 +1598,29 @@ requires = ["browsers/firefox"]
 dotfiles = ["HOME/.config/mozilla"]
 
 [[category.item]]
-id = "thorium-browser-bin"
-name = "thorium (AVX)"
-description = "Chromium fork focused on high performance and security"
-aur = ["thorium-browser-bin"]
+id = "thorium-browser-beta-bin"
+description = "Thorium (Chromium fork focused on performance), beta channel: Thorium only ships betas now. Pick the one build that matches the CPU"
+aur = ["thorium-browser-beta-bin"]
 
 [[category.item]]
-id = "thorium-browser-avx2-bin"
-name = "thorium (AVX2)"
-description = "Thorium's AVX2 build (x86-64-v3 CPUs), AUR"
-packages = []
-aur = ["thorium-browser-avx2-bin"]
+id = "thorium-browser-beta-avx512-bin"
+description = "Thorium's AVX-512 build (x86-64-v4 CPUs), beta channel"
+aur = ["thorium-browser-beta-avx512-bin"]
 
 [[category.item]]
-id = "thorium-browser-sse4-bin"
-name = "thorium (SSE4)"
-description = "Thorium's SSE4.1 build for older CPUs, AUR"
-packages = []
-aur = ["thorium-browser-sse4-bin"]
+id = "thorium-browser-beta-avx2-bin"
+description = "Thorium's AVX2 and FMA build (x86-64-v3 CPUs), beta channel"
+aur = ["thorium-browser-beta-avx2-bin"]
+
+[[category.item]]
+id = "thorium-browser-beta-avx-bin"
+description = "Thorium's AVX build (older CPUs with AVX), beta channel"
+aur = ["thorium-browser-beta-avx-bin"]
+
+[[category.item]]
+id = "thorium-browser-beta-sse4-bin"
+description = "Thorium's SSE4.1 build for CPUs without AVX, beta channel"
+aur = ["thorium-browser-beta-sse4-bin"]
 
 [[category.item]]
 id = "ladybird"
