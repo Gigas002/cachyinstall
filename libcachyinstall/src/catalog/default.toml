@@ -627,9 +627,9 @@ description = "Plymouth with the CachyOS boot animation"
 packages = ["plymouth", "cachyos-plymouth-bootanimation"]
 
 [[category]]
-id = "wayland"
-name = "Wayland basics"
-description = "Pieces every Wayland desktop uses: portals, Qt's Wayland platform, Xwayland for X11 programs. Off by default: no GUI unless you add one."
+id = "portals"
+name = "Portals"
+description = "xdg-desktop-portal and its backends: file pickers, screen sharing, settings for sandboxed and other apps. Pick the backend of your desktop."
 
 [[category.item]]
 id = "xdg-desktop-portal"
@@ -640,16 +640,70 @@ id = "xdg-desktop-portal-gtk"
 description = "A backend implementation for xdg-desktop-portal using GTK"
 
 [[category.item]]
+id = "xdg-desktop-portal-hyprland"
+description = "xdg-desktop-portal backend for Hyprland (screen sharing, global shortcuts)"
+
+[[category.item]]
+id = "xdg-desktop-portal-wlr"
+description = "xdg-desktop-portal backend for wlroots compositors such as Sway (screen sharing)"
+
+[[category.item]]
+id = "xdg-desktop-portal-gnome"
+description = "xdg-desktop-portal backend for GNOME, also niri's screen sharing"
+
+[[category.item]]
+id = "xdg-desktop-portal-kde"
+description = "xdg-desktop-portal backend for Qt/KF6"
+
+[[category.item]]
+id = "xdg-desktop-portal-termfilechooser"
+description = "xdg-desktop-portal backend for your favorite terminal file chooser (hunkyburrito fork)"
+aur = ["xdg-desktop-portal-termfilechooser"]
+
+[[category.item]]
+id = "termfilechooser-config"
+name = "termfilechooser config"
+description = "Config from software-and-services"
+requires = ["portals/xdg-desktop-portal-termfilechooser"]
+dotfiles = ["HOME/.config/xdg-desktop-portal-termfilechooser"]
+
+[[category]]
+id = "qt6"
+name = "Qt 6"
+description = "Qt 6 modules Qt programs may need at run time. Qt's look is set in Theming (qt6ct, Kvantum)."
+
+[[category.item]]
 id = "qt6-wayland"
 description = "Provides APIs for Wayland"
+
+[[category.item]]
+id = "qt6-svg"
+description = "Classes for displaying the contents of SVG files (SVG icons in Qt programs)"
+
+[[category.item]]
+id = "qt6-imageformats"
+description = "Plugins for additional image formats: TIFF, MNG, TGA, WBMP"
+
+[[category.item]]
+id = "qt6-multimedia-ffmpeg"
+description = "FFmpeg backend for qt6-multimedia (audio and video in Qt programs)"
 
 [[category.item]]
 id = "qt6-connectivity"
 description = "Provides access to Bluetooth hardware"
 
+[[category]]
+id = "xwayland"
+name = "Xwayland"
+description = "X11 programs on Wayland. Xwayland is the only X11 piece this installer offers: no X server, no X.Org drivers."
+
 [[category.item]]
 id = "xorg-xwayland"
-description = "Run X11 programs on a Wayland compositor (the only X11 piece offered)"
+description = "Runs X11 programs on a Wayland compositor. The only X11 piece installed: no X server, no xf86 drivers"
+
+[[category.item]]
+id = "xwayland-satellite"
+description = "Xwayland for compositors without it built in (niri); runs on xorg-xwayland"
 
 [[category]]
 id = "graphics"
@@ -697,10 +751,6 @@ id = "hyprland-protocols"
 description = "Wayland protocol extensions for Hyprland"
 
 [[category.item]]
-id = "xdg-desktop-portal-hyprland"
-description = "xdg-desktop-portal backend for hyprland"
-
-[[category.item]]
 id = "hyprsunset"
 description = "Blue-light filter for Hyprland"
 
@@ -736,10 +786,6 @@ dotfiles = ["HOME/.config/sway", "HOME/.config/xdg-desktop-portal/sway-portals.c
 id = "swaybg"
 description = "Wallpaper tool for Wayland compositors"
 
-[[category.item]]
-id = "xdg-desktop-portal-wlr"
-description = "xdg-desktop-portal backend for wlroots (screen sharing)"
-
 [[category]]
 id = "niri"
 name = "niri"
@@ -756,14 +802,6 @@ description = "niri config and portal settings from software-and-services: tune 
 requires = ["niri/niri"]
 dotfiles = ["HOME/.config/niri", "HOME/.config/xdg-desktop-portal/niri-portals.conf"]
 
-[[category.item]]
-id = "xwayland-satellite"
-description = "Xwayland outside the compositor: X11 programs on niri"
-
-[[category.item]]
-id = "xdg-desktop-portal-gnome"
-description = "xdg-desktop-portal backend for GNOME (niri's screen sharing)"
-
 [[category]]
 id = "plasma"
 name = "KDE Plasma"
@@ -776,10 +814,6 @@ description = "KDE Plasma desktop, minimal (no KDE applications)"
 [[category.item]]
 id = "plasma-meta"
 description = "KDE Plasma, everything (meta package)"
-
-[[category.item]]
-id = "xdg-desktop-portal-kde"
-description = "xdg-desktop-portal backend for Qt/KF6"
 
 [[category]]
 id = "cosmic"
@@ -799,10 +833,6 @@ description = "GNOME on Wayland, minimal."
 id = "gnome-shell"
 description = "GNOME's compositor and shell"
 packages = ["gnome-shell", "gnome-control-center"]
-
-[[category.item]]
-id = "xdg-desktop-portal-gnome"
-description = "xdg-desktop-portal backend for GNOME"
 
 [[category]]
 id = "display-manager"
@@ -1015,18 +1045,6 @@ name = "yazi config"
 description = "Config from software-and-services"
 requires = ["file-managers/yazi"]
 dotfiles = ["HOME/.config/yazi"]
-
-[[category.item]]
-id = "xdg-desktop-portal-termfilechooser"
-description = "xdg-desktop-portal backend for your favorite terminal file chooser (hunkyburrito fork)"
-aur = ["xdg-desktop-portal-termfilechooser"]
-
-[[category.item]]
-id = "termfilechooser-config"
-name = "termfilechooser config"
-description = "Config from software-and-services"
-requires = ["file-managers/xdg-desktop-portal-termfilechooser"]
-dotfiles = ["HOME/.config/xdg-desktop-portal-termfilechooser"]
 
 [[category.item]]
 id = "lf"
