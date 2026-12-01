@@ -54,6 +54,19 @@ pub struct Category {
 }
 
 impl Category {
+    /// Whether `item` is an add-on: it requires another item of this category (a
+    /// program's config). In a single-choice category add-ons are checkboxes next to the
+    /// choices, not choices.
+    pub fn is_addon(&self, item: &Item) -> bool {
+        let prefix = format!("{}/", self.id);
+        item.requires.iter().any(|r| r.starts_with(&prefix))
+    }
+
+    /// Whether `item` is one of the choices of a single-choice category.
+    pub fn is_choice(&self, item: &Item) -> bool {
+        self.choice == Choice::One && !self.is_addon(item)
+    }
+
     /// Whether item `i` is drawn under an item above it: it requires an earlier item of
     /// this category, and every item in between is drawn under that one too (a program's
     /// config and scripts both sit under the program).
@@ -83,7 +96,7 @@ pub enum Choice {
     One,
 }
 
-/// The AUR helpers the installer knows how to drive.
+/// The AUR helpers the installer knows how to drive, in the order it prefers them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum AurHelper {
@@ -282,7 +295,7 @@ pub struct Resolved {
     pub user_commands: Vec<Vec<String>>,
     /// The login shell, if an item sets one.
     pub login_shell: Option<String>,
-    /// The AUR helper, if an item sets one.
+    /// The AUR helper the installer uses: the first picked of paru, yay and aura.
     pub aur_helper: Option<AurHelper>,
     /// Dotfiles to copy (paths under the catalog's `dotfiles_root`), in catalog order.
     pub dotfiles: Vec<String>,
@@ -353,12 +366,25 @@ impl Catalog {
                 if out.contains(&req) {
                     continue;
                 }
-                // In a single-choice category the requirement becomes the choice.
-                if self
-                    .category(&req.category)
-                    .is_some_and(|c| c.choice == Choice::One)
+                // In a single-choice category the requirement becomes the choice: the
+                // old choice goes, with its add-ons.
+                if let Some(c) = self.category(&req.category)
+                    && self.item(&req).is_some_and(|i| c.is_choice(i))
                 {
-                    out.retain(|x| x.category != req.category);
+                    let old: Vec<ItemRef> = out
+                        .iter()
+                        .filter(|x| {
+                            x.category == req.category
+                                && self.item(x).is_some_and(|i| c.is_choice(i))
+                        })
+                        .cloned()
+                        .collect();
+                    for o in old {
+                        for d in self.dependents(&out, &o) {
+                            out.remove(&d);
+                        }
+                        out.remove(&o);
+                    }
                 }
                 out.insert(req.clone());
                 todo.push(req);
@@ -401,11 +427,11 @@ impl Catalog {
                 .iter()
                 .filter(|i| selection.contains(&ItemRef::new(&c.id, &i.id)))
                 .collect();
-            if c.choice == Choice::One && picked.len() != 1 {
+            let choices = picked.iter().filter(|i| c.is_choice(i)).count();
+            if c.choice == Choice::One && choices != 1 {
                 problems.push(format!(
-                    "pick exactly one item of `{}` ({} picked)",
-                    c.id,
-                    picked.len()
+                    "pick exactly one item of `{}` ({choices} picked)",
+                    c.id
                 ));
             }
             for i in picked {
@@ -434,7 +460,9 @@ impl Catalog {
                     out.login_shell = Some(s.clone());
                 }
                 if let Some(h) = i.aur_helper {
-                    out.aur_helper = Some(h);
+                    // Several can be installed; the installer drives the first of
+                    // paru, yay, aura.
+                    out.aur_helper = Some(out.aur_helper.map_or(h, |o| o.min(h)));
                     out.packages.insert(h.command().to_owned());
                 }
             }
@@ -591,7 +619,14 @@ impl Catalog {
                 }
             }
             if c.choice == Choice::One {
-                let n = c.items.iter().filter(|i| i.selected).count();
+                if !c.items.iter().any(|i| c.is_choice(i)) {
+                    return bad(format!("category `{}` has only add-ons, no choices", c.id));
+                }
+                let n = c
+                    .items
+                    .iter()
+                    .filter(|i| i.selected && c.is_choice(i))
+                    .count();
                 if n != 1 {
                     return bad(format!(
                         "category `{}` picks one item, so exactly one must be `selected` ({n} are)",

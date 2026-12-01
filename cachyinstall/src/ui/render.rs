@@ -373,11 +373,11 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
                 return ListItem::new("?");
             };
             let on = w.selection.contains(r);
-            let mark = match (cat.choice, on) {
-                (Choice::One, true) => "(*)",
-                (Choice::One, false) => "( )",
-                (Choice::Many, true) => "[x]",
-                (Choice::Many, false) => "[ ]",
+            let mark = match (cat.is_choice(item), on) {
+                (true, true) => "(*)",
+                (true, false) => "( )",
+                (false, true) => "[x]",
+                (false, false) => "[ ]",
             };
             let mut tags = String::new();
             if !item.aur.is_empty() {

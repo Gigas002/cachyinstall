@@ -40,17 +40,19 @@ requires = ["shells/fish"]     # items picked along with this one
 multilib = true                # needs [multilib] (off by default; the TUI asks to turn it on)
 selected = true                # picked by default
 login_shell = "/bin/fish"      # makes this the user's shell (use in a "one" category)
-aur_helper = "paru"            # paru | yay | aura: makes this the AUR helper
+aur_helper = "paru"            # paru | yay | aura: installs it; the installer uses paru > yay > aura
 ```
 
 Rules the installer checks when it loads a catalog: unique ids, no empty categories,
-exactly one `selected` item in a `"one"` category, valid package and unit names,
+exactly one `selected` choice in a `"one"` category, valid package and unit names,
 `https://` PKGBUILD repositories with relative paths inside them, absolute login shells,
 no empty commands, `requires` that name existing items, dotfiles only with a
 `dotfiles_repo` and as relative paths inside `dotfiles_root`.
 
-A requirement in a single-choice category becomes its choice (paru's config makes paru the
-AUR helper), and picking another choice unpicks what needed the old one.
+In a `"one"` category, an item that requires another item of the same category is an
+add-on, not a choice: a checkbox drawn under its choice (`└ tuigreet config` under
+tuigreet). A requirement on a choice makes it the choice (tuigreet's config picks tuigreet
+as the login screen), and picking another choice unpicks the old one with its add-ons.
 
 `dotfiles` are copied after packages, AUR builds and PKGBUILDs, from one shallow clone of
 `dotfiles_repo` in the user's repositories folder (the PKGBUILD clone when it's the same

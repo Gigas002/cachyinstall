@@ -162,7 +162,7 @@ fn boot_and_package_problems() {
     a.packages.selected = Some(vec![
         "bars/abar-git".into(),
         "shell/bash".into(),
-        "aur-helper/none".into(),
+        "display-manager/none".into(),
         "bogus".into(),
     ]);
     a.packages.extra = vec!["Bad Name".into()];

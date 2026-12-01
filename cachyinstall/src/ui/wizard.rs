@@ -965,12 +965,17 @@ impl Wizard {
         let Some(cat) = catalog.category(&r.category) else {
             return;
         };
-        if cat.choice == Choice::One {
+        let Some(item) = catalog.item(r) else { return };
+        if cat.is_choice(item) {
             // The old choice goes, and with it what needed it (its config).
             let old: Vec<ItemRef> = self
                 .selection
                 .iter()
-                .filter(|x| x.category == r.category && *x != r)
+                .filter(|x| {
+                    x.category == r.category
+                        && *x != r
+                        && catalog.item(x).is_some_and(|i| cat.is_choice(i))
+                })
                 .cloned()
                 .collect();
             for o in &old {

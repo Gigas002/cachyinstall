@@ -26,7 +26,7 @@ All notable changes to this project will be documented in this file.
 - Private PKGBUILDs (software-and-services' `PKGBUILDs/private`): picking one asks first, then paru gets them as a local `[private]` repository in paru.conf (the user's own when their paru config is picked); the catalog gained `private_repo`
 - "Use existing partitions" can partition a disk on the spot: a button runs cfdisk on the picked disk (not the one in use), then reads the partitions again and drops picks that are gone
 - A category per desktop: Hyprland (only hypr-specific pieces), Sway, niri, KDE Plasma, COSMIC and GNOME, each with its portal and your config where there is one; shared pieces in "Wayland basics" (portals, Qt Wayland, Xwayland) and "Graphics" (Mesa, Vulkan, OpenCL)
-- "Login screen" category: none (default), tuigreet, ratgreet, ReGreet (in cage), Plasma Login Manager, GDM or COSMIC's greeter; greetd greeters get /etc/greetd/config.toml written, and your tuigreet/ratgreet configs sit in "Login screen configs"
+- "Login screen" category: none (default), tuigreet, ratgreet, ReGreet (in cage), Plasma Login Manager, GDM or COSMIC's greeter; greetd greeters get /etc/greetd/config.toml written, with the tuigreet/ratgreet configs as checkboxes under their greeter
 - Notifications category: poshanka (with notred, its history), mako, dunst and SwayNC, with your poshanka and notred configs
 - Editors: terminal ones (helix with your config, nano, micro, vim, neovim, kakoune) and visual ones (VS Code's open build, zed with your config)
 - Archivers (7zip, zip, unzip, unrar, ouch, unarchiver) and file managers (yazi with your config, its file-chooser portal, lf, nnn, ranger, dolphin, nautilus, thunar)
@@ -53,6 +53,7 @@ All notable changes to this project will be documented in this file.
 - Audio: pavuc (TUI mixer), wiremix, pavucontrol
 - Gaming: Steam (nolib32 or official), umu, Proton/Wine builds, gaki, lootrs and sruman, wau, gamemode, gamescope, MangoHud, vcmi, osu!, dualsensectl, scanmem and scanmem-rs, SamRewritten
 - No generic categories left: the last items went to Bluetooth (bluetui), Network (netcat, socat, s-nail), Filesystem (udisks2), Hardware (hwinfo), CachyOS (systemd-boot-manager, sysctl manager), Integration (logrotate), Devtools (bpf), Search and text (less) and a new Backup and copy (rsync, pv, fsarchiver)
+- Single-choice categories can hold add-ons: an item requiring a choice of its own category is a checkbox under it (the tuigreet and ratgreet configs sit under their greeters; "Login screen configs" is gone)
 
 ### Changed
 
@@ -63,6 +64,7 @@ All notable changes to this project will be documented in this file.
 - The "Gigas002: dotfiles" item that copied every config is gone: pick configs per program
 - Leaner defaults, reviewed one package at a time: the base list drops cryptsetup, exfatprogs (now only a catalog item), logrotate, lvm2, s-nail, sysfsutils and texinfo; only `linux-cachyos` is picked (add the LTS kernel for a fallback); sudo-rs replaces sudo by default (a new one-choice `sudo` category); unticked by default: iwd, dnsmasq, bind, modemmanager, networkmanager-openvpn, nss-mdns, usb_modeswitch, xl2tpd, bluez-hid2hci, bluez-libs, bluez-obex, reflector, efitools, nfs-utils, nilfs-utils, unrar, alsa-firmware, realtime-privileges, dmraid, hwdetect, lsscsi, mtools, sg3_utils; ticked: cachy-chroot, downgrade, 7zip and the new `zip`
 - The user joins only `wheel`: Calamares' rfkill, sys, users, lp, video, network, storage and audio are pre-systemd groups that systemd-logind made obsolete
+- AUR helpers are checkboxes: install any of paru, yay and aura (none by default); the installer uses paru, else yay, else aura. paru's config sits under paru
 
 ### Fixed
 

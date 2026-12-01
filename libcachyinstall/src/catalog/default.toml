@@ -15,20 +15,19 @@ path = "PKGBUILDs/private"
 [[category]]
 id = "aur-helper"
 name = "AUR helper"
-choice = "one"
-description = "Only pacman is installed by default. Pick a helper to install AUR packages and PKGBUILDs."
-
-[[category.item]]
-id = "none"
-name = "None (pacman only)"
-description = "No AUR helper. AUR items can't be selected."
-packages = []
-selected = true
+description = "Only pacman is installed by default. Pick any helpers to install AUR packages and PKGBUILDs; the installer itself uses paru, else yay, else aura."
 
 [[category.item]]
 id = "paru"
 description = "Feature packed AUR helper"
 aur_helper = "paru"
+
+[[category.item]]
+id = "paru-config"
+name = "paru config"
+description = "paru.conf from software-and-services"
+requires = ["aur-helper/paru"]
+dotfiles = ["HOME/.config/paru"]
 
 [[category.item]]
 id = "yay"
@@ -366,13 +365,6 @@ description = "A Python 3 module and script to retrieve and filter the latest Pa
 id = "downgrade"
 description = "Bash script for downgrading one or more packages to a version in your cache or the A.L.A."
 selected = true
-
-[[category.item]]
-id = "paru-config"
-name = "paru config"
-description = "Your paru.conf (makes paru the AUR helper)"
-requires = ["aur-helper/paru"]
-dotfiles = ["HOME/.config/paru"]
 
 [[category]]
 id = "integration"
@@ -831,12 +823,26 @@ services = ["greetd"]
 commands = [["sh", "-c", "mkdir -p /etc/greetd && printf '[terminal]\\nvt = 1\\n\\n[default_session]\\ncommand = \"%s\"\\nuser = \"greeter\"\\n' \"$1\" > /etc/greetd/config.toml", "sh", "tuigreet"]]
 
 [[category.item]]
+id = "tuigreet-config"
+name = "tuigreet config"
+description = "Your tuigreet settings and Sweet colors (/etc/tuigreet)"
+requires = ["display-manager/tuigreet"]
+dotfiles = ["etc/tuigreet"]
+
+[[category.item]]
 id = "ratgreet"
 description = "Console greeter for greetd, in Rust and ratatui (ratgreet, AUR)"
 packages = ["greetd"]
 aur = ["ratgreet-git"]
 services = ["greetd"]
 commands = [["sh", "-c", "mkdir -p /etc/greetd && printf '[terminal]\\nvt = 1\\n\\n[default_session]\\ncommand = \"%s\"\\nuser = \"greeter\"\\n' \"$1\" > /etc/greetd/config.toml", "sh", "ratgreet"]]
+
+[[category.item]]
+id = "ratgreet-config"
+name = "ratgreet config"
+description = "Your ratgreet theme (/etc/ratgreet)"
+requires = ["display-manager/ratgreet"]
+dotfiles = ["etc/ratgreet"]
 
 [[category.item]]
 id = "regreet"
@@ -859,25 +865,6 @@ services = ["gdm"]
 id = "cosmic-greeter"
 description = "COSMIC's greeter (greetd with its own config)"
 services = ["cosmic-greeter"]
-
-[[category]]
-id = "display-manager-config"
-name = "Login screen configs"
-description = "Your greeter settings from software-and-services."
-
-[[category.item]]
-id = "tuigreet-config"
-name = "tuigreet config"
-description = "Your tuigreet settings and Sweet colors (/etc/tuigreet)"
-requires = ["display-manager/tuigreet"]
-dotfiles = ["etc/tuigreet"]
-
-[[category.item]]
-id = "ratgreet-config"
-name = "ratgreet config"
-description = "Your ratgreet theme (/etc/ratgreet)"
-requires = ["display-manager/ratgreet"]
-dotfiles = ["etc/ratgreet"]
 
 [[category]]
 id = "notifications"
@@ -2136,4 +2123,3 @@ aur = ["scanmem-rs-git"]
 [[category.item]]
 id = "scanmem"
 description = "Memory scanner (scanmem and GameConqueror)"
-

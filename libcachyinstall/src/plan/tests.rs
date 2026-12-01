@@ -801,7 +801,7 @@ fn private_pkgbuilds_become_a_paru_repository() {
         &[
             "aur-helper/paru",
             "social/tgrs-git",
-            "packaging/paru-config",
+            "aur-helper/paru-config",
         ],
     );
     let l = has_line(&plan(&a), "[$2]");

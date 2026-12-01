@@ -282,19 +282,45 @@ fn passwords_must_match() {
 fn single_choice_categories_keep_one_pick() {
     let mut w = blank();
     w.go(Page::Packages);
-    // AUR helper is the first category; paru is its second item.
-    press(&mut w, KeyCode::Right);
+    let dm = w
+        .session
+        .catalog
+        .categories
+        .iter()
+        .position(|c| c.id == "display-manager")
+        .unwrap();
+    w.packages.category = dm;
+    w.packages.on_items = true;
+    // tuigreet is the second item.
     press(&mut w, KeyCode::Down);
     press(&mut w, KeyCode::Char(' '));
-    let helpers: Vec<&ItemRef> = w
+    let picked: Vec<&ItemRef> = w
         .selection
         .iter()
-        .filter(|r| r.category == "aur-helper")
+        .filter(|r| r.category == "display-manager")
         .collect();
-    assert_eq!(helpers, [&ItemRef::new("aur-helper", "paru")]);
+    assert_eq!(picked, [&ItemRef::new("display-manager", "tuigreet")]);
     // Toggling it again keeps it (a single choice can't be empty).
     press(&mut w, KeyCode::Char(' '));
-    assert!(w.selection.contains(&ItemRef::new("aur-helper", "paru")));
+    assert!(
+        w.selection
+            .contains(&ItemRef::new("display-manager", "tuigreet"))
+    );
+    // Its config is a checkbox next to it, not a choice.
+    assert!(screen(&w, 100, 30).contains("[ ]   └ tuigreet config"));
+}
+
+#[test]
+fn aur_helpers_are_checkboxes_and_paru_is_preferred() {
+    let mut w = blank();
+    w.toggle_item(&ItemRef::new("aur-helper", "yay"));
+    w.toggle_item(&ItemRef::new("aur-helper", "paru"));
+    let r = w.session.catalog.resolve(&w.selection).unwrap();
+    assert_eq!(
+        r.aur_helper,
+        Some(libcachyinstall::catalog::AurHelper::Paru)
+    );
+    assert!(r.packages.contains("yay") && r.packages.contains("paru"));
 }
 
 #[test]
@@ -639,15 +665,23 @@ requires = ["editors/helix"]
 #[test]
 fn a_config_follows_its_single_choice_program() {
     let mut w = blank();
-    let paru = ItemRef::new("aur-helper", "paru");
-    let config = ItemRef::new("packaging", "paru-config");
-    // Picking paru's config makes paru the helper.
+    let tuigreet = ItemRef::new("display-manager", "tuigreet");
+    let config = ItemRef::new("display-manager", "tuigreet-config");
+    // Picking tuigreet's config makes tuigreet the login screen.
     w.toggle_item(&config);
-    assert!(w.selection.contains(&paru) && w.selection.contains(&config));
-    assert!(!w.selection.contains(&ItemRef::new("aur-helper", "none")));
-    // Another helper: paru's config goes with paru.
-    w.toggle_item(&ItemRef::new("aur-helper", "yay"));
-    assert!(!w.selection.contains(&paru) && !w.selection.contains(&config));
+    assert!(w.selection.contains(&tuigreet) && w.selection.contains(&config));
+    assert!(
+        !w.selection
+            .contains(&ItemRef::new("display-manager", "none"))
+    );
+    // The config alone can go, keeping the choice.
+    w.toggle_item(&config);
+    assert!(w.selection.contains(&tuigreet) && !w.selection.contains(&config));
+    w.toggle_item(&config);
+    // Another choice: tuigreet's config goes with tuigreet.
+    w.toggle_item(&ItemRef::new("display-manager", "regreet"));
+    assert!(!w.selection.contains(&tuigreet) && !w.selection.contains(&config));
+    assert!(w.session.catalog.resolve(&w.selection).is_ok());
 }
 
 #[test]
