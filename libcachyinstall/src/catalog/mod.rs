@@ -9,6 +9,7 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
+use crate::answers::{Bootloader, Filesystem};
 use crate::error::{Error, Result};
 
 /// The catalog compiled into the binary.
@@ -223,9 +224,22 @@ pub struct Item {
     /// kernel, like the Boot page's module checkboxes.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub kernel_modules: Vec<String>,
+    /// Only for these root filesystems (snapper: btrfs); empty: any.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub filesystems: Vec<Filesystem>,
+    /// Only with these bootloaders (limine-snapper-sync: limine); empty: any.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub bootloaders: Vec<Bootloader>,
 }
 
 impl Item {
+    /// What this item needs that the answers might not have: "btrfs only" and the like.
+    pub fn only_with(&self) -> Option<String> {
+        let mut v: Vec<&str> = self.filesystems.iter().map(|f| f.name()).collect();
+        v.extend(self.bootloaders.iter().map(|b| b.name()));
+        (!v.is_empty()).then(|| v.join("/"))
+    }
+
     /// The name to display.
     pub fn display_name(&self) -> &str {
         self.name.as_deref().unwrap_or(&self.id)

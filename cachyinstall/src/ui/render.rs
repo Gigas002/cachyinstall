@@ -389,6 +389,9 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
             if item.multilib {
                 tags.push_str(" multilib");
             }
+            if let Some(only) = item.only_with() {
+                tags.push_str(&format!(" {only} only"));
+            }
             let name = if filtering {
                 format!("{}/{}", r.category, item.display_name())
             } else if cat.is_sub_item(i) {

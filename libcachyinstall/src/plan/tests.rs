@@ -900,3 +900,32 @@ fn btrfs_gets_cachyos_subvolumes() {
     // bcachefs's module check and hook are not there.
     no_line(&p, "bcachefs");
 }
+
+#[test]
+fn snapper_on_btrfs_with_its_boot_entries() {
+    let mut a = answers();
+    a.filesystem = Filesystem::Btrfs;
+    a.boot.loader = Bootloader::Limine;
+    select(&mut a, &["filesystem/limine-snapper-sync"]);
+    let p = plan(&a);
+    has_line(&p, "snapper --no-dbus -c root create-config /");
+    has_line(&p, "limine-snapper-sync.service");
+    let pk = has_line(&p, "snap-pac");
+    assert!(pk.contains("limine-snapper-sync"), "{pk}");
+    // Not on another filesystem or bootloader.
+    a.boot.loader = Bootloader::Grub;
+    let e = build(&a, &Catalog::builtin(), &Hardware::demo(), &ctx()).unwrap_err();
+    assert!(
+        e.to_string()
+            .contains("`filesystem/limine-snapper-sync` needs Limine as the bootloader"),
+        "{e}"
+    );
+    a.boot.loader = Bootloader::Limine;
+    a.filesystem = Filesystem::Ext4;
+    let e = build(&a, &Catalog::builtin(), &Hardware::demo(), &ctx()).unwrap_err();
+    assert!(
+        e.to_string()
+            .contains("`filesystem/snapper` needs a btrfs root"),
+        "{e}"
+    );
+}

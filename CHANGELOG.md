@@ -63,6 +63,7 @@ All notable changes to this project will be documented in this file.
 - "Process priorities" category: ananicy-cpp (always installed by cachyos-settings) off by default, or enabled with CachyOS's rules
 - "Graphics drivers" category: Auto (chwd, the default) or Manual, with AMD, AMD ROCm OpenCL, Intel, Intel before Broadwell, NVIDIA open (Turing+), NVIDIA 580 legacy (Maxwell to Volta), nouveau and Mesa OpenCL; NVIDIA items install their module package for every kernel (catalog `no_chwd`, `kernel_modules`). The Boot page offers the nvidia-580xx modules too. It replaces the Welcome page's chwd toggle (`drivers` in answers is gone) and the old Graphics category
 - btrfs root filesystem: CachyOS's subvolumes (@, @home, @root, @srv, @cache, @log), zstd compression, `rootflags=subvol=/@`, extra `mkfs.btrfs` arguments (`[btrfs]`), and a swap file in its own `@swap` subvolume
+- snapper on btrfs (Filesystem tools): snapshots of / with snap-pac's pre/post pacman snapshots and the timeline, plus limine-snapper-sync (Limine) or grub-btrfs (GRUB) to boot them; catalog items can be limited to `filesystems` and `bootloaders`, shown as "btrfs only"
 
 ### Changed
 

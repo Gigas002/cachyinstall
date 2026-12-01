@@ -1078,6 +1078,20 @@ impl Answers {
                 }
             }
         }
+        for r in catalog.with_requirements(&self.selection(catalog)) {
+            let Some(i) = catalog.item(&r) else { continue };
+            if !i.filesystems.is_empty() && !i.filesystems.contains(&self.filesystem) {
+                let names: Vec<&str> = i.filesystems.iter().map(|f| f.name()).collect();
+                p.push(format!("`{r}` needs a {} root", names.join(" or ")));
+            }
+            if !i.bootloaders.is_empty() && !i.bootloaders.contains(&self.boot.loader) {
+                let names: Vec<&str> = i.bootloaders.iter().map(|b| b.name()).collect();
+                p.push(format!(
+                    "`{r}` needs {} as the bootloader",
+                    names.join(" or ")
+                ));
+            }
+        }
         match catalog.resolve(&self.selection(catalog)) {
             Ok(r) => {
                 if r.packages.contains(XDG_USER_DIRS) {

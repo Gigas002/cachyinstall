@@ -500,6 +500,30 @@ selected = true
 id = "udisks2"
 description = "Daemon, tools and libraries to access and manipulate disks, storage devices and technologies"
 
+[[category.item]]
+id = "snapper"
+description = "btrfs snapshots of / (the @ subvolume): snapper with snap-pac, which snapshots before and after every pacman transaction; hourly timeline snapshots, cleaned up by number"
+packages = ["snapper", "snap-pac"]
+services = ["snapper-timeline.timer", "snapper-cleanup.timer"]
+commands = [["snapper", "--no-dbus", "-c", "root", "create-config", "/"]]
+filesystems = ["btrfs"]
+
+[[category.item]]
+id = "limine-snapper-sync"
+description = "Boot into snapper snapshots from the Limine menu (its Snapshots entry, kept in sync)"
+services = ["limine-snapper-sync.service"]
+requires = ["filesystem/snapper"]
+filesystems = ["btrfs"]
+bootloaders = ["limine"]
+
+[[category.item]]
+id = "grub-btrfs"
+description = "Boot into snapper snapshots from a GRUB submenu (grub-btrfsd refreshes it when snapshots change)"
+services = ["grub-btrfsd.service"]
+requires = ["filesystem/snapper"]
+filesystems = ["btrfs"]
+bootloaders = ["grub"]
+
 [[category]]
 id = "ntfs"
 name = "NTFS driver"
