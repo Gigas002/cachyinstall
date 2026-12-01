@@ -55,6 +55,7 @@ All notable changes to this project will be documented in this file.
 - No generic categories left: the last items went to Bluetooth (bluetui), Network (netcat, socat, s-nail), Filesystem (udisks2), Hardware (hwinfo), CachyOS (systemd-boot-manager, sysctl manager), Integration (logrotate), Devtools (bpf), Search and text (less) and a new Backup and copy (rsync, pv, fsarchiver)
 - Single-choice categories can hold add-ons: an item requiring a choice of its own category is a checkbox under it (the tuigreet and ratgreet configs sit under their greeters; "Login screen configs" is gone)
 - GNOME and COSMIC get an "everything" item like Plasma's plasma-meta: the `gnome` and `cosmic` package groups (pacman has no meta packages for them), and `gnome-extra` on top; `catalog check` accepts group names
+- Document editors: LibreOffice (fresh or still), ONLYOFFICE, hunspell with US English dictionaries
 
 ### Changed
 

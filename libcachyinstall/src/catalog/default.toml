@@ -1017,6 +1017,29 @@ requires = ["visual-editors/zed"]
 dotfiles = ["HOME/.config/zed"]
 
 [[category]]
+id = "office"
+name = "Document editors"
+description = "Office suites for documents, spreadsheets and presentations, and spell checking."
+
+[[category.item]]
+id = "libreoffice-fresh"
+description = "LibreOffice, latest branch: Writer, Calc, Impress, Draw (new features first)"
+
+[[category.item]]
+id = "libreoffice-still"
+description = "LibreOffice maintenance branch: the same suite, older and more conservative (conflicts with fresh)"
+
+[[category.item]]
+id = "onlyoffice-bin"
+description = "ONLYOFFICE: documents, spreadsheets and presentations with closer MS Office compatibility (AUR)"
+aur = ["onlyoffice-bin"]
+
+[[category.item]]
+id = "hunspell-en_us"
+description = "US English dictionaries for spell checking in LibreOffice (and Firefox, Thunderbird)"
+packages = ["hunspell", "hunspell-en_us"]
+
+[[category]]
 id = "archivers"
 name = "Archivers"
 description = "Pack and unpack archives (tar is always there)."
