@@ -53,6 +53,25 @@ pub struct Category {
     pub items: Vec<Item>,
 }
 
+impl Category {
+    /// Whether item `i` is drawn under an item above it: it requires an earlier item of
+    /// this category, and every item in between is drawn under that one too (a program's
+    /// config and scripts both sit under the program).
+    pub fn is_sub_item(&self, i: usize) -> bool {
+        let Some(item) = self.items.get(i) else {
+            return false;
+        };
+        let needs = |it: &Item, j: usize| {
+            it.requires
+                .iter()
+                .any(|r| *r == format!("{}/{}", self.id, self.items[j].id))
+        };
+        (0..i)
+            .rev()
+            .any(|j| needs(item, j) && self.items[j + 1..i].iter().all(|between| needs(between, j)))
+    }
+}
+
 /// How many items of a category can be picked.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]

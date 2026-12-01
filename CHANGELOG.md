@@ -66,6 +66,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- nushell scripts are drawn under nushell like its config: an add-on is drawn under the item it requires when the items in between are its add-ons too
 - bcachefs-dkms 1.39.7 builds again for linux-cachyos 7.3.6-3 when the new system's rustc doesn't match the kernel's: the module check fixes the vendored Rust helper's call to `task_euid()`, which 7.3 removed (the install stopped at "Check the bcachefs module")
 - `catalog check` on a system without multilib skips multilib items (it reported `steam` missing) and says how many it skipped
 - The install confirmation shows what you type inside the popup; it was only on the bottom line, easy to miss

@@ -59,8 +59,9 @@ root, replacing what is there. An item with only `dotfiles` installs no package 
 own; the per-program configs of the built-in catalog are such items, each requiring its
 program.
 
-An item that requires the item right above it is drawn under it (`└ helix config`), the
-way per-program configs are listed. Picking an item picks what it requires; unpicking one
+An item that requires an item above it is drawn under it (`└ helix config`), the way
+per-program configs are listed, as long as the items in between are drawn under it too
+(nushell's config and scripts both sit under nushell). Picking an item picks what it requires; unpicking one
 unpicks the items that require it. Answer files may leave requirements out: they are added.
 
 Commands are argument lists, not shell lines: nothing is expanded. Root commands run

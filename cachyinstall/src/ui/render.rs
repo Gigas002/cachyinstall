@@ -391,7 +391,7 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
             }
             let name = if filtering {
                 format!("{}/{}", r.category, item.display_name())
-            } else if sub_item(cat, i) {
+            } else if cat.is_sub_item(i) {
                 // A config (or other add-on) of the item above it.
                 format!("  └ {}", item.display_name())
             } else {
@@ -476,18 +476,6 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
             .block(block("Details")),
         detail,
     );
-}
-
-/// Whether item `i` of `cat` requires the item right above it.
-fn sub_item(cat: &libcachyinstall::catalog::Category, i: usize) -> bool {
-    let (Some(prev), Some(item)) = (
-        i.checked_sub(1).and_then(|p| cat.items.get(p)),
-        cat.items.get(i),
-    ) else {
-        return false;
-    };
-    let above = format!("{}/{}", cat.id, prev.id);
-    item.requires.contains(&above)
 }
 
 fn truncate(s: &str, n: usize) -> String {

@@ -425,3 +425,40 @@ pkgbuilds = [{ repo = "https://example.org/r.git", path = "PKGBUILDs/public" }]
     .to_string();
     assert!(e.contains("private_repo needs"), "{e}");
 }
+
+#[test]
+fn sub_items_nest_under_the_item_they_require() {
+    let c = Catalog::parse(
+        r#"
+[[category]]
+id = "s"
+name = "S"
+[[category.item]]
+id = "nu"
+[[category.item]]
+id = "nu-config"
+requires = ["s/nu"]
+[[category.item]]
+id = "nu-scripts"
+requires = ["s/nu"]
+[[category.item]]
+id = "other"
+[[category.item]]
+id = "late"
+requires = ["s/nu"]
+"#,
+        "t",
+    )
+    .unwrap();
+    let cat = &c.categories[0];
+    let subs: Vec<bool> = (0..cat.items.len()).map(|i| cat.is_sub_item(i)).collect();
+    assert_eq!(subs, [false, true, true, false, false]);
+    let nu = Catalog::builtin();
+    let shells = nu.category("shells").unwrap();
+    let i = shells
+        .items
+        .iter()
+        .position(|i| i.id == "nushell-scripts")
+        .unwrap();
+    assert!(shells.is_sub_item(i));
+}
