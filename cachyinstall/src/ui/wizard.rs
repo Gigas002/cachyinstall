@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 
 use libcachyinstall::answers::{Layout, RootLogin, Secret};
-use libcachyinstall::catalog::{Category, Choice, ItemRef};
+use libcachyinstall::catalog::{Category, Choice, Item, ItemRef};
 use libcachyinstall::disk;
 use libcachyinstall::plan::{self, Plan};
 use libcachyinstall::runner::Event;
@@ -72,6 +72,9 @@ pub struct Picker {
     /// Laid out in columns (long single-choice lists: languages, keymaps, timezones).
     pub grid: bool,
 }
+
+/// Id of the Packages page's first category, what is always installed.
+pub const REQUIRED: &str = "required";
 
 /// Single-choice lists longer than this are shown as a grid.
 const GRID_FROM: usize = 24;
@@ -875,14 +878,67 @@ impl Wizard {
         }
     }
 
-    /// The categories listed on the packages page, in order.
-    pub fn package_categories(&self) -> Vec<&Category> {
-        self.session
-            .catalog
-            .categories
-            .iter()
-            .filter(|c| !c.hidden)
+    /// The categories listed on the packages page, in order: what is always installed,
+    /// then the catalog's.
+    pub fn package_categories(&self) -> Vec<Category> {
+        std::iter::once(self.required_category())
+            .chain(
+                self.session
+                    .catalog
+                    .categories
+                    .iter()
+                    .filter(|c| !c.hidden)
+                    .cloned(),
+            )
             .collect()
+    }
+
+    /// Every package the installer adds whatever is picked, as a category: the base
+    /// system, kernels, microcode, bootloader and filesystem tools for these answers,
+    /// each with why. Base packages a picked item replaces are listed with no packages.
+    pub fn required_category(&self) -> Category {
+        let a = self.answers();
+        let c = &self.session.catalog;
+        let r = c.resolve(&self.selection).unwrap_or_default();
+        let as_item = |id: String, why: String, packages: Vec<String>| Item {
+            id,
+            description: why,
+            packages: Some(packages),
+            ..Item::default()
+        };
+        let mut items: Vec<Item> = libcachyinstall::pacman::required(
+            &a,
+            self.session.hardware.cpu,
+            &r.replaces,
+            &r.kernel_modules,
+        )
+        .into_iter()
+        .map(|q| as_item(q.package.clone(), q.why, vec![q.package]))
+        .collect();
+        for (p, _) in libcachyinstall::pacman::BASE {
+            if !r.replaces.contains(*p) {
+                continue;
+            }
+            let by: Vec<String> = self
+                .selection
+                .iter()
+                .filter(|s| c.item(s).is_some_and(|i| i.replaces.iter().any(|x| x == p)))
+                .map(ToString::to_string)
+                .collect();
+            items.push(as_item(
+                (*p).to_owned(),
+                format!("Left out: {} replaces it", by.join(", ")),
+                Vec::new(),
+            ));
+        }
+        Category {
+            id: REQUIRED.into(),
+            name: "Always installed".into(),
+            description: "Installed whatever is picked: the base system, the kernels, microcode, the bootloader and filesystem tools for the choices made so far. Items an always-installed package supersedes are drawn under it.".into(),
+            choice: Choice::Many,
+            hidden: false,
+            items,
+        }
     }
 
     /// Items shown in the right pane of the packages page.
@@ -890,17 +946,24 @@ impl Wizard {
         let cats = self.package_categories();
         let f = self.packages.filter.to_lowercase();
         if f.is_empty() {
-            return cats
-                .get(self.packages.category)
-                .map(|cat| {
-                    cat.items
-                        .iter()
-                        .map(|i| ItemRef::new(&cat.id, &i.id))
-                        .collect()
-                })
-                .unwrap_or_default();
+            let Some(cat) = cats.get(self.packages.category) else {
+                return Vec::new();
+            };
+            let mut v = Vec::new();
+            for i in &cat.items {
+                v.push(ItemRef::new(&cat.id, &i.id));
+                // Under an always-installed package, the items it supersedes.
+                if cat.id == REQUIRED {
+                    for c in &self.session.catalog.categories {
+                        for x in c.items.iter().filter(|x| x.superseded_by.contains(&i.id)) {
+                            v.push(ItemRef::new(&c.id, &x.id));
+                        }
+                    }
+                }
+            }
+            return v;
         }
-        cats.into_iter()
+        cats.iter()
             .flat_map(|cat| cat.items.iter().map(move |i| (cat, i)))
             .filter(|(_, i)| {
                 i.id.contains(&f)
@@ -918,6 +981,10 @@ impl Wizard {
     /// Toggles an item, asking first when picking it needs the multilib repository and
     /// that's off.
     pub fn toggle_item(&mut self, r: &ItemRef) {
+        if r.category == REQUIRED {
+            self.set_status("always installed: it can't be unpicked", false);
+            return;
+        }
         let c = &self.session.catalog;
         if !self.private_ok
             && !self.selection.contains(r)
@@ -1055,8 +1122,9 @@ impl Wizard {
             }
             KeyCode::Char('a') if p.filter.is_empty() => {
                 let at = p.category;
-                if let Some(cat) = self.package_categories().get(at).map(|c| (*c).clone())
+                if let Some(cat) = self.package_categories().get(at).cloned()
                     && cat.choice == Choice::Many
+                    && cat.id != REQUIRED
                 {
                     let refs: Vec<ItemRef> = cat
                         .items

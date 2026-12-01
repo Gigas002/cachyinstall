@@ -2,7 +2,7 @@
 //! Linux console as in a terminal emulator.
 
 use libcachyinstall::answers::{Layout as DiskLayout, RootLogin};
-use libcachyinstall::catalog::Choice;
+use libcachyinstall::catalog::{Choice, ItemRef};
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
@@ -10,7 +10,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Clear, List, ListItem, ListState, Paragraph, Wrap};
 
 use super::fields::{Field, Kind, Page};
-use super::wizard::{EditTarget, Picker, Popup, StepState, Wizard, grid_columns};
+use super::wizard::{EditTarget, Picker, Popup, REQUIRED, StepState, Wizard, grid_columns};
 
 const ACCENT: Color = Color::Cyan;
 const WARN: Color = Color::Yellow;
@@ -346,11 +346,15 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
         .enumerate()
         .map(|(i, cat)| {
             let n = w.selection.iter().filter(|r| r.category == cat.id).count();
-            let text = format!(
-                "{:<22} {n:>2}/{:<2}",
-                truncate(&cat.name, 22),
-                cat.items.len()
-            );
+            let text = if cat.id == REQUIRED {
+                format!("{:<22}   all", truncate(&cat.name, 22))
+            } else {
+                format!(
+                    "{:<22} {n:>2}/{:<2}",
+                    truncate(&cat.name, 22),
+                    cat.items.len()
+                )
+            };
             let style = if i == p.category && !p.on_items && !filtering {
                 hl()
             } else if i == p.category {
@@ -365,19 +369,32 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
     f.render_stateful_widget(List::new(cats).block(block("Categories")), left, &mut cs);
 
     let refs = w.visible_items();
+    // The always-installed category is built for the current answers, not the catalog's.
+    let required = &shown[0];
+    let lookup = |r: &ItemRef| {
+        let cat = if r.category == REQUIRED {
+            Some(required)
+        } else {
+            c.category(&r.category)
+        }?;
+        Some((cat, cat.items.iter().find(|i| i.id == r.item)?))
+    };
+    let in_required = !filtering && shown.get(p.category).is_some_and(|x| x.id == REQUIRED);
     let items: Vec<ListItem> = refs
         .iter()
         .enumerate()
         .map(|(i, r)| {
-            let (Some(cat), Some(item)) = (c.category(&r.category), c.item(r)) else {
+            let Some((cat, item)) = lookup(r) else {
                 return ListItem::new("?");
             };
             let on = w.selection.contains(r);
-            let mark = match (cat.is_choice(item), on) {
-                (true, true) => "(*)",
-                (true, false) => "( )",
-                (false, true) => "[x]",
-                (false, false) => "[ ]",
+            let mark = match (cat.id == REQUIRED, cat.is_choice(item), on) {
+                (true, ..) if item.repo_packages().is_empty() => "[-]",
+                (true, ..) => "[#]",
+                (false, true, true) => "(*)",
+                (false, true, false) => "( )",
+                (false, false, true) => "[x]",
+                (false, false, false) => "[ ]",
             };
             let mut tags = String::new();
             if !item.aur.is_empty() {
@@ -392,8 +409,14 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
             if let Some(only) = item.only_with() {
                 tags.push_str(&format!(" {only} only"));
             }
+            if item.gui {
+                tags.push_str(" GUI");
+            }
             let name = if filtering {
                 format!("{}/{}", r.category, item.display_name())
+            } else if in_required && r.category != REQUIRED {
+                // A catalog item an always-installed package supersedes.
+                format!("  └ {} (superseded, {})", item.display_name(), cat.name)
             } else if cat.is_sub_item(i) {
                 // A config (or other add-on) of the item above it.
                 format!("  └ {}", item.display_name())
@@ -433,8 +456,54 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
     } else {
         None
     };
-    if let Some(item) = focused.and_then(|r| c.item(r)) {
-        lines.push(Line::from(item.description.clone()));
+    if let Some((cat, item)) = focused.and_then(lookup) {
+        if cat.id == REQUIRED {
+            let head = if item.repo_packages().is_empty() {
+                ""
+            } else {
+                "Always installed: "
+            };
+            lines.push(Line::from(format!("{head}{}", item.description)));
+        } else {
+            lines.push(Line::from(item.description.clone()));
+            let picked = w
+                .selection
+                .contains(focused.unwrap_or(&ItemRef::new("", "")));
+            if !item.why.is_empty() {
+                let on = if item.selected { "On" } else { "Off" };
+                lines.push(Line::styled(
+                    format!("{on} by default: {}", item.why),
+                    Style::new().fg(ACCENT),
+                ));
+            }
+            if !item.superseded_by.is_empty() {
+                let by: Vec<String> = item
+                    .superseded_by
+                    .iter()
+                    .map(|s| match ItemRef::parse(s) {
+                        Some(x) => {
+                            let state = if w.selection.contains(&x) {
+                                "picked"
+                            } else {
+                                "not picked"
+                            };
+                            format!("{s} ({state})")
+                        }
+                        None => format!("{s} (always installed)"),
+                    })
+                    .collect();
+                lines.push(Line::styled(
+                    format!("superseded by: {}", by.join(", ")),
+                    Style::new().fg(DIM),
+                ));
+            }
+            if item.gui && !picked {
+                lines.push(Line::styled(
+                    "Recommended with a graphical session",
+                    Style::new().fg(DIM),
+                ));
+            }
+        }
         let mut pk: Vec<String> = item
             .repo_packages()
             .iter()

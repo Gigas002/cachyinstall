@@ -13,35 +13,90 @@ use crate::hardware::{CpuVendor, IsaLevel};
 /// (systemd pulls it), exfatprogs (a catalog item), logrotate (the journal rotates
 /// itself), lvm2 (never used by this installer), s-nail, sysfsutils and texinfo
 /// (base-devel pulls it). `sudo` stays: the default `sudo/sudo-rs` item replaces it.
-pub const BASE: &[&str] = &[
-    "base",
-    "base-devel",
-    "cachyos-hooks",
-    "cachyos-keyring",
-    "cachyos-mirrorlist",
-    "cachyos-v4-mirrorlist",
-    "cachyos-v3-mirrorlist",
-    "cachyos-rate-mirrors",
-    "cachyos-settings",
-    "chwd",
-    "device-mapper",
-    "diffutils",
-    "dosfstools",
-    "e2fsprogs",
-    "efibootmgr",
-    "inetutils",
-    "less",
-    "linux-firmware",
-    "lsb-release",
-    "man-db",
-    "man-pages",
-    "mkinitcpio",
-    "perl",
-    "python",
-    "sudo",
-    "usbutils",
-    "which",
+pub const BASE: &[(&str, &str)] = &[
+    (
+        "base",
+        "Arch's minimal system: filesystem layout, glibc, bash, systemd, pacman, coreutils",
+    ),
+    (
+        "base-devel",
+        "Build tools (gcc, make, fakeroot...): AUR helpers and PKGBUILDs need them",
+    ),
+    ("cachyos-hooks", "CachyOS's pacman hooks"),
+    (
+        "cachyos-keyring",
+        "Signing keys of the CachyOS repositories",
+    ),
+    ("cachyos-mirrorlist", "Mirrors of the CachyOS repositories"),
+    (
+        "cachyos-v4-mirrorlist",
+        "Mirrors of CachyOS's x86-64-v4 and Zen 4 repositories",
+    ),
+    (
+        "cachyos-v3-mirrorlist",
+        "Mirrors of CachyOS's x86-64-v3 repositories",
+    ),
+    ("cachyos-rate-mirrors", "Ranks the mirrors by speed"),
+    (
+        "cachyos-settings",
+        "CachyOS's tuning: sysctl, udev rules, zram, ananicy-cpp and its rules",
+    ),
+    (
+        "chwd",
+        "CachyOS's hardware detection: installs GPU drivers (Auto in Graphics drivers)",
+    ),
+    (
+        "device-mapper",
+        "Device mapper tools: systemd and disk tools use them",
+    ),
+    (
+        "diffutils",
+        "diff and cmp: pacman, makepkg and scripts use them",
+    ),
+    ("dosfstools", "FAT tools: the EFI partition is FAT32"),
+    (
+        "e2fsprogs",
+        "ext2/3/4 tools (chattr, lsattr): in Arch's base set",
+    ),
+    (
+        "efibootmgr",
+        "Manages the UEFI boot entries bootloaders install",
+    ),
+    ("inetutils", "hostname and the classic network tools"),
+    ("less", "The pager man, git and journalctl use"),
+    (
+        "linux-firmware",
+        "Firmware for GPUs, Wi-Fi, Bluetooth and other devices",
+    ),
+    ("lsb-release", "Tells programs which distribution this is"),
+    ("man-db", "The man command"),
+    ("man-pages", "Linux and POSIX manual pages"),
+    ("mkinitcpio", "Builds the initramfs the kernel boots with"),
+    ("perl", "Many system scripts are Perl"),
+    ("python", "CachyOS tools and many scripts are Python"),
+    (
+        "sudo",
+        "Root for the wheel group (left out when sudo-rs replaces it)",
+    ),
+    ("usbutils", "lsusb"),
+    ("which", "Finds commands: scripts and makepkg use it"),
 ];
+
+/// A package the installer always adds, and why.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Required {
+    /// The package.
+    pub package: String,
+    /// Why it's there.
+    pub why: String,
+}
+
+fn req(package: impl Into<String>, why: impl Into<String>) -> Required {
+    Required {
+        package: package.into(),
+        why: why.into(),
+    }
+}
 
 /// Every package pacstrap installs for these answers: base (minus what selected items
 /// `replace`), kernels with headers and module packages (the Boot page's and `modules`
@@ -52,6 +107,20 @@ pub fn base_packages(
     replaced: &BTreeSet<String>,
     modules: &BTreeSet<String>,
 ) -> Vec<String> {
+    required(a, cpu, replaced, modules)
+        .into_iter()
+        .map(|r| r.package)
+        .collect()
+}
+
+/// [`base_packages`], each with why it is installed: what the Packages page lists as
+/// always installed.
+pub fn required(
+    a: &Answers,
+    cpu: CpuVendor,
+    replaced: &BTreeSet<String>,
+    modules: &BTreeSet<String>,
+) -> Vec<Required> {
     let zfs = String::from("zfs");
     let mut all: Vec<&String> = a.boot.modules.iter().collect();
     all.extend(modules.iter().filter(|m| !a.boot.modules.contains(m)));
@@ -59,39 +128,63 @@ pub fn base_packages(
     if a.filesystem == Filesystem::Zfs && !all.contains(&&zfs) {
         all.push(&zfs);
     }
-    let mut v: Vec<String> = BASE
+    let mut v: Vec<Required> = BASE
         .iter()
-        .filter(|p| !replaced.contains(**p))
-        .map(|s| (*s).to_owned())
+        .filter(|(p, _)| !replaced.contains(*p))
+        .map(|(p, why)| req(*p, *why))
         .collect();
     for k in &a.boot.kernels {
-        v.push(k.clone());
-        v.push(format!("{k}-headers"));
-        v.extend(all.iter().filter_map(|m| module_package(k, m)));
-    }
-    v.push(
-        match cpu {
-            CpuVendor::Intel => "intel-ucode",
-            CpuVendor::Amd => "amd-ucode",
+        v.push(req(k.clone(), "A kernel picked on the Boot page"));
+        v.push(req(
+            format!("{k}-headers"),
+            format!("{k}'s headers: DKMS modules build against them"),
+        ));
+        for m in &all {
+            if let Some(p) = module_package(k, m) {
+                v.push(req(p, format!("The {m} module built for {k}")));
+            }
         }
-        .to_owned(),
-    );
-    let more: &[&str] = match a.boot.loader {
-        Bootloader::SystemdBoot => &["systemd-boot-manager"],
+    }
+    v.push(match cpu {
+        CpuVendor::Intel => req("intel-ucode", "Microcode updates for this Intel CPU"),
+        CpuVendor::Amd => req("amd-ucode", "Microcode updates for this AMD CPU"),
+    });
+    let more: &[(&str, &str)] = match a.boot.loader {
+        Bootloader::SystemdBoot => &[(
+            "systemd-boot-manager",
+            "sdboot-manage: writes systemd-boot's entries for every kernel",
+        )],
         // Calamares installs limine-entry-tool and swaps it for the mkinitcpio hook
         // afterwards; the hook provides the entry tool, so install it directly.
-        Bootloader::Limine => &["limine", "limine-mkinitcpio-hook"],
-        Bootloader::Grub => &["grub", "grub-hook", "cachyos-grub-theme", "os-prober"],
+        Bootloader::Limine => &[
+            ("limine", "The Limine bootloader"),
+            (
+                "limine-mkinitcpio-hook",
+                "Keeps Limine's entries in step with the kernels",
+            ),
+        ],
+        Bootloader::Grub => &[
+            ("grub", "The GRUB bootloader"),
+            ("grub-hook", "Regenerates grub.cfg when kernels change"),
+            ("cachyos-grub-theme", "CachyOS's GRUB theme"),
+            ("os-prober", "Finds other systems for GRUB's menu"),
+        ],
     };
-    v.extend(more.iter().map(|s| (*s).to_owned()));
-    let fs: &[&str] = match a.filesystem {
-        Filesystem::Bcachefs => &["bcachefs-tools", "bcachefs-dkms"],
+    v.extend(more.iter().map(|(p, why)| req(*p, *why)));
+    let fs: &[(&str, &str)] = match a.filesystem {
+        Filesystem::Bcachefs => &[
+            ("bcachefs-tools", "bcachefs tools: the root filesystem's"),
+            (
+                "bcachefs-dkms",
+                "The bcachefs module, built for every kernel",
+            ),
+        ],
         Filesystem::Ext4 => &[],
-        Filesystem::Xfs => &["xfsprogs"],
-        Filesystem::Btrfs => &["btrfs-progs"],
-        Filesystem::Zfs => &["zfs-utils"],
+        Filesystem::Xfs => &[("xfsprogs", "XFS tools: the root filesystem's")],
+        Filesystem::Btrfs => &[("btrfs-progs", "btrfs tools: the root filesystem's")],
+        Filesystem::Zfs => &[("zfs-utils", "ZFS tools: the root pool's")],
     };
-    v.extend(fs.iter().map(|s| (*s).to_owned()));
+    v.extend(fs.iter().map(|(p, why)| req(*p, *why)));
     v
 }
 

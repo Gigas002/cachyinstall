@@ -11,7 +11,7 @@ use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use super::fields::{FieldId, Page};
 use super::render;
-use super::wizard::{Popup, Request, StepState, Wizard};
+use super::wizard::{Popup, REQUIRED, Request, StepState, Wizard};
 use crate::app::Session;
 
 const EXAMPLE: &str = include_str!("../../../examples/answers.toml");
@@ -655,6 +655,7 @@ requires = ["editors/helix"]
     assert_eq!(w.selection, BTreeSet::from([helix]));
     // Drawn under the program it belongs to.
     w.go(Page::Packages);
+    w.packages.category = 1;
     assert!(screen(&w, 100, 30).contains("[ ]   └ helix-config"));
 }
 
@@ -922,4 +923,63 @@ fn source_kernels_are_only_on_the_boot_page() {
     );
     w.go(Page::Boot);
     assert!(screen(&w, 100, 40).contains("linux-cachyos-bcachefs"));
+}
+
+#[test]
+fn always_installed_packages_come_first_with_what_they_supersede() {
+    let text = r#"
+[[category]]
+id = "hardware"
+name = "Hardware"
+
+[[category.item]]
+id = "hwinfo"
+why = "chwd does its job"
+superseded_by = ["chwd"]
+"#;
+    let mut s = session(Answers::default());
+    s.catalog = Catalog::parse(text, "test").unwrap();
+    let mut w = Wizard::new(s);
+    w.go(Page::Packages);
+    let cats = w.package_categories();
+    assert_eq!(cats[0].id, REQUIRED);
+    let refs = w.visible_items();
+    let chwd = refs.iter().position(|r| r.item == "chwd").unwrap();
+    assert_eq!(refs[chwd + 1], ItemRef::new("hardware", "hwinfo"));
+    let shown = screen(&w, 120, 60);
+    assert!(shown.contains("[#] base"), "{shown}");
+    assert!(shown.contains("└ hwinfo (superseded, Hardware)"), "{shown}");
+    // Can't be unpicked; 'a' leaves the selection alone.
+    w.toggle_item(&ItemRef::new(REQUIRED, "base"));
+    press(&mut w, KeyCode::Char('a'));
+    assert!(w.selection.is_empty());
+    // The superseded item can still be picked from there.
+    w.packages.on_items = true;
+    w.packages.item = chwd + 1;
+    press(&mut w, KeyCode::Char(' '));
+    assert!(w.selection.contains(&ItemRef::new("hardware", "hwinfo")));
+    let shown = screen(&w, 120, 60);
+    assert!(
+        shown.contains("Off by default: chwd does its job"),
+        "{shown}"
+    );
+    assert!(
+        shown.contains("superseded by: chwd (always installed)"),
+        "{shown}"
+    );
+}
+
+#[test]
+fn replaced_base_packages_are_listed_as_left_out() {
+    let mut w = blank();
+    w.go(Page::Packages);
+    let req = w.required_category();
+    let sudo = req.items.iter().find(|i| i.id == "sudo").unwrap();
+    assert!(sudo.repo_packages().is_empty());
+    assert!(
+        sudo.description.contains("sudo/sudo-rs replaces it"),
+        "{}",
+        sudo.description
+    );
+    assert!(screen(&w, 120, 60).contains("[-] sudo"));
 }

@@ -72,21 +72,20 @@ impl Category {
         self.choice == Choice::One && !self.is_addon(item)
     }
 
-    /// Whether item `i` is drawn under an item above it: it requires an earlier item of
-    /// this category, and every item in between is drawn under that one too (a program's
-    /// config and scripts both sit under the program).
+    /// Whether item `i` is drawn under an item above it: it requires (or is superseded
+    /// by) an earlier item of this category, and every item in between is drawn under
+    /// that one too (a program's config and scripts both sit under the program).
     pub fn is_sub_item(&self, i: usize) -> bool {
         let Some(item) = self.items.get(i) else {
             return false;
         };
-        let needs = |it: &Item, j: usize| {
-            it.requires
-                .iter()
-                .any(|r| *r == format!("{}/{}", self.id, self.items[j].id))
+        let under = |it: &Item, j: usize| {
+            let above = format!("{}/{}", self.id, self.items[j].id);
+            it.requires.contains(&above) || it.superseded_by.contains(&above)
         };
         (0..i)
             .rev()
-            .any(|j| needs(item, j) && self.items[j + 1..i].iter().all(|between| needs(between, j)))
+            .any(|j| under(item, j) && self.items[j + 1..i].iter().all(|between| under(between, j)))
     }
 }
 
@@ -160,7 +159,7 @@ impl PrivateRepo {
 }
 
 /// One selectable entry.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Item {
     /// Stable id within the category.
@@ -168,9 +167,19 @@ pub struct Item {
     /// Display name; the id when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
-    /// One line.
+    /// One line: what it does.
     #[serde(default)]
     pub description: String,
+    /// Why it is picked by default, or why not.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub why: String,
+    /// What does its job instead when it's off: items (`<category>/<item>`) or packages
+    /// that are always installed. It is drawn under them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub superseded_by: Vec<String>,
+    /// Worth installing with a graphical session (not picked by default).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub gui: bool,
     /// Repository packages. Absent means `[id]` unless `aur` or `pkgbuilds` is set.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub packages: Option<Vec<String>>,
@@ -639,6 +648,20 @@ impl Catalog {
                     && !s.starts_with('/')
                 {
                     return bad(format!("`{at}`: login_shell must be an absolute path"));
+                }
+                for s in &i.superseded_by {
+                    let ok = match ItemRef::parse(s) {
+                        Some(r) => self.item(&r).is_some(),
+                        None => is_package_name(s),
+                    };
+                    if !ok {
+                        return bad(format!(
+                            "`{at}` is superseded by `{s}`, which is neither a catalog item nor a package name"
+                        ));
+                    }
+                }
+                if has_control(&i.why) {
+                    return bad(format!("item `{at}`: why can't contain control characters"));
                 }
                 for req in &i.requires {
                     let target = ItemRef::parse(req)

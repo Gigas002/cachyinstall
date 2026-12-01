@@ -6,7 +6,9 @@ with `--catalog FILE` (or `catalog = "..."` in the config). `cachyinstall catalo
 prints the one in use, `cachyinstall catalog check` checks its repository packages exist.
 
 Required packages (base system, kernels and headers, microcode, bootloader, filesystem
-tools) are not in the catalog: the installer always adds them.
+tools) are not in the catalog: the installer always adds them. The Packages page lists
+them first, as "Always installed", each with why, and draws the catalog items one of them
+supersedes (`superseded_by`) under it.
 
 ```toml
 dotfiles_repo = "https://github.com/u/dots.git"   # where items' dotfiles come from
@@ -27,7 +29,10 @@ hidden = false                 # true: not on the Packages page (the Boot page l
 [[category.item]]
 id = "networkmanager"          # answers refer to items as "<category>/<item>"
 name = "NetworkManager"        # optional; the id when absent
-description = "One line."
+description = "One line."      # what it does
+why = "Pulled in by pacman anyway; ticked to keep it explicit"   # why on (or off) by default
+superseded_by = ["chwd"]       # what does its job instead: items or always-installed packages
+gui = true                     # worth it with a graphical session (shown, not picked)
 packages = ["networkmanager"]  # repo packages or groups; absent means [id] (unless aur/pkgbuilds is set)
 aur = ["abar-git"]             # AUR packages; need an item with aur_helper selected
 pkgbuilds = [{ repo = "https://github.com/u/repo.git", path = "PKGBUILDs/x" }]

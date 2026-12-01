@@ -65,6 +65,8 @@ All notable changes to this project will be documented in this file.
 - btrfs root filesystem: CachyOS's subvolumes (@, @home, @root, @srv, @cache, @log), zstd compression, `rootflags=subvol=/@`, extra `mkfs.btrfs` arguments (`[btrfs]`), and a swap file in its own `@swap` subvolume
 - snapper on btrfs (Filesystem tools): snapshots of / with snap-pac's pre/post pacman snapshots and the timeline, plus limine-snapper-sync (Limine) or grub-btrfs (GRUB) to boot them; catalog items can be limited to `filesystems` and `bootloaders`, shown as "btrfs only"
 - ZFS root filesystem: CachyOS's pool `zpcachyos` with ROOT/cos/{root,home,varcache,varlog}, the zfs module package of every kernel, the zfs initramfs hook; systemd-boot or Limine
+- The Packages page starts with "Always installed": every package the installer adds whatever is picked (base system, kernels and headers, module packages, microcode, bootloader, filesystem tools), each with why, base packages a picked item replaces as left out, and catalog items they supersede drawn under them
+- Catalog items say why they are on or off by default (`why`), what does their job when off (`superseded_by`, drawn under it) and whether they are worth it with a graphical session (`gui`, a GUI tag)
 
 ### Changed
 
