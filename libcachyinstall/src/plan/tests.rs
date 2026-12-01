@@ -969,7 +969,19 @@ fn zfs_gets_cachyos_pool_and_module_per_kernel() {
     );
     has_line(&p, "cp /etc/hostid /mnt/etc/hostid");
     has_line(&p, "zfs-import-cache.service");
-    has_line(&p, "zpool export zpcachyos");
+    // Exported at the end too, not only when a former run left it imported.
+    let finish = p.steps.last().unwrap();
+    assert_eq!(finish.title, "Finish");
+    assert!(
+        finish
+            .actions
+            .last()
+            .unwrap()
+            .describe("/mnt")
+            .contains("zpool export zpcachyos"),
+        "{:?}",
+        finish.actions
+    );
     no_line(&p, "mkfs.btrfs");
     no_line(&p, "mkfs.ext4");
     let script = p.to_script("/mnt");

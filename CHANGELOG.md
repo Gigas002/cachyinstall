@@ -87,6 +87,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- ZFS installs export the pool when they finish, so the new system imports it clean (only a former run's pool was exported before)
 - A paru config that already lists the private PKGBUILD directory under another name no longer gets it added twice
 - nushell scripts are drawn under nushell like its config: an add-on is drawn under the item it requires when the items in between are its add-ons too
 - bcachefs-dkms 1.39.7 builds again for linux-cachyos 7.3.6-3 when the new system's rustc doesn't match the kernel's: the module check fixes the vendored Rust helper's call to `task_euid()`, which 7.3 removed (the install stopped at "Check the bcachefs module")

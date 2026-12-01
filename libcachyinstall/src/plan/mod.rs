@@ -1272,19 +1272,24 @@ Depth = 2
     }
 
     fn finish(&self) -> Step {
+        let mut actions = vec![
+            Action::SaveLog {
+                dest: self.t("/var/log/cachyinstall.log"),
+            },
+            run(s(&["sync"])),
+            optional(run(vec![
+                "umount".into(),
+                "--recursive".into(),
+                self.ctx.target.clone(),
+            ])),
+        ];
+        // An imported pool is still in use: export it so the new system imports it clean.
+        if self.a.filesystem == Filesystem::Zfs {
+            actions.push(optional(run(s(&["zpool", "export", system::ZFS_POOL]))));
+        }
         Step {
             title: "Finish".into(),
-            actions: vec![
-                Action::SaveLog {
-                    dest: self.t("/var/log/cachyinstall.log"),
-                },
-                run(s(&["sync"])),
-                optional(run(vec![
-                    "umount".into(),
-                    "--recursive".into(),
-                    self.ctx.target.clone(),
-                ])),
-            ],
+            actions,
         }
     }
 }
