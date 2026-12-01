@@ -2,10 +2,11 @@
 
 use crate::answers::{Answers, Filesystem};
 
-/// Groups the user joins: CachyOS Calamares' `users.conf` `defaultGroups`.
-pub const USER_GROUPS: &[&str] = &[
-    "wheel", "rfkill", "sys", "users", "lp", "video", "network", "storage", "audio",
-];
+/// Groups the user joins. Only `wheel` (sudo): CachyOS Calamares' `users.conf` also adds
+/// rfkill, sys, users, lp, video, network, storage and audio, groups from before
+/// systemd-logind, which now grants the seat's user access to those devices (see the Arch
+/// wiki's "Users and groups", pre-systemd groups).
+pub const USER_GROUPS: &[&str] = &["wheel"];
 
 /// Where the bcachefs module check is installed in the new system.
 pub const BCACHEFS_CHECK_PATH: &str = "/usr/local/lib/cachyinstall/bcachefs-dkms-check";

@@ -113,10 +113,7 @@ fn default_plan_follows_the_calamares_sequence() {
     has_line(&p, "mount --mkdir -o umask=0077 /dev/sda1 /mnt/boot");
     has_line(&p, "arch-chroot /mnt pacman -Syu --noconfirm --needed");
     has_line(&p, "arch-chroot /mnt chwd --autoconfigure");
-    has_line(
-        &p,
-        "useradd --create-home --groups wheel,rfkill,sys,users,lp,video,network,storage,audio --shell /bin/bash",
-    );
+    has_line(&p, "useradd --create-home --groups wheel --shell /bin/bash");
     has_line(&p, "arch-chroot /mnt passwd --lock root");
     has_line(
         &p,
@@ -330,7 +327,7 @@ fn aur_and_pkgbuilds_with_paru() {
     let p = plan(&a);
     has_line(
         &p,
-        "useradd --create-home --groups wheel,rfkill,sys,users,lp,video,network,storage,audio --shell /usr/bin/fish",
+        "useradd --create-home --groups wheel --shell /usr/bin/fish",
     );
     has_line(&p, "/etc/shells' sh /usr/bin/fish");
     let pkgs = has_line(&p, "pacman -Syu");
