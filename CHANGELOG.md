@@ -67,6 +67,7 @@ All notable changes to this project will be documented in this file.
 - ZFS root filesystem: CachyOS's pool `zpcachyos` with ROOT/cos/{root,home,varcache,varlog}, the zfs module package of every kernel, the zfs initramfs hook; systemd-boot or Limine
 - The Packages page starts with "Always installed": every package the installer adds whatever is picked (base system, kernels and headers, module packages, microcode, bootloader, filesystem tools), each with why, base packages a picked item replaces as left out, and catalog items they supersede drawn under them
 - Catalog items say why they are on or off by default (`why`), what does their job when off (`superseded_by`, drawn under it) and whether they are worth it with a graphical session (`gui`, a GUI tag)
+- Every built-in catalog item says why it is on or off by default; superseded ones sit under what replaces them (hwinfo under chwd, reflector under cachyos-rate-mirrors, iwd under wpa_supplicant, unrar under 7zip, VLC under mpv...), and graphical-session essentials (portals, Qt Wayland, Xwayland, GStreamer, Noto fonts, a polkit agent, gnome-keyring, wl-clipboard, udisks2) carry a GUI tag without being ticked
 
 ### Changed
 

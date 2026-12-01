@@ -336,7 +336,7 @@ fn draw_summary(f: &mut Frame, w: &Wizard, area: Rect) {
 fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
     let c = &w.session.catalog;
     let p = &w.packages;
-    let [lists, detail] = Layout::vertical([Constraint::Min(5), Constraint::Length(6)]).areas(area);
+    let [lists, detail] = Layout::vertical([Constraint::Min(5), Constraint::Length(8)]).areas(area);
     let [left, right] =
         Layout::horizontal([Constraint::Length(30), Constraint::Min(20)]).areas(lists);
     let filtering = !p.filter.is_empty();

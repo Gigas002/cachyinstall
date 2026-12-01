@@ -21,6 +21,7 @@ description = "Only pacman is installed by default. Pick any helpers to install 
 id = "paru"
 description = "Feature packed AUR helper"
 aur_helper = "paru"
+why = "Only pacman by default: a helper builds from the AUR, which is unreviewed code. paru is the one the installer prefers (local PKGBUILD repositories)"
 
 [[category.item]]
 id = "paru-config"
@@ -28,16 +29,19 @@ name = "paru config"
 description = "paru.conf from software-and-services"
 requires = ["aur-helper/paru"]
 dotfiles = ["HOME/.config/paru"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "yay"
 description = "Yet another yogurt. Pacman wrapper and AUR helper written in go."
 aur_helper = "yay"
+why = "Only pacman by default; yay is the alternative to paru (no local PKGBUILD repositories)"
 
 [[category.item]]
 id = "aura"
 description = "A package manager for Arch Linux and its AUR"
 aur_helper = "aura"
+why = "Only pacman by default; aura can't build local PKGBUILDs, so makepkg builds them"
 
 [[category]]
 id = "shells"
@@ -49,20 +53,24 @@ id = "bash"
 description = "GNU Bourne Again shell (always installed: it's in base)"
 packages = []
 selected = true
+why = "In base and needed by makepkg and most scripts: can't really go"
 
 [[category.item]]
 id = "fish"
 description = "Smart and user friendly shell, with CachyOS's fish configuration"
 packages = ["fish", "cachyos-fish-config"]
+why = "bash is enough to start with; pick it for autosuggestions and a friendly syntax"
 
 [[category.item]]
 id = "zsh"
 description = "Z shell, with CachyOS's zsh configuration (oh-my-zsh, powerlevel10k)"
 packages = ["zsh", "cachyos-zsh-config"]
+why = "bash is enough to start with; pick it for oh-my-zsh and powerlevel10k"
 
 [[category.item]]
 id = "nushell"
 description = "A new type of shell: structured data in pipelines"
+why = "bash is enough to start with; pick it for structured pipelines"
 
 [[category.item]]
 id = "nushell-config"
@@ -70,6 +78,7 @@ name = "nushell config"
 description = "nushell config from software-and-services (see its README: starship, atuin, carapace init scripts)"
 requires = ["shells/nushell"]
 dotfiles = ["HOME/.config/nushell"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "nushell-scripts"
@@ -77,10 +86,12 @@ name = "nushell scripts"
 description = "nushell scripts from software-and-services in ~/.local/bin (mount_win, umount_win, img2jxl, wallpaper)"
 requires = ["shells/nushell"]
 dotfiles = ["HOME/.local/bin/mount_win.nu", "HOME/.local/bin/umount_win.nu", "HOME/.local/bin/img2jxl.nu", "HOME/.local/bin/wallpaper.nu"]
+why = "Personal helper scripts from software-and-services: only when asked"
 
 [[category.item]]
 id = "brush"
 description = "Bash/POSIX-compatible shell implemented in Rust"
+why = "bash itself is there; brush is a young Rust reimplementation to try"
 
 [[category]]
 id = "shell"
@@ -95,6 +106,7 @@ packages = []
 login_shell = "/bin/bash"
 requires = ["shells/bash"]
 selected = true
+why = "In base, so it's the default login shell"
 
 [[category.item]]
 id = "fish"
@@ -102,6 +114,7 @@ packages = []
 description = "fish"
 login_shell = "/usr/bin/fish"
 requires = ["shells/fish"]
+why = "bash is the default login shell; pick fish to log into it"
 
 [[category.item]]
 id = "zsh"
@@ -109,6 +122,7 @@ packages = []
 description = "zsh"
 login_shell = "/usr/bin/zsh"
 requires = ["shells/zsh"]
+why = "bash is the default login shell; pick zsh to log into it"
 
 [[category.item]]
 id = "nushell"
@@ -116,6 +130,7 @@ packages = []
 description = "nu"
 login_shell = "/usr/bin/nu"
 requires = ["shells/nushell"]
+why = "bash is the default login shell; nu isn't POSIX, so scripts still need bash"
 
 [[category.item]]
 id = "brush"
@@ -123,6 +138,7 @@ packages = []
 description = "brush"
 login_shell = "/usr/bin/brush"
 requires = ["shells/brush"]
+why = "bash is the default login shell; brush is young"
 
 [[category]]
 id = "sudo"
@@ -135,12 +151,14 @@ id = "sudo-rs"
 description = "A memory-safe implementation of sudo and su (CachyOS's package replaces sudo)"
 replaces = ["sudo"]
 selected = true
+why = "On: a memory-safe sudo with the same sudoers, CachyOS packages it to replace sudo"
 
 [[category.item]]
 id = "sudo"
 name = "sudo (classic)"
 description = "The original sudo (already in base)"
 packages = []
+why = "sudo-rs replaces it by default; pick it for plugins or options sudo-rs lacks"
 
 [[category]]
 id = "kernel-source"
@@ -152,11 +170,13 @@ hidden = true
 id = "linux-cachyos-bcachefs"
 description = "linux-cachyos with bcachefs built in (no DKMS), with headers. Slow: builds a whole kernel"
 pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/linux-cachyos-bcachefs" }]
+why = "Off: building a kernel takes an hour or more; the packaged kernels with bcachefs-dkms do the same job"
 
 [[category.item]]
 id = "linux-cachyos-bcachefs-nvidia"
 description = "linux-cachyos-bcachefs plus its nvidia-open modules (Turing and newer). Slow: builds a whole kernel"
 pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/linux-cachyos-bcachefs-nvidia" }]
+why = "Off: builds a whole kernel; only for NVIDIA cards on the source-built kernel"
 
 [[category]]
 id = "coreutils"
@@ -171,12 +191,14 @@ description = "CachyOS's coreutils-uutils: uutils-coreutils replaces GNU coreuti
 packages = ["coreutils-uutils"]
 replaces = ["coreutils"]
 selected = true
+why = "On: CachyOS's Rust coreutils, a drop-in for GNU's (experimental: pick GNU if a script breaks)"
 
 [[category.item]]
 id = "gnu"
 name = "GNU coreutils"
 description = "The GNU coreutils (already in base)"
 packages = []
+why = "uutils replaces it by default; GNU is the long-tested choice"
 
 [[category]]
 id = "cachyos"
@@ -186,19 +208,25 @@ description = "Optional CachyOS tools (the required ones are always installed)."
 [[category.item]]
 id = "cachyos-micro-settings"
 description = "CachyOS micro settings"
+why = "Off: small tweaks for desktops, beyond what cachyos-settings already does"
 
 [[category.item]]
 id = "cachy-chroot"
 description = "Chroot helper for CachyOS"
 selected = true
+why = "On: mounts an installed system and chroots into it, the first thing needed when it doesn't boot"
 
 [[category.item]]
 id = "systemd-boot-manager"
 description = "A simple tool to maintain systemd-boot & systemd-boot entries for CachyOS"
+why = "Installed anyway with systemd-boot; useful only to switch to it later"
+superseded_by = ["systemd-boot-manager"]
 
 [[category.item]]
 id = "cachyos-sysctl-manager"
 description = "Manage linux kernel sysctl options"
+why = "Off: a GUI to tune sysctl; cachyos-settings already sets CachyOS's values"
+gui = true
 
 [[category]]
 id = "scheduler"
@@ -211,6 +239,7 @@ id = "none"
 name = "Kernel default only"
 description = "No sched_ext scheduler: the kernel's BORE/EEVDF schedules everything. scx-scheds and scx-tools are not installed"
 packages = []
+why = "Off: CachyOS's kernels schedule well on their own, but a sched_ext scheduler does better under load"
 
 [[category.item]]
 id = "scx_lavd"
@@ -219,6 +248,7 @@ packages = ["scx-scheds", "scx-tools"]
 services = ["scx_loader.service"]
 commands = [["sh", "-c", "mkdir -p /etc/scx_loader && printf 'default_sched = \"%s\"\\ndefault_mode = \"Auto\"\\n' \"$1\" > /etc/scx_loader/config.toml", "sh", "scx_lavd"]]
 selected = true
+why = "On: the scheduler CachyOS suggests for desktops and games"
 
 [[category.item]]
 id = "scx_bpfland"
@@ -226,6 +256,7 @@ description = "Prioritizes interactive tasks (those that sleep often): a respons
 packages = ["scx-scheds", "scx-tools"]
 services = ["scx_loader.service"]
 commands = [["sh", "-c", "mkdir -p /etc/scx_loader && printf 'default_sched = \"%s\"\\ndefault_mode = \"Auto\"\\n' \"$1\" > /etc/scx_loader/config.toml", "sh", "scx_bpfland"]]
+why = "scx_lavd is the default; pick bpfland for a desktop that favours interactivity over throughput"
 
 [[category.item]]
 id = "scx_cosmos"
@@ -233,6 +264,7 @@ description = "Lightweight, keeps tasks on the same CPU for cache locality; scx_
 packages = ["scx-scheds", "scx-tools"]
 services = ["scx_loader.service"]
 commands = [["sh", "-c", "mkdir -p /etc/scx_loader && printf 'default_sched = \"%s\"\\ndefault_mode = \"Auto\"\\n' \"$1\" > /etc/scx_loader/config.toml", "sh", "scx_cosmos"]]
+why = "scx_lavd is the default; cosmos is lighter and keeps caches warm"
 
 [[category.item]]
 id = "scx_flash"
@@ -240,6 +272,7 @@ description = "Fair and predictable latency (EDF based): audio, multimedia, mixe
 packages = ["scx-scheds", "scx-tools"]
 services = ["scx_loader.service"]
 commands = [["sh", "-c", "mkdir -p /etc/scx_loader && printf 'default_sched = \"%s\"\\ndefault_mode = \"Auto\"\\n' \"$1\" > /etc/scx_loader/config.toml", "sh", "scx_flash"]]
+why = "scx_lavd is the default; flash for predictable latency (audio work)"
 
 [[category.item]]
 id = "scx_p2dq"
@@ -247,6 +280,7 @@ description = "Pick-two load balancing with deadlines: throughput on many-core m
 packages = ["scx-scheds", "scx-tools"]
 services = ["scx_loader.service"]
 commands = [["sh", "-c", "mkdir -p /etc/scx_loader && printf 'default_sched = \"%s\"\\ndefault_mode = \"Auto\"\\n' \"$1\" > /etc/scx_loader/config.toml", "sh", "scx_p2dq"]]
+why = "scx_lavd is the default; p2dq for throughput on many cores"
 
 [[category.item]]
 id = "scx_rusty"
@@ -254,6 +288,7 @@ description = "Multi-domain load balancer in Rust: NUMA and multi-CCX machines, 
 packages = ["scx-scheds", "scx-tools"]
 services = ["scx_loader.service"]
 commands = [["sh", "-c", "mkdir -p /etc/scx_loader && printf 'default_sched = \"%s\"\\ndefault_mode = \"Auto\"\\n' \"$1\" > /etc/scx_loader/config.toml", "sh", "scx_rusty"]]
+why = "scx_lavd is the default; rusty for NUMA machines and servers"
 
 [[category]]
 id = "ananicy"
@@ -268,6 +303,7 @@ description = "ananicy-cpp stays installed but disabled. Off by default: its ren
 packages = []
 commands = [["systemctl", "disable", "ananicy-cpp.service"]]
 selected = true
+why = "On: a sched_ext scheduler is picked by default and does its job better"
 
 [[category.item]]
 id = "ananicy-cpp"
@@ -275,6 +311,7 @@ name = "ananicy-cpp with CachyOS rules"
 description = "Enables ananicy-cpp (as the CachyOS desktop does): games and desktop up, compilers and indexers down. Best with \"Kernel default only\" as the CPU scheduler"
 packages = []
 services = ["ananicy-cpp.service"]
+why = "Off by default: pick it with \"Kernel default only\" as the CPU scheduler"
 
 [[category]]
 id = "network"
@@ -286,76 +323,94 @@ id = "networkmanager"
 description = "Network connection manager and user applications"
 services = ["NetworkManager"]
 selected = true
-
-[[category.item]]
-id = "iwd"
-description = "Internet Wireless Daemon"
+why = "On: manages wired, Wi-Fi and VPN connections; nmtui configures it"
 
 [[category.item]]
 id = "wpa_supplicant"
 description = "A utility providing key negotiation for WPA wireless networks"
 selected = true
+why = "On: NetworkManager's Wi-Fi backend"
+
+[[category.item]]
+id = "iwd"
+description = "Internet Wireless Daemon"
+why = "Off: wpa_supplicant is NetworkManager's default Wi-Fi backend; iwd is the faster alternative (set wifi.backend=iwd)"
+superseded_by = ["network/wpa_supplicant"]
 
 [[category.item]]
 id = "dnsmasq"
 description = "Lightweight, easy to configure DNS forwarder and DHCP server"
+why = "Off: a DNS/DHCP server, only for sharing a connection or running VMs"
 
 [[category.item]]
 id = "bind"
 name = "dnsutils (bind)"
 description = "A complete, highly portable implementation of the DNS protocol"
+why = "Off: a full DNS server and the dig/nslookup tools; servers only"
 
 [[category.item]]
 id = "ethtool"
 description = "Utility for controlling network drivers and hardware"
 selected = true
+why = "On: inspects and tunes network cards (Wake-on-LAN, speeds); tiny"
 
 [[category.item]]
 id = "modemmanager"
 description = "Mobile broadband modem management service"
+why = "Off: only for mobile broadband (LTE) modems"
 
 [[category.item]]
 id = "networkmanager-openvpn"
 description = "NetworkManager VPN plugin for OpenVPN (with GUI)"
+why = "Off: only for OpenVPN connections"
 
 [[category.item]]
 id = "nss-mdns"
 description = "glibc plugin providing host name resolution via mDNS"
+why = "Off: resolves .local names (printers, other machines); systemd-resolved can do it too"
 
 [[category.item]]
 id = "usb_modeswitch"
 description = "Activating switchable USB devices on Linux."
+why = "Off: only for USB modems that start in storage mode"
 
 [[category.item]]
 id = "wireless-regdb"
 description = "Central Regulatory Domain Database"
 selected = true
+why = "On: tells the Wi-Fi driver the legal channels and power for the country"
 
 [[category.item]]
 id = "xl2tpd"
 description = "an open source implementation of the L2TP maintained by Xelerance Corporation"
+why = "Off: only for L2TP VPNs"
 
 [[category.item]]
 id = "openssh"
 description = "SSH protocol implementation for remote login, command execution and file transfer"
 services = ["sshd"]
+why = "Off: a desktop doesn't need an SSH server; ssh client and server come together, pick it for either"
 
 [[category.item]]
 id = "netman-git"
 description = "TUI applet analogue of network-manager-applet"
 aur = ["netman-git"]
+why = "Off: a TUI tray applet for NetworkManager; nmtui is already there"
 
 [[category.item]]
 id = "openbsd-netcat"
 description = "TCP/IP swiss army knife. OpenBSD variant."
+why = "Off: a network debugging tool, for when it's needed"
 
 [[category.item]]
 id = "socat"
 description = "Multipurpose relay"
+why = "Off: a network relay tool, for when it's needed"
 
 [[category.item]]
 id = "s-nail"
 description = "Environment for sending and receiving mail"
+why = "Off: sends mail from the command line; nothing on a desktop needs it"
 
 [[category]]
 id = "firewall"
@@ -368,11 +423,13 @@ description = "Uncomplicated and easy to use CLI tool for managing a netfilter f
 services = ["ufw"]
 commands = [["ufw", "default", "deny", "incoming"], ["ufw", "default", "allow", "outgoing"], ["sed", "-i", "s/^ENABLED=no/ENABLED=yes/", "/etc/ufw/ufw.conf"]]
 selected = true
+why = "On: a firewall that denies incoming connections, as CachyOS sets it up"
 
 [[category.item]]
 id = "ufw-extras"
 description = "Extra configuration files for UFW"
 selected = true
+why = "On: ready-made ufw rules for common programs"
 
 [[category]]
 id = "bluetooth"
@@ -384,27 +441,34 @@ id = "bluez"
 description = "Daemons for the bluetooth protocol stack"
 services = ["bluetooth"]
 selected = true
+why = "On: the Bluetooth stack; harmless without Bluetooth hardware"
+
+[[category.item]]
+id = "bluez-libs"
+description = "Deprecated libraries for the bluetooth protocol stack"
+why = "Off: deprecated libraries, nothing current needs them"
+superseded_by = ["bluetooth/bluez"]
 
 [[category.item]]
 id = "bluez-utils"
 description = "Development and debugging utilities for the bluetooth protocol stack"
 selected = true
+why = "On: bluetoothctl, to pair devices"
 
 [[category.item]]
 id = "bluez-hid2hci"
 description = "Put HID proxying bluetooth HCI's into HCI mode"
-
-[[category.item]]
-id = "bluez-libs"
-description = "Deprecated libraries for the bluetooth protocol stack"
+why = "Off: only for old Bluetooth dongles that start in HID mode"
 
 [[category.item]]
 id = "bluez-obex"
 description = "Object Exchange daemon for sharing content"
+why = "Off: file transfer with phones over Bluetooth"
 
 [[category.item]]
 id = "bluetui"
 description = "TUI for managing bluetooth devices"
+why = "Off: a TUI for pairing; bluetoothctl does it already"
 
 [[category]]
 id = "packaging"
@@ -415,25 +479,31 @@ description = "Pacman helpers."
 id = "pacman-contrib"
 description = "Contributed scripts and tools for pacman systems"
 selected = true
+why = "On: paccache (cleans the package cache) and checkupdates"
 
 [[category.item]]
 id = "pkgfile"
 description = "A tool to search for files in official repository packages"
 selected = true
+why = "On: finds which package has a missing command"
 
 [[category.item]]
 id = "rebuild-detector"
 description = "Detects which packages need to be rebuilt"
 selected = true
+why = "On: tells which AUR packages need a rebuild after library updates"
 
 [[category.item]]
 id = "reflector"
 description = "A Python 3 module and script to retrieve and filter the latest Pacman mirror list."
+why = "Off: ranks Arch mirrors; cachyos-rate-mirrors already ranks them all"
+superseded_by = ["cachyos-rate-mirrors"]
 
 [[category.item]]
 id = "downgrade"
 description = "Bash script for downgrading one or more packages to a version in your cache or the A.L.A."
 selected = true
+why = "On: goes back to an older package version when an update breaks something"
 
 [[category]]
 id = "integration"
@@ -444,30 +514,37 @@ description = "Non-graphical helpers from CachyOS's \"desktop integration\" grou
 id = "accountsservice"
 description = "D-Bus interface for user account query and manipulation"
 selected = true
+why = "On: user accounts over D-Bus; login screens and settings panels use it"
 
 [[category.item]]
 id = "bash-completion"
 description = "Programmable completion for the bash shell"
 selected = true
+why = "On: Tab completion for commands in bash"
 
 [[category.item]]
 id = "plocate"
 description = "Alternative to locate, faster and compatible with mlocate's database."
 selected = true
+why = "On: `locate` finds files instantly; its index updates daily"
 
 [[category.item]]
 id = "xdg-user-dirs"
 description = "Manage user directories like ~/Desktop and ~/Music"
 selected = true
+why = "On: creates the home folders picked on the User page"
 
 [[category.item]]
 id = "xdg-utils"
 description = "Command line tools that assist applications with a variety of desktop integration tasks"
 selected = true
+why = "On: xdg-open and friends: programs use them to open links and files"
 
 [[category.item]]
 id = "logrotate"
 description = "Rotates system logs automatically"
+why = "Off: the systemd journal rotates itself; only programs writing their own log files need it"
+superseded_by = ["base"]
 
 [[category]]
 id = "filesystem"
@@ -477,28 +554,35 @@ description = "Filesystem tools."
 [[category.item]]
 id = "efitools"
 description = "Tools for manipulating UEFI secure boot platforms"
+why = "Off: Secure Boot key tools; only for signing your own bootloader"
 
 [[category.item]]
 id = "nfs-utils"
 description = "Support programs for Network File Systems"
+why = "Off: only to mount NFS shares"
 
 [[category.item]]
 id = "nilfs-utils"
 description = "A log-structured file system supporting continuous snapshotting (userspace utils)"
+why = "Off: only for NILFS2 filesystems"
 
 [[category.item]]
 id = "smartmontools"
 description = "Control and monitor S.M.A.R.T. enabled ATA and SCSI Hard Drives"
 selected = true
+why = "On: smartctl reads disk health"
 
 [[category.item]]
 id = "exfatprogs"
 description = "exFAT filesystem userspace utilities for the Linux Kernel exfat driver"
 selected = true
+why = "On: formats and checks exFAT, what SD cards and USB sticks use"
 
 [[category.item]]
 id = "udisks2"
 description = "Daemon, tools and libraries to access and manipulate disks, storage devices and technologies"
+why = "Off: mounting disks as a user; graphical file managers need it"
+gui = true
 
 [[category.item]]
 id = "snapper"
@@ -507,6 +591,7 @@ packages = ["snapper", "snap-pac"]
 services = ["snapper-timeline.timer", "snapper-cleanup.timer"]
 commands = [["snapper", "--no-dbus", "-c", "root", "create-config", "/"]]
 filesystems = ["btrfs"]
+why = "Off: only for btrfs roots; pick it to roll back a bad update"
 
 [[category.item]]
 id = "limine-snapper-sync"
@@ -515,6 +600,7 @@ services = ["limine-snapper-sync.service"]
 requires = ["filesystem/snapper"]
 filesystems = ["btrfs"]
 bootloaders = ["limine"]
+why = "Off: needs snapper and Limine"
 
 [[category.item]]
 id = "grub-btrfs"
@@ -523,6 +609,7 @@ services = ["grub-btrfsd.service"]
 requires = ["filesystem/snapper"]
 filesystems = ["btrfs"]
 bootloaders = ["grub"]
+why = "Off: needs snapper and GRUB"
 
 [[category]]
 id = "ntfs"
@@ -536,6 +623,7 @@ name = "None"
 description = "No NTFS tools. The kernel's drivers stay available (mount -t ntfs3 / -t ntfs)."
 packages = []
 selected = true
+why = "On: the kernel's ntfs3 driver mounts NTFS already; tools only matter for formatting or fixing"
 
 [[category.item]]
 id = "ntfs-3g"
@@ -543,6 +631,7 @@ name = "ntfs-3g (old, stable)"
 description = "OLD: the FUSE driver since 2006. Slowest (userspace), but the most tested; its mount.ntfs helper takes over `mount -t ntfs`. With ntfsfix and mkntfs."
 packages = ["ntfs-3g"]
 commands = [["sh", "-c", "mkdir -p /etc/udisks2 && printf '[defaults]\\nntfs_drivers=ntfs\\n' > /etc/udisks2/mount_options.conf"]]
+why = "Off: ntfs3 in the kernel is faster; ntfs-3g is the most tested"
 
 [[category.item]]
 id = "ntfs3"
@@ -550,6 +639,7 @@ name = "ntfs3 (kernel, mature)"
 description = "IN THE KERNEL since 5.15 (Paragon): fast, read-write. Use `-t ntfs3` in fstab; udisks prefers it. Tools (mkfs, fsck) from ntfsprogs-plus."
 packages = ["ntfsprogs-plus"]
 commands = [["sh", "-c", "mkdir -p /etc/udisks2 && printf '[defaults]\\nntfs_drivers=ntfs3\\n' > /etc/udisks2/mount_options.conf"]]
+why = "Off: the kernel driver works without it; it adds mkfs and fsck"
 
 [[category.item]]
 id = "ntfs"
@@ -557,6 +647,7 @@ name = "ntfs (kernel, new, experimental)"
 description = "NEW, EXPERIMENTAL: the read-write rewrite of the old ntfs driver (ntfsplus), in the kernel since 7.x; `mount -t ntfs` and udisks use it. Back up first. Tools: ntfsprogs-plus (mkfs.ntfs, ntfsck)."
 packages = ["ntfsprogs-plus"]
 commands = [["sh", "-c", "mkdir -p /etc/udisks2 && printf '[defaults]\\nntfs_drivers=ntfs\\n' > /etc/udisks2/mount_options.conf"]]
+why = "Off: experimental"
 
 [[category]]
 id = "audio"
@@ -567,51 +658,64 @@ description = "PipeWire audio stack."
 id = "pipewire-pulse"
 description = "Low-latency audio/video router and processor - PulseAudio replacement"
 selected = true
+why = "On: PipeWire serving PulseAudio programs (most of them)"
 
 [[category.item]]
 id = "pipewire-alsa"
 description = "Low-latency audio/video router and processor - ALSA configuration"
 selected = true
+why = "On: routes plain ALSA programs through PipeWire"
 
 [[category.item]]
 id = "pipewire-jack"
 description = "Low-latency audio/video router and processor - JACK replacement"
+why = "Off: only for JACK programs (audio production)"
 
 [[category.item]]
 id = "wireplumber"
 description = "Session / policy manager implementation for PipeWire"
 selected = true
+why = "On: PipeWire's session manager: picks devices and routes streams"
 
 [[category.item]]
 id = "alsa-firmware"
 description = "Firmware binaries for loader programs in alsa-tools and hotplug firmware loader"
+why = "Off: firmware for old sound cards; linux-firmware and sof-firmware cover current ones"
+superseded_by = ["linux-firmware"]
 
 [[category.item]]
 id = "alsa-plugins"
 description = "Additional ALSA plugins"
 selected = true
+why = "On: ALSA plugins (PulseAudio/PipeWire bridge, resampling)"
 
 [[category.item]]
 id = "alsa-utils"
 description = "Advanced Linux Sound Architecture - Utilities"
 selected = true
+why = "On: alsamixer and amixer"
 
 [[category.item]]
 id = "realtime-privileges"
 description = "Realtime privileges for users"
+why = "Off: realtime limits for the user; PipeWire gets realtime priority through rtkit already"
 
 [[category.item]]
 id = "pavuc-git"
 description = "A pavucontrol analogue TUI built with ratatui"
 aur = ["pavuc-git"]
+why = "Off: a TUI mixer from the AUR; wpctl and alsamixer are there"
 
 [[category.item]]
 id = "wiremix"
 description = "TUI mixer for PipeWire"
+why = "Off: a TUI mixer for PipeWire; wpctl and alsamixer are there"
 
 [[category.item]]
 id = "pavucontrol"
 description = "PulseAudio/PipeWire volume control"
+why = "Off: the graphical volume mixer"
+gui = true
 
 [[category]]
 id = "hardware"
@@ -622,40 +726,51 @@ description = "Hardware support tools and firmware."
 id = "dmidecode"
 description = "Desktop Management Interface table related utilities"
 selected = true
+why = "On: reads the firmware tables (model, RAM slots); tools and bug reports use it"
 
 [[category.item]]
 id = "dmraid"
 description = "Device mapper RAID interface"
+why = "Off: old fake-RAID sets; mdadm and the kernel handle RAID now"
 
 [[category.item]]
 id = "hdparm"
 description = "A shell utility for manipulating Linux IDE drive/driver parameters"
 selected = true
+why = "On: inspects and tunes drives"
 
 [[category.item]]
 id = "hwdetect"
 description = "Hardware detection script with loading modules and mkinitcpio.conf"
+why = "Off: the old way to pick initramfs modules; mkinitcpio's autodetect hook does it"
+superseded_by = ["mkinitcpio"]
 
 [[category.item]]
 id = "lsscsi"
 description = "A tool that lists devices connected via SCSI and its transports"
+why = "Off: lists SCSI devices; lsblk shows them"
 
 [[category.item]]
 id = "mtools"
 description = "A collection of utilities to access MS-DOS disks"
+why = "Off: FAT images without mounting; dosfstools covers the EFI partition"
 
 [[category.item]]
 id = "sg3_utils"
 description = "Generic SCSI utilities"
+why = "Off: low-level SCSI commands, rarely needed"
 
 [[category.item]]
 id = "sof-firmware"
 description = "Sound Open Firmware"
 selected = true
+why = "On: firmware for the sound of most laptops since 2018"
 
 [[category.item]]
 id = "hwinfo"
 description = "Hardware detection tool from openSUSE"
+why = "Off: chwd detects the hardware for drivers itself (it used hwinfo once); inxi, in cachyos-settings, prints a summary"
+superseded_by = ["chwd"]
 
 [[category]]
 id = "power"
@@ -666,16 +781,19 @@ description = "Power management."
 id = "cpupower"
 description = "Linux kernel tool to examine and tune power saving related features of your processor"
 selected = true
+why = "On: shows and sets CPU frequency governors"
 
 [[category.item]]
 id = "power-profiles-daemon"
 description = "Makes power profiles handling available over D-Bus"
 selected = true
+why = "On: power-saver / balanced / performance profiles (powerprofilesctl)"
 
 [[category.item]]
 id = "upower"
 description = "Abstraction for enumerating power devices, listening to device events and querying history and statistics"
 selected = true
+why = "On: battery state for desktops and tools"
 
 [[category]]
 id = "printing"
@@ -687,10 +805,12 @@ id = "cups"
 description = "CUPS with filters and printer drivers"
 packages = ["cups", "cups-filters", "cups-pdf", "ghostscript", "gsfonts", "gutenprint", "foomatic-db", "foomatic-db-engine", "foomatic-db-ppds", "foomatic-db-nonfree", "foomatic-db-nonfree-ppds", "foomatic-db-gutenprint-ppds"]
 services = ["cups"]
+why = "Off: only with a printer"
 
 [[category.item]]
 id = "hplip"
 description = "HP printer and scanner drivers"
+why = "Off: only with an HP printer or scanner"
 
 [[category]]
 id = "accessibility"
@@ -702,11 +822,13 @@ id = "espeakup"
 description = "A light weight connector for espeak-ng and speakup"
 packages = ["espeakup", "espeak-ng"]
 services = ["espeakup"]
+why = "Off: a screen reader for the console, for those who need it"
 
 [[category.item]]
 id = "brltty"
 description = "Braille display driver for Linux/Unix"
 services = ["brltty"]
+why = "Off: only with a braille display"
 
 [[category]]
 id = "plymouth"
@@ -717,6 +839,7 @@ description = "Plymouth splash screen (adds the plymouth initramfs hook and the 
 id = "plymouth"
 description = "Plymouth with the CachyOS boot animation"
 packages = ["plymouth", "cachyos-plymouth-bootanimation"]
+why = "Off: a boot animation; boot messages show without it"
 
 [[category]]
 id = "portals"
@@ -726,31 +849,40 @@ description = "xdg-desktop-portal and its backends: file pickers, screen sharing
 [[category.item]]
 id = "xdg-desktop-portal"
 description = "Desktop integration portals for sandboxed apps"
+why = "Off: no GUI by default. Graphical sessions need it: file pickers, screen sharing, Flatpak"
+gui = true
 
 [[category.item]]
 id = "xdg-desktop-portal-gtk"
 description = "A backend implementation for xdg-desktop-portal using GTK"
+why = "Off: no GUI by default; the fallback backend (file picker, settings) for most desktops"
+gui = true
 
 [[category.item]]
 id = "xdg-desktop-portal-hyprland"
 description = "xdg-desktop-portal backend for Hyprland (screen sharing, global shortcuts)"
+why = "Off: only with Hyprland"
 
 [[category.item]]
 id = "xdg-desktop-portal-wlr"
 description = "xdg-desktop-portal backend for wlroots compositors such as Sway (screen sharing)"
+why = "Off: only with Sway or another wlroots compositor"
 
 [[category.item]]
 id = "xdg-desktop-portal-gnome"
 description = "xdg-desktop-portal backend for GNOME, also niri's screen sharing"
+why = "Off: only with GNOME or niri"
 
 [[category.item]]
 id = "xdg-desktop-portal-kde"
 description = "xdg-desktop-portal backend for Qt/KF6"
+why = "Off: only with Plasma"
 
 [[category.item]]
 id = "xdg-desktop-portal-termfilechooser"
 description = "xdg-desktop-portal backend for your favorite terminal file chooser (hunkyburrito fork)"
 aur = ["xdg-desktop-portal-termfilechooser"]
+why = "Off: a terminal file picker instead of the GTK one; needs a configured terminal file manager"
 
 [[category.item]]
 id = "termfilechooser-config"
@@ -758,6 +890,7 @@ name = "termfilechooser config"
 description = "Config from software-and-services"
 requires = ["portals/xdg-desktop-portal-termfilechooser"]
 dotfiles = ["HOME/.config/xdg-desktop-portal-termfilechooser"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category]]
 id = "qt6"
@@ -767,22 +900,29 @@ description = "Qt 6 modules Qt programs may need at run time. Qt's look is set i
 [[category.item]]
 id = "qt6-wayland"
 description = "Provides APIs for Wayland"
+why = "Off: no GUI by default; Qt programs need it to run natively on Wayland"
+gui = true
 
 [[category.item]]
 id = "qt6-svg"
 description = "Classes for displaying the contents of SVG files (SVG icons in Qt programs)"
+why = "Off: no GUI by default; SVG icons in Qt programs"
+gui = true
 
 [[category.item]]
 id = "qt6-imageformats"
 description = "Plugins for additional image formats: TIFF, MNG, TGA, WBMP"
+why = "Off: extra image formats for Qt image viewers"
 
 [[category.item]]
 id = "qt6-multimedia-ffmpeg"
 description = "FFmpeg backend for qt6-multimedia (audio and video in Qt programs)"
+why = "Off: only Qt programs that play media need it"
 
 [[category.item]]
 id = "qt6-connectivity"
 description = "Provides access to Bluetooth hardware"
+why = "Off: Bluetooth and NFC for Qt programs; KDE's Bluetooth needs it"
 
 [[category]]
 id = "xwayland"
@@ -792,10 +932,13 @@ description = "X11 programs on Wayland. Xwayland is the only X11 piece this inst
 [[category.item]]
 id = "xorg-xwayland"
 description = "Runs X11 programs on a Wayland compositor. The only X11 piece installed: no X server, no xf86 drivers"
+why = "Off: no GUI by default; with one, it runs the X11 programs that remain (Steam, some games)"
+gui = true
 
 [[category.item]]
 id = "xwayland-satellite"
 description = "Xwayland for compositors without it built in (niri); runs on xorg-xwayland"
+why = "Off: only for niri, which has no Xwayland of its own"
 
 [[category]]
 id = "graphics"
@@ -809,6 +952,7 @@ name = "Auto (chwd)"
 description = "chwd --autoconfigure picks drivers and firmware for this machine; its X11 drivers are taken out again"
 packages = []
 selected = true
+why = "On: what CachyOS does: chwd knows the GPUs and their drivers"
 
 [[category.item]]
 id = "manual"
@@ -816,6 +960,7 @@ name = "Manual"
 description = "Pick the drivers below; chwd does not run. Pick every GPU of the machine (hybrid laptops have two)"
 packages = []
 no_chwd = true
+why = "Off: for picking drivers chwd gets wrong or doesn't know"
 
 [[category.item]]
 id = "amd"
@@ -823,6 +968,7 @@ name = "AMD (Radeon)"
 description = "Mesa OpenGL and VA-API plus RADV Vulkan: GCN and newer Radeon GPUs and APUs"
 packages = ["mesa", "vulkan-radeon"]
 requires = ["graphics/manual"]
+why = "Off: chwd installs it on AMD machines"
 
 [[category.item]]
 id = "amd-rocm"
@@ -830,6 +976,7 @@ name = "AMD ROCm OpenCL"
 description = "AMD's ROCm OpenCL runtime for compute (Darktable, Blender, BOINC) on supported Radeon cards; large"
 packages = ["rocm-opencl-runtime"]
 requires = ["graphics/manual"]
+why = "Off: large; only for GPU compute on AMD"
 
 [[category.item]]
 id = "intel"
@@ -837,6 +984,7 @@ name = "Intel (Broadwell and newer)"
 description = "Mesa OpenGL, ANV Vulkan and intel-media-driver VA-API for 5th gen Core and newer, Arc"
 packages = ["mesa", "vulkan-intel", "intel-media-driver"]
 requires = ["graphics/manual"]
+why = "Off: chwd installs it on Intel machines"
 
 [[category.item]]
 id = "intel-legacy"
@@ -844,6 +992,7 @@ name = "Intel (before Broadwell)"
 description = "Mesa OpenGL and libva-intel-driver VA-API for GMA 4500 to Haswell graphics"
 packages = ["mesa", "libva-intel-driver"]
 requires = ["graphics/manual"]
+why = "Off: only for Intel graphics older than 2014"
 
 [[category.item]]
 id = "nvidia-open"
@@ -852,6 +1001,7 @@ description = "NVIDIA's open kernel modules for every picked kernel, with nvidia
 packages = ["nvidia-utils"]
 requires = ["graphics/manual"]
 kernel_modules = ["nvidia-open"]
+why = "Off: chwd installs NVIDIA's driver on NVIDIA machines"
 
 [[category.item]]
 id = "nvidia-580xx"
@@ -860,6 +1010,7 @@ description = "NVIDIA's 580 driver branch for every picked kernel: GTX 9xx, 10xx
 packages = ["nvidia-580xx-utils"]
 requires = ["graphics/manual"]
 kernel_modules = ["nvidia-580xx"]
+why = "Off: only for GTX 9xx/10xx-era NVIDIA cards"
 
 [[category.item]]
 id = "nouveau"
@@ -867,6 +1018,7 @@ name = "NVIDIA, open source (nouveau)"
 description = "Mesa's nouveau OpenGL and NVK Vulkan: no proprietary driver; good on Turing and newer, slow on older cards"
 packages = ["mesa", "vulkan-nouveau"]
 requires = ["graphics/manual"]
+why = "Off: NVIDIA's own driver is faster on most cards"
 
 [[category.item]]
 id = "opencl-mesa"
@@ -874,6 +1026,7 @@ name = "OpenCL (Mesa rusticl)"
 description = "Mesa's OpenCL for AMD, Intel and nouveau"
 packages = ["opencl-mesa"]
 requires = ["graphics/manual"]
+why = "Off: only for GPU compute without ROCm or CUDA"
 
 [[category]]
 id = "hyprland"
@@ -883,6 +1036,7 @@ description = "Hyprland and the hypr-specific pieces. Lockers, idle daemons and 
 [[category.item]]
 id = "hyprland"
 description = "a highly customizable dynamic tiling Wayland compositor"
+why = "Off: no GUI by default"
 
 [[category.item]]
 id = "hyprland-config"
@@ -890,30 +1044,37 @@ name = "hyprland config"
 description = "hypr configs from software-and-services (Hyprland, hypridle, hyprlock, hyprpaper, portals): tune monitors and input for this machine"
 requires = ["hyprland/hyprland"]
 dotfiles = ["HOME/.config/hypr", "HOME/.config/systemd/user/hyprland-session.target", "HOME/.config/xdg-desktop-portal/hyprland-portals.conf"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "hyprpaper"
 description = "a blazing fast wayland wallpaper utility with IPC controls"
+why = "Off: Hyprland's wallpaper daemon; only with Hyprland"
 
 [[category.item]]
 id = "hyprland-protocols"
 description = "Wayland protocol extensions for Hyprland"
+why = "Off: pulled in by Hyprland when needed"
 
 [[category.item]]
 id = "hyprsunset"
 description = "Blue-light filter for Hyprland"
+why = "Off: a blue-light filter, a matter of taste"
 
 [[category.item]]
 id = "hyprpicker"
 description = "Wayland color picker that does not suck"
+why = "Off: a color picker, for when it's needed"
 
 [[category.item]]
 id = "hyprcursor"
 description = "Hyprland's cursor theme format and library"
+why = "Off: pulled in by Hyprland; listed for cursor themes"
 
 [[category.item]]
 id = "hyprland-qt-support"
 description = "Qt6 QML style for hypr* programs"
+why = "Off: only for hypr's Qt programs (hyprpolkitagent)"
 
 [[category]]
 id = "sway"
@@ -923,6 +1084,7 @@ description = "Sway (i3-compatible) and its pieces."
 [[category.item]]
 id = "sway"
 description = "Tiling Wayland compositor and replacement for the i3 window manager"
+why = "Off: no GUI by default"
 
 [[category.item]]
 id = "sway-config"
@@ -930,10 +1092,12 @@ name = "sway config"
 description = "sway config and portal settings from software-and-services: tune outputs and input for this machine"
 requires = ["sway/sway"]
 dotfiles = ["HOME/.config/sway", "HOME/.config/xdg-desktop-portal/sway-portals.conf"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "swaybg"
 description = "Wallpaper tool for Wayland compositors"
+why = "Off: sway's wallpaper tool; only with sway"
 
 [[category]]
 id = "niri"
@@ -943,6 +1107,7 @@ description = "niri (scrollable tiling) and its pieces."
 [[category.item]]
 id = "niri"
 description = "A scrollable-tiling Wayland compositor"
+why = "Off: no GUI by default"
 
 [[category.item]]
 id = "niri-config"
@@ -950,6 +1115,7 @@ name = "niri config"
 description = "niri config and portal settings from software-and-services: tune outputs and input for this machine"
 requires = ["niri/niri"]
 dotfiles = ["HOME/.config/niri", "HOME/.config/xdg-desktop-portal/niri-portals.conf"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category]]
 id = "plasma"
@@ -959,10 +1125,13 @@ description = "KDE Plasma on Wayland."
 [[category.item]]
 id = "plasma-desktop"
 description = "KDE Plasma desktop, minimal (no KDE applications)"
+why = "Off: no GUI by default"
 
 [[category.item]]
 id = "plasma-meta"
 description = "KDE Plasma, everything (meta package)"
+why = "Off: no GUI by default; the whole of Plasma instead of the minimal desktop"
+superseded_by = ["plasma/plasma-desktop"]
 
 [[category]]
 id = "cosmic"
@@ -972,12 +1141,15 @@ description = "System76's COSMIC desktop."
 [[category.item]]
 id = "cosmic-session"
 description = "COSMIC desktop session (compositor, panel, settings)"
+why = "Off: no GUI by default"
 
 [[category.item]]
 id = "cosmic-group"
 name = "cosmic (everything)"
 description = "The whole cosmic group, like plasma-meta: session, files, terminal, editor, store, player, greeter and the rest (pacman has no cosmic meta package)"
 packages = ["cosmic"]
+why = "Off: no GUI by default; all of COSMIC instead of just its session"
+superseded_by = ["cosmic/cosmic-session"]
 
 [[category]]
 id = "gnome"
@@ -988,18 +1160,22 @@ description = "GNOME on Wayland, minimal."
 id = "gnome-shell"
 description = "GNOME's compositor and shell"
 packages = ["gnome-shell", "gnome-control-center"]
+why = "Off: no GUI by default"
 
 [[category.item]]
 id = "gnome-group"
 name = "gnome (everything)"
 description = "The whole gnome group, like plasma-meta: shell, GDM, Nautilus, Console, Software and GNOME's core apps (pacman has no gnome meta package)"
 packages = ["gnome"]
+why = "Off: no GUI by default; all of GNOME instead of just its shell"
+superseded_by = ["gnome/gnome-shell"]
 
 [[category.item]]
 id = "gnome-extra"
 description = "The gnome-extra group: GNOME's optional apps and tools (games, Builder, Tweaks...), on top of the gnome group"
 packages = ["gnome-extra"]
 requires = ["gnome/gnome-group"]
+why = "Off: GNOME's optional apps, on top of the full desktop"
 
 [[category]]
 id = "display-manager"
@@ -1012,6 +1188,7 @@ id = "none"
 description = "No login screen: log in on the console and start the desktop yourself"
 selected = true
 packages = []
+why = "On: no GUI by default, so nothing to log into graphically"
 
 [[category.item]]
 id = "tuigreet"
@@ -1019,6 +1196,7 @@ description = "Console greeter for greetd (tuigreet)"
 packages = ["greetd", "greetd-tuigreet"]
 services = ["greetd"]
 commands = [["sh", "-c", "mkdir -p /etc/greetd && printf '[terminal]\\nvt = 1\\n\\n[default_session]\\ncommand = \"%s\"\\nuser = \"greeter\"\\n' \"$1\" > /etc/greetd/config.toml", "sh", "tuigreet"]]
+why = "Off: no GUI by default; a light console greeter for any desktop"
 
 [[category.item]]
 id = "tuigreet-config"
@@ -1026,6 +1204,7 @@ name = "tuigreet config"
 description = "tuigreet settings with Sweet colors from software-and-services (/etc/tuigreet)"
 requires = ["display-manager/tuigreet"]
 dotfiles = ["etc/tuigreet"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "ratgreet"
@@ -1034,6 +1213,7 @@ packages = ["greetd"]
 aur = ["ratgreet-git"]
 services = ["greetd"]
 commands = [["sh", "-c", "mkdir -p /etc/greetd && printf '[terminal]\\nvt = 1\\n\\n[default_session]\\ncommand = \"%s\"\\nuser = \"greeter\"\\n' \"$1\" > /etc/greetd/config.toml", "sh", "ratgreet"]]
+why = "Off: from the AUR; a console greeter like tuigreet"
 
 [[category.item]]
 id = "ratgreet-config"
@@ -1041,6 +1221,7 @@ name = "ratgreet config"
 description = "ratgreet theme from software-and-services (/etc/ratgreet)"
 requires = ["display-manager/ratgreet"]
 dotfiles = ["etc/ratgreet"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "regreet"
@@ -1048,21 +1229,25 @@ description = "Graphical GTK greeter for greetd, run in the cage kiosk composito
 packages = ["greetd", "greetd-regreet", "cage"]
 services = ["greetd"]
 commands = [["sh", "-c", "mkdir -p /etc/greetd && printf '[terminal]\\nvt = 1\\n\\n[default_session]\\ncommand = \"%s\"\\nuser = \"greeter\"\\n' \"$1\" > /etc/greetd/config.toml", "sh", "cage -s -mlast -- regreet"]]
+why = "Off: a graphical greeter in cage; for a graphical login screen without a big desktop"
 
 [[category.item]]
 id = "plasma-login-manager"
 description = "KDE's login manager (Plasma Login Manager, SDDM's successor)"
 services = ["plasmalogin"]
+why = "Off: Plasma's own login screen; pick it with Plasma"
 
 [[category.item]]
 id = "gdm"
 description = "GNOME's display manager"
 services = ["gdm"]
+why = "Off: GNOME's login screen; pick it with GNOME"
 
 [[category.item]]
 id = "cosmic-greeter"
 description = "COSMIC's greeter (greetd with its own config)"
 services = ["cosmic-greeter"]
+why = "Off: COSMIC's login screen; pick it with COSMIC"
 
 [[category]]
 id = "notifications"
@@ -1073,6 +1258,7 @@ description = "Notification daemons: pick one."
 id = "poshanka-git"
 description = "Wayland-native popup renderer that subscribes to notred (or similar FDN daemon)"
 aur = ["poshanka-git"]
+why = "Off: no GUI by default; poshanka shows notred's notifications"
 
 [[category.item]]
 id = "poshanka-config"
@@ -1080,11 +1266,13 @@ name = "poshanka config"
 description = "poshanka config and user unit from software-and-services"
 requires = ["notifications/poshanka-git"]
 dotfiles = ["HOME/.config/poshanka", "HOME/.config/systemd/user/poshanka.service"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "notred-git"
 description = "Freedesktop notification daemon platform (session D-Bus + IPC)"
 aur = ["notred-git"]
+why = "Off: no GUI by default; the notification daemon poshanka draws for"
 
 [[category.item]]
 id = "notred-config"
@@ -1092,18 +1280,22 @@ name = "notred config"
 description = "notred config and user unit from software-and-services"
 requires = ["notifications/notred-git"]
 dotfiles = ["HOME/.config/notred", "HOME/.config/systemd/user/notred.service"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "mako"
 description = "Lightweight notification daemon for Wayland"
+why = "Off: no GUI by default; a simple notification daemon for wlroots desktops"
 
 [[category.item]]
 id = "dunst"
 description = "Customizable and lightweight notification daemon"
+why = "Off: no GUI by default; a configurable notification daemon"
 
 [[category.item]]
 id = "swaync"
 description = "Notification daemon with a control-center panel (SwayNC)"
+why = "Off: no GUI by default; notifications with a control center"
 
 [[category]]
 id = "editors"
@@ -1113,6 +1305,7 @@ description = "Text editors for the terminal."
 [[category.item]]
 id = "helix"
 description = "A post-modern modal text editor"
+why = "Off: no editor is picked by default (base has none): pick at least one; helix works well out of the box"
 
 [[category.item]]
 id = "helix-config"
@@ -1120,30 +1313,37 @@ name = "helix config"
 description = "Config from software-and-services"
 requires = ["editors/helix"]
 dotfiles = ["HOME/.config/helix"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "nano"
 description = "Pico editor clone with enhancements"
+why = "Off: no editor is picked by default (base has none); nano is the simplest one"
 
 [[category.item]]
 id = "nano-syntax-highlighting"
 description = "Nano editor syntax highlighting enhancements"
+why = "Off: more syntax colors for nano"
 
 [[category.item]]
 id = "micro"
 description = "Modern and intuitive terminal-based text editor"
+why = "Off: no editor is picked by default (base has none): pick at least one; micro has familiar keys"
 
 [[category.item]]
 id = "vim"
 description = "Vi Improved, a highly configurable, improved version of the vi text editor"
+why = "Off: no editor is picked by default (base has none): pick at least one; vim for vi keys"
 
 [[category.item]]
 id = "neovim"
 description = "Vim-fork focused on extensibility and usability"
+why = "Off: no editor is picked by default (base has none): pick at least one; neovim for a Lua-configured vim"
 
 [[category.item]]
 id = "kakoune"
 description = "Modal editor, faster as in fewer keystrokes"
+why = "Off: no editor is picked by default (base has none): pick at least one; kakoune for a helix-like modal editor"
 
 [[category]]
 id = "visual-editors"
@@ -1153,10 +1353,12 @@ description = "Graphical code editors."
 [[category.item]]
 id = "code"
 description = "Code - OSS: the open-source build of Visual Studio Code"
+why = "Off: no GUI by default"
 
 [[category.item]]
 id = "zed"
 description = "A high-performance, multiplayer code editor from the creators of Atom and Tree-sitter"
+why = "Off: no GUI by default"
 
 [[category.item]]
 id = "zed-config"
@@ -1164,6 +1366,7 @@ name = "zed config"
 description = "Config from software-and-services"
 requires = ["visual-editors/zed"]
 dotfiles = ["HOME/.config/zed"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category]]
 id = "office"
@@ -1173,20 +1376,25 @@ description = "Office suites for documents, spreadsheets and presentations, and 
 [[category.item]]
 id = "libreoffice-fresh"
 description = "LibreOffice, latest branch: Writer, Calc, Impress, Draw (new features first)"
+why = "Off: no GUI by default; the office suite to pick with one"
 
 [[category.item]]
 id = "libreoffice-still"
 description = "LibreOffice maintenance branch: the same suite, older and more conservative (conflicts with fresh)"
+why = "Off: fresh is the usual pick; still trades new features for fewer changes"
+superseded_by = ["office/libreoffice-fresh"]
 
 [[category.item]]
 id = "onlyoffice-bin"
 description = "ONLYOFFICE: documents, spreadsheets and presentations with closer MS Office compatibility (AUR)"
 aur = ["onlyoffice-bin"]
+why = "Off: from the AUR; pick it when MS Office files must look right"
 
 [[category.item]]
 id = "hunspell-en_us"
 description = "US English dictionaries for spell checking in LibreOffice (and Firefox, Thunderbird)"
 packages = ["hunspell", "hunspell-en_us"]
+why = "Off: only for spell checking in office suites and browsers"
 
 [[category]]
 id = "archivers"
@@ -1197,28 +1405,35 @@ description = "Pack and unpack archives (tar is always there)."
 id = "7zip"
 description = "File archiver for extremely high compression"
 selected = true
+why = "On: unpacks 7z, zip, rar, tar and more"
+
+[[category.item]]
+id = "unrar"
+description = "The RAR uncompression program"
+why = "Off: non-free; 7zip extracts rar archives too"
+superseded_by = ["archivers/7zip"]
 
 [[category.item]]
 id = "zip"
 description = "Compressor/archiver for creating and modifying zipfiles"
 selected = true
+why = "On: makes zip files (7zip writes them too, but scripts call zip)"
 
 [[category.item]]
 id = "unzip"
 description = "For extracting and viewing files in .zip archives"
 selected = true
-
-[[category.item]]
-id = "unrar"
-description = "The RAR uncompression program"
+why = "On: scripts and installers call unzip"
 
 [[category.item]]
 id = "ouch"
 description = "Compress and decompress most formats with one command (ouch)"
+why = "Off: one command for every format, a convenience"
 
 [[category.item]]
 id = "unarchiver"
 description = "unar and lsar: unpack almost any archive"
+why = "Off: unar for odd formats 7zip doesn't read"
 
 [[category]]
 id = "file-managers"
@@ -1228,6 +1443,7 @@ description = "Browse files, in the terminal or a window."
 [[category.item]]
 id = "yazi"
 description = "Blazing fast terminal file manager written in Rust, based on async I/O"
+why = "Off: a terminal file manager, a matter of taste"
 
 [[category.item]]
 id = "yazi-config"
@@ -1235,30 +1451,37 @@ name = "yazi config"
 description = "Config from software-and-services"
 requires = ["file-managers/yazi"]
 dotfiles = ["HOME/.config/yazi"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "lf"
 description = "Terminal file manager inspired by ranger, in Go"
+why = "Off: a terminal file manager, a matter of taste"
 
 [[category.item]]
 id = "nnn"
 description = "The unorthodox terminal file manager"
+why = "Off: a terminal file manager, a matter of taste"
 
 [[category.item]]
 id = "ranger"
 description = "Terminal file manager with vi key bindings"
+why = "Off: a terminal file manager, a matter of taste"
 
 [[category.item]]
 id = "dolphin"
 description = "KDE's file manager"
+why = "Off: no GUI by default; KDE's file manager"
 
 [[category.item]]
 id = "nautilus"
 description = "GNOME's file manager (Files)"
+why = "Off: no GUI by default; GNOME's file manager"
 
 [[category.item]]
 id = "thunar"
 description = "Xfce's file manager"
+why = "Off: no GUI by default; a light graphical file manager"
 
 [[category]]
 id = "media"
@@ -1268,6 +1491,7 @@ description = "Players, viewers, image and video tools."
 [[category.item]]
 id = "mpv"
 description = "a free, open source, and cross-platform media player"
+why = "Off: no GUI by default; plays video in a window"
 
 [[category.item]]
 id = "mpv-config"
@@ -1275,20 +1499,25 @@ name = "mpv config"
 description = "Config from software-and-services"
 requires = ["media/mpv"]
 dotfiles = ["HOME/.config/mpv"]
-
-[[category.item]]
-id = "mpv-mpris"
-description = "MPRIS plugin for mpv"
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "vlc"
 description = "VLC media player with all its plugins: plays nearly anything, with a GUI (Qt)"
 packages = ["vlc", "vlc-plugins-all"]
+why = "Off: no GUI by default; mpv does the same with less"
+superseded_by = ["media/mpv"]
+
+[[category.item]]
+id = "mpv-mpris"
+description = "MPRIS plugin for mpv"
+why = "Off: lets media keys and players control mpv"
 
 [[category.item]]
 id = "ff2mpv-rust"
 description = "Native messaging host for ff2mpv written in Rust"
 aur = ["ff2mpv-rust"]
+why = "Off: opens browser videos in mpv; needs its browser extension"
 
 [[category.item]]
 id = "ff2mpv-rust-config"
@@ -1296,11 +1525,13 @@ name = "ff2mpv-rust config"
 description = "Config from software-and-services"
 requires = ["media/ff2mpv-rust"]
 dotfiles = ["HOME/.config/ff2mpv-rust.json"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "imgvwr-git"
 description = "Minimal Wayland image viewer"
 aur = ["imgvwr-git"]
+why = "Off: no GUI by default; a minimal image viewer"
 
 [[category.item]]
 id = "imgvwr-config"
@@ -1308,30 +1539,37 @@ name = "imgvwr config"
 description = "Config from software-and-services"
 requires = ["media/imgvwr-git"]
 dotfiles = ["HOME/.config/imgvwr"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "libvips"
 description = "A fast image processing library with low memory needs"
+why = "Off: image processing for scripts (vips command)"
 
 [[category.item]]
 id = "obs-studio"
 description = "Free, open source software for live streaming and recording"
+why = "Off: no GUI by default; recording and streaming"
 
 [[category.item]]
 id = "imv"
 description = "Image viewer for Wayland"
+why = "Off: no GUI by default; an image viewer"
 
 [[category.item]]
 id = "imagemagick"
 description = "Create, edit and convert images from the command line"
+why = "Off: image conversion for scripts; pulled in by programs that need it"
 
 [[category.item]]
 id = "libjxl"
 description = "JPEG XL tools (cjxl, djxl)"
+why = "Off: JPEG XL encoder and decoder tools"
 
 [[category.item]]
 id = "ffmpeg"
 description = "Record, convert and stream audio and video"
+why = "Off: pulled in by players that need it; pick it for the ffmpeg command"
 
 [[category]]
 id = "codecs"
@@ -1341,42 +1579,56 @@ description = "Formats for programs that use GStreamer and image libraries."
 [[category.item]]
 id = "gst-libav"
 description = "Multimedia graph framework - libav plugin"
+why = "Off: no GUI by default; GStreamer programs need it for most video formats"
+gui = true
 
 [[category.item]]
 id = "gst-plugin-pipewire"
 description = "Multimedia graph framework - pipewire plugin"
+why = "Off: GStreamer programs recording or playing through PipeWire"
+gui = true
 
 [[category.item]]
 id = "gst-plugin-va"
 description = "Multimedia graph framework - va plugin"
+why = "Off: hardware video decoding for GStreamer programs"
 
 [[category.item]]
 id = "gst-plugins-base"
 description = "Multimedia graph framework - base plugins"
+why = "Off: GStreamer's base plugins, for GStreamer media programs"
+gui = true
 
 [[category.item]]
 id = "gst-plugins-good"
 description = "Multimedia graph framework - good plugins"
+why = "Off: GStreamer's common formats, for GStreamer media programs"
+gui = true
 
 [[category.item]]
 id = "gst-plugins-bad"
 description = "Multimedia graph framework - bad plugins"
+why = "Off: less tested GStreamer formats"
 
 [[category.item]]
 id = "gst-plugins-ugly"
 description = "Multimedia graph framework - ugly plugins"
+why = "Off: GStreamer formats with licensing issues"
 
 [[category.item]]
 id = "libwebp-utils"
 description = "WebP image codec library"
+why = "Off: cwebp and dwebp tools"
 
 [[category.item]]
 id = "libopenraw"
 description = "Library for decoding RAW files"
+why = "Off: camera RAW thumbnails"
 
 [[category.item]]
 id = "poppler-glib"
 description = "Poppler glib bindings"
+why = "Off: PDF thumbnails and previews"
 
 [[category]]
 id = "theming"
@@ -1386,6 +1638,7 @@ description = "Tools that apply themes to Qt and GTK programs."
 [[category.item]]
 id = "kvantum"
 description = "SVG-based theme engine for Qt6 (including config tool and extra themes)"
+why = "Off: no GUI by default; themes Qt programs"
 
 [[category.item]]
 id = "kvantum-config"
@@ -1393,10 +1646,12 @@ name = "kvantum config"
 description = "Config from software-and-services"
 requires = ["theming/kvantum"]
 dotfiles = ["HOME/.config/Kvantum"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "qt6ct"
 description = "Qt 6 Configuration Utility"
+why = "Off: no GUI by default; sets Qt's style and fonts outside Plasma"
 
 [[category.item]]
 id = "qt6ct-config"
@@ -1404,14 +1659,17 @@ name = "qt6ct config"
 description = "Config from software-and-services"
 requires = ["theming/qt6ct"]
 dotfiles = ["HOME/.config/qt6ct"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "qt5ct"
 description = "Qt5 configuration tool (for Qt5 programs)"
+why = "Off: only for old Qt 5 programs"
 
 [[category.item]]
 id = "nwg-look"
 description = "GTK settings editor for wlroots compositors"
+why = "Off: sets GTK's theme outside GNOME"
 
 [[category]]
 id = "bars"
@@ -1421,21 +1679,25 @@ description = "Status bars and system trays."
 [[category.item]]
 id = "waybar"
 description = "Highly customizable Wayland bar"
+why = "Off: no GUI by default; the common Wayland bar"
 
 [[category.item]]
 id = "ironbar"
 description = "Customizable Wayland bar in Rust (GTK4)"
+why = "Off: no GUI by default; a bar in Rust"
 
 [[category.item]]
 id = "ashell"
 description = "Ready-to-go bar for Hyprland and niri (AUR)"
 packages = []
 aur = ["ashell"]
+why = "Off: from the AUR; a ready-made bar for Hyprland and niri"
 
 [[category.item]]
 id = "abar-git"
 description = "Minimalistic Wayland-native bar with pango and cairo"
 aur = ["abar-git"]
+why = "Off: no GUI by default; a minimal bar"
 
 [[category.item]]
 id = "abar-config"
@@ -1443,11 +1705,13 @@ name = "abar config"
 description = "Config from software-and-services"
 requires = ["bars/abar-git"]
 dotfiles = ["HOME/.config/abar"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "trayd-git"
 description = "Minimalistic Wayland system tray daemon with IPC socket"
 aur = ["trayd-git"]
+why = "Off: a tray daemon for bars without a tray"
 
 [[category.item]]
 id = "trayd-config"
@@ -1455,6 +1719,7 @@ name = "trayd unit"
 description = "trayd user unit from software-and-services"
 requires = ["bars/trayd-git"]
 dotfiles = ["HOME/.config/systemd/user/trayd.service"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category]]
 id = "terminals"
@@ -1464,19 +1729,24 @@ description = "Terminal emulators."
 [[category.item]]
 id = "foot"
 description = "Fast, lightweight Wayland terminal"
+why = "Off: no GUI by default; a fast, light Wayland terminal"
 
 [[category.item]]
 id = "kitty"
 description = "GPU-based terminal with images and tabs"
+why = "Off: no GUI by default; a GPU terminal with images"
 
 [[category.item]]
 id = "alacritty"
 description = "Fast, cross-platform OpenGL terminal"
+why = "Off: no GUI by default; a GPU terminal"
 
 [[category.item]]
 id = "alacritty-kitty-git"
 description = "A cross-platform, GPU-accelerated terminal emulator (with kitty graphics protocol support)"
 pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/alacritty-kitty-git" }]
+why = "Off: a source-built alacritty that also shows kitty images"
+superseded_by = ["terminals/alacritty"]
 
 [[category.item]]
 id = "alacritty-config"
@@ -1484,14 +1754,17 @@ name = "alacritty config"
 description = "Config from software-and-services"
 requires = ["terminals/alacritty-kitty-git"]
 dotfiles = ["HOME/.config/alacritty"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "ghostty"
 description = "Fast, native terminal with GPU rendering"
+why = "Off: no GUI by default; a native GPU terminal"
 
 [[category.item]]
 id = "wezterm"
 description = "GPU-accelerated terminal and multiplexer"
+why = "Off: no GUI by default; a terminal with its own multiplexer"
 
 [[category]]
 id = "process-monitors"
@@ -1501,6 +1774,7 @@ description = "Watch processes and resources (top is always there)."
 [[category.item]]
 id = "bottom"
 description = "A graphical process/system monitor"
+why = "Off: top is always there; btm draws graphs"
 
 [[category.item]]
 id = "bottom-config"
@@ -1508,18 +1782,22 @@ name = "bottom config"
 description = "Config from software-and-services"
 requires = ["process-monitors/bottom"]
 dotfiles = ["HOME/.config/bottom"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "btop"
 description = "A monitor of system resources, bpytop ported to C++"
+why = "Off: top is always there; btop for a full dashboard"
 
 [[category.item]]
 id = "glances"
 description = "CLI curses-based monitoring tool"
+why = "Off: top is always there; glances shows everything at once"
 
 [[category.item]]
 id = "htop"
 description = "Interactive process viewer"
+why = "Off: top is always there; htop is the classic upgrade"
 
 [[category]]
 id = "terminal-utils"
@@ -1529,6 +1807,7 @@ description = "Prompts, multiplexers, history, completions and fetch tools."
 [[category.item]]
 id = "starship"
 description = "The cross-shell prompt for astronauts"
+why = "Off: a prompt, a matter of taste"
 
 [[category.item]]
 id = "starship-config"
@@ -1536,16 +1815,19 @@ name = "starship config"
 description = "Config from software-and-services"
 requires = ["terminal-utils/starship"]
 dotfiles = ["HOME/.config/starship"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "oh-my-posh"
 description = "Prompt theme engine for any shell (oh-my-posh, AUR)"
 packages = []
 aur = ["oh-my-posh-bin"]
+why = "Off: from the AUR; a prompt like starship"
 
 [[category.item]]
 id = "zellij"
 description = "A terminal multiplexer"
+why = "Off: a terminal multiplexer, for those who use one"
 
 [[category.item]]
 id = "zellij-config"
@@ -1553,14 +1835,17 @@ name = "zellij config"
 description = "Config from software-and-services"
 requires = ["terminal-utils/zellij"]
 dotfiles = ["HOME/.config/zellij"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "tmux"
 description = "Terminal multiplexer"
+why = "Off: the classic multiplexer, for those who use one"
 
 [[category.item]]
 id = "atuin"
 description = "Magical shell history"
+why = "Off: searchable shell history in a database"
 
 [[category.item]]
 id = "atuin-config"
@@ -1568,15 +1853,18 @@ name = "atuin config"
 description = "Config from software-and-services"
 requires = ["terminal-utils/atuin"]
 dotfiles = ["HOME/.config/atuin"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "carapace-bin"
 description = "A multi-shell completion binary"
 aur = ["carapace-bin"]
+why = "Off: from the AUR; completions for many shells"
 
 [[category.item]]
 id = "fastfetch"
 description = "A feature-rich and performance oriented neofetch like system information tool"
+why = "Off: prints system info, for show"
 
 [[category.item]]
 id = "fastfetch-config"
@@ -1584,15 +1872,18 @@ name = "fastfetch config"
 description = "Config from software-and-services"
 requires = ["terminal-utils/fastfetch"]
 dotfiles = ["HOME/.config/fastfetch"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "onefetch"
 description = "Git repository summary on your terminal"
+why = "Off: prints git repository info, for show"
 
 [[category.item]]
 id = "calendar-tui-git"
 description = "Interactive terminal calendar built with ratatui"
 aur = ["calendar-tui-git"]
+why = "Off: a terminal calendar"
 
 [[category.item]]
 id = "calendar-tui-config"
@@ -1600,6 +1891,7 @@ name = "calendar-tui config"
 description = "Config from software-and-services"
 requires = ["terminal-utils/calendar-tui-git"]
 dotfiles = ["HOME/.config/calendar-tui"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category]]
 id = "search"
@@ -1609,22 +1901,28 @@ description = "Find files and text, edit streams."
 [[category.item]]
 id = "ripgrep"
 description = "A search tool that combines the usability of ag with the raw speed of grep"
+why = "Off: grep is in base; rg is faster and skips ignored files"
 
 [[category.item]]
 id = "fd"
 description = "Simple, fast and user-friendly alternative to find"
+why = "Off: find is in base; fd is simpler"
 
 [[category.item]]
 id = "sd"
 description = "Intuitive find & replace"
+why = "Off: sed is in base; sd for plain find-and-replace"
 
 [[category.item]]
 id = "jq"
 description = "Command-line JSON processor"
+why = "Off: reads JSON in scripts; pick it when scripts need it"
 
 [[category.item]]
 id = "less"
 description = "A terminal based program for viewing text files"
+why = "Off: already always installed; listed for completeness"
+superseded_by = ["less"]
 
 [[category]]
 id = "disk-usage"
@@ -1634,15 +1932,18 @@ description = "See what takes the space."
 [[category.item]]
 id = "dust"
 description = "A more intuitive version of du in rust"
+why = "Off: du and df are in base; dust shows usage as a tree"
 
 [[category.item]]
 id = "duf"
 description = "Disk Usage/Free Utility"
+why = "Off: df is in base; duf is easier to read"
 
 [[category.item]]
 id = "diskonaut-ng-git"
 description = "Interactive terminal disk-space navigator (diskonaut fork)"
 aur = ["diskonaut-ng-git"]
+why = "Off: an interactive disk usage browser"
 
 [[category]]
 id = "social"
@@ -1652,11 +1953,13 @@ description = "Chat clients."
 [[category.item]]
 id = "telegram-desktop"
 description = "Official Telegram Desktop client"
+why = "Off: no GUI by default"
 
 [[category.item]]
 id = "tgrs-git"
 description = "A simple TUI for Telegram"
 pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/tgrs-git" }]
+why = "Off: a Telegram TUI built from its PKGBUILD"
 
 [[category.item]]
 id = "tgrs-config"
@@ -1664,20 +1967,24 @@ name = "tgrs config"
 description = "Config from software-and-services"
 requires = ["social/tgrs-git"]
 dotfiles = ["HOME/.config/tgrs"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "telegram-tdlib"
 description = "Cross-platform library for building Telegram clients"
 aur = ["telegram-tdlib"]
+why = "Off: only for Telegram clients built on TDLib (tgrs)"
 
 [[category.item]]
 id = "discord"
 description = "Discord's official client"
+why = "Off: no GUI by default"
 
 [[category.item]]
 id = "concord-client"
 description = "A feature-rich TUI client for Discord"
 pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/concord-client" }]
+why = "Off: a Discord TUI built from its PKGBUILD"
 
 [[category.item]]
 id = "concord-config"
@@ -1685,18 +1992,21 @@ name = "concord config"
 description = "Config from software-and-services"
 requires = ["social/concord-client"]
 dotfiles = ["HOME/.config/concord/config.toml"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "acheron"
 description = "Discord client in C++ and Qt 6 (AUR)"
 packages = []
 aur = ["acheron-git"]
+why = "Off: from the AUR; a lighter Discord client"
 
 [[category.item]]
 id = "discordo"
 description = "Terminal Discord client (AUR)"
 packages = []
 aur = ["discordo-git"]
+why = "Off: from the AUR; a terminal Discord client"
 
 [[category]]
 id = "downloaders"
@@ -1706,14 +2016,17 @@ description = "Download videos, galleries and files."
 [[category.item]]
 id = "yt-dlp"
 description = "A youtube-dl fork with additional features and fixes"
+why = "Off: downloads videos; pick it when needed"
 
 [[category.item]]
 id = "yt-dlp-ejs"
 description = "External JavaScript for yt-dlp supporting many runtimes"
+why = "Off: lets yt-dlp solve YouTube's JavaScript challenges"
 
 [[category.item]]
 id = "gallery-dl"
 description = "Download image galleries and collections"
+why = "Off: downloads image galleries"
 
 [[category.item]]
 id = "gallery-dl-config"
@@ -1721,19 +2034,23 @@ name = "gallery-dl config"
 description = "gallery-dl settings from software-and-services"
 requires = ["downloaders/gallery-dl"]
 dotfiles = ["HOME/.config/gallery-dl"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "aria2"
 description = "Multi-protocol, multi-connection download utility"
+why = "Off: parallel, multi-source downloads"
 
 [[category.item]]
 id = "curl"
 description = "Command line tool for transferring data with URLs. pacman depends on it, so it is there anyway: ticked to keep it explicitly installed"
 selected = true
+why = "On: pacman depends on it, so it's installed anyway; ticked to keep it explicit"
 
 [[category.item]]
 id = "wget"
 description = "Network utility to retrieve files from the web"
+why = "Off: curl does the same; some scripts call wget"
 
 [[category]]
 id = "browsers"
@@ -1743,6 +2060,7 @@ description = "Web browsers."
 [[category.item]]
 id = "firefox"
 description = "Fast, Private & Safe Web Browser"
+why = "Off: no GUI by default"
 
 [[category.item]]
 id = "firefox-config"
@@ -1750,42 +2068,54 @@ name = "firefox config"
 description = "Firefox user-overrides.js and extension backups from software-and-services (see its README)"
 requires = ["browsers/firefox"]
 dotfiles = ["HOME/.config/mozilla"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "thorium-browser-beta-bin"
 description = "Thorium (Chromium fork focused on performance), beta channel: Thorium only ships betas now. Pick the one build that matches the CPU"
 aur = ["thorium-browser-beta-bin"]
+why = "Off: no GUI by default; pick one Thorium build"
 
 [[category.item]]
 id = "thorium-browser-beta-avx512-bin"
 description = "Thorium's AVX-512 build (x86-64-v4 CPUs), beta channel"
 aur = ["thorium-browser-beta-avx512-bin"]
+why = "Off: no GUI by default; the fastest build on CPUs with AVX-512"
+superseded_by = ["browsers/thorium-browser-beta-bin"]
 
 [[category.item]]
 id = "thorium-browser-beta-avx2-bin"
 description = "Thorium's AVX2 and FMA build (x86-64-v3 CPUs), beta channel"
 aur = ["thorium-browser-beta-avx2-bin"]
+why = "Off: no GUI by default; the build for x86-64-v3 CPUs"
+superseded_by = ["browsers/thorium-browser-beta-bin"]
 
 [[category.item]]
 id = "thorium-browser-beta-avx-bin"
 description = "Thorium's AVX build (older CPUs with AVX), beta channel"
 aur = ["thorium-browser-beta-avx-bin"]
+why = "Off: no GUI by default; for CPUs with AVX but no AVX2"
+superseded_by = ["browsers/thorium-browser-beta-bin"]
 
 [[category.item]]
 id = "thorium-browser-beta-sse4-bin"
 description = "Thorium's SSE4.1 build for CPUs without AVX, beta channel"
 aur = ["thorium-browser-beta-sse4-bin"]
+why = "Off: no GUI by default; for CPUs without AVX"
+superseded_by = ["browsers/thorium-browser-beta-bin"]
 
 [[category.item]]
 id = "ladybird"
 description = "Truly independent web browser (AUR, builds from source: slow)"
 packages = []
 aur = ["ladybird"]
+why = "Off: early, and builds from source for a long time"
 
 [[category.item]]
 id = "carboxyl-git"
 description = "Terminal browser built on Servo — community fork of Carbonyl"
 aur = ["carboxyl-git"]
+why = "Off: a browser in the terminal, for curiosity"
 
 [[category]]
 id = "launchers"
@@ -1797,11 +2127,13 @@ id = "tofi"
 description = "Tiny rofi/dmenu replacement for wlroots compositors (AUR)"
 packages = []
 aur = ["tofi"]
+why = "Off: no GUI by default; a tiny launcher"
 
 [[category.item]]
 id = "tofi-rs-git"
 description = "A Wayland application launcher — Rust port of tofi"
 aur = ["tofi-rs-git"]
+why = "Off: no GUI by default; tofi in Rust"
 
 [[category.item]]
 id = "tofi-config"
@@ -1809,18 +2141,22 @@ name = "tofi config"
 description = "Config from software-and-services"
 requires = ["launchers/tofi-rs-git"]
 dotfiles = ["HOME/.config/tofi"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "rofi"
 description = "Window switcher, launcher and dmenu replacement (Wayland support)"
+why = "Off: no GUI by default; launcher and window switcher"
 
 [[category.item]]
 id = "wofi"
 description = "Launcher for wlroots compositors"
+why = "Off: no GUI by default; a simple launcher"
 
 [[category.item]]
 id = "fuzzel"
 description = "Wayland launcher, fuzzy search"
+why = "Off: no GUI by default; a fuzzy launcher"
 
 [[category]]
 id = "desktop-utils"
@@ -1831,6 +2167,7 @@ description = "Screenshots, clipboard, brightness and media keys."
 id = "wayshot-git"
 description = "Screenshotting tool for wayland compositors"
 aur = ["wayshot-git"]
+why = "Off: no GUI by default; screenshots"
 
 [[category.item]]
 id = "wayshot-config"
@@ -1838,49 +2175,61 @@ name = "wayshot config"
 description = "Config from software-and-services"
 requires = ["desktop-utils/wayshot-git"]
 dotfiles = ["HOME/.config/wayshot"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "waysip-git"
 description = "A wayland-native, blazing-fast area selection tool"
 aur = ["waysip-git"]
+why = "Off: no GUI by default; region selection for screenshots"
 
 [[category.item]]
 id = "grim"
 description = "Screenshot tool for Wayland"
+why = "Off: no GUI by default; screenshots on wlroots compositors"
 
 [[category.item]]
 id = "slurp"
 description = "Select a region on a Wayland compositor"
+why = "Off: no GUI by default; region selection for grim"
 
 [[category.item]]
 id = "swappy"
 description = "Edit screenshots: annotate, crop"
+why = "Off: no GUI by default; edits screenshots"
 
 [[category.item]]
 id = "wl-clipboard"
 description = "Command-line copy and paste for Wayland"
+why = "Off: no GUI by default; wl-copy and wl-paste, which terminals and editors use for the clipboard"
+gui = true
 
 [[category.item]]
 id = "cliphist"
 description = "Clipboard history for Wayland"
+why = "Off: clipboard history, a convenience"
 
 [[category.item]]
 id = "brightnessctl"
 description = "Lightweight brightness control tool"
+why = "Off: screen brightness keys on laptops"
 
 [[category.item]]
 id = "playerctl"
 description = "mpris media player controller and lib for spotify, vlc, audacious, bmp, xmms2, and others."
+why = "Off: media keys for players"
 
 [[category.item]]
 id = "zenity"
 description = "Display graphical dialog boxes from shell scripts"
+why = "Off: dialogs for scripts; some games and tools need it"
 
 [[category.item]]
 id = "wayout"
 description = "Turn wlroots outputs on and off (AUR, flagged out of date)"
 packages = []
 aur = ["wayout-git"]
+why = "Off: from the AUR and out of date"
 
 [[category]]
 id = "languages"
@@ -1890,39 +2239,48 @@ description = "Language runtimes and toolchains (Python is always there)."
 [[category.item]]
 id = "bun"
 description = "JavaScript runtime, bundler, test runner and package manager in one (Node.js compatible)"
+why = "Off: install a language when you need it"
 
 [[category.item]]
 id = "nodejs"
 description = "JavaScript runtime (Node.js) with npm"
 packages = ["nodejs", "npm"]
+why = "Off: install a language when you need it"
 
 [[category.item]]
 id = "deno"
 description = "A secure runtime for JavaScript and TypeScript"
+why = "Off: install a language when you need it"
 
 [[category.item]]
 id = "python-pip"
 description = "Python's package installer"
+why = "Off: Python is there; pip for packages pacman doesn't have"
 
 [[category.item]]
 id = "uv"
 description = "An extremely fast Python package installer and resolver written in Rust"
+why = "Off: a faster pip and venv manager"
 
 [[category.item]]
 id = "python-defusedxml"
 description = "XML bomb protection for Python stdlib modules"
+why = "Off: a library some Python tools need"
 
 [[category.item]]
 id = "python-packaging"
 description = "Core utilities for Python packages"
+why = "Off: a library some Python tools need"
 
 [[category.item]]
 id = "go"
 description = "The Go toolchain"
+why = "Off: install a language when you need it"
 
 [[category.item]]
 id = "rust"
 description = "Systems programming language focused on safety, speed and concurrency"
+why = "Off: install a language when you need it"
 
 [[category.item]]
 id = "cargo-config"
@@ -1930,14 +2288,17 @@ name = "cargo config"
 description = "Config from software-and-services"
 requires = ["languages/rust"]
 dotfiles = ["HOME/.cargo/config.toml"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "rust-analyzer"
 description = "Rust compiler front-end for IDEs"
+why = "Off: Rust support for editors"
 
 [[category.item]]
 id = "rust-src"
 description = "Source code for the Rust standard library"
+why = "Off: std sources for rust-analyzer and builds that need them"
 
 [[category]]
 id = "devtools"
@@ -1947,6 +2308,7 @@ description = "Version control, build and code tools."
 [[category.item]]
 id = "git"
 description = "the fast distributed version control system"
+why = "Off: picked automatically when PKGBUILDs or configs are cloned"
 
 [[category.item]]
 id = "git-config"
@@ -1954,38 +2316,48 @@ name = "git config"
 description = "Config from software-and-services"
 requires = ["devtools/git"]
 dotfiles = ["HOME/.config/git"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "gitui"
 description = "Blazing fast terminal-ui for git written in Rust"
+why = "Off: a git TUI, a matter of taste"
 
 [[category.item]]
 id = "github-cli"
 description = "The GitHub CLI"
+why = "Off: only for GitHub work"
 
 [[category.item]]
 id = "gitoxide"
 description = "Pure-Rust git implementation (gix)"
+why = "Off: an alternative git implementation (gix)"
 
 [[category.item]]
 id = "base-devel"
 description = "Basic tools to build Arch Linux packages"
+why = "Off: already always installed; listed for completeness"
+superseded_by = ["base-devel"]
 
 [[category.item]]
 id = "cmake"
 description = "Cross-platform build system generator (many C and C++ projects need it to build)"
+why = "Off: build tools come with what needs them"
 
 [[category.item]]
 id = "boost"
 description = "Boost C++ libraries, development headers (to build C++ projects that use them)"
+why = "Off: headers for C++ builds that need them"
 
 [[category.item]]
 id = "gdb"
 description = "The GNU debugger"
+why = "Off: a debugger, for developers"
 
 [[category.item]]
 id = "lldb"
 description = "LLVM's debugger (rust-lldb for Rust)"
+why = "Off: a debugger, for developers"
 
 [[category.item]]
 id = "makepkg-config"
@@ -1993,50 +2365,62 @@ name = "makepkg config"
 description = "Config from software-and-services"
 requires = ["devtools/base-devel"]
 dotfiles = ["HOME/.config/pacman/makepkg.conf"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "cargo-cache"
 description = "Display info and prune cargo cache"
+why = "Off: a Rust developer tool"
 
 [[category.item]]
 id = "cargo-deny"
 description = "Cargo plugin for linting your dependencies"
+why = "Off: a Rust developer tool"
 
 [[category.item]]
 id = "cargo-machete"
 description = "Finds unused dependencies in Cargo.toml"
+why = "Off: a Rust developer tool"
 
 [[category.item]]
 id = "cargo-llvm-cov"
 description = "Cargo subcommand to easily use LLVM source-based code coverage (-Z instrument-coverage)."
+why = "Off: a Rust developer tool"
 
 [[category.item]]
 id = "sccache"
 description = "Shared compilation cache"
+why = "Off: a compile cache for developers"
 
 [[category.item]]
 id = "ccache"
 description = "Compiler cache that speeds up recompilation by caching previous compilations"
+why = "Off: a compile cache for developers"
 
 [[category.item]]
 id = "mold"
 description = "A modern, fast linker for C, C++ and Rust (cc -fuse-ld=mold)"
+why = "Off: a faster linker for developers"
 
 [[category.item]]
 id = "wild"
 description = "A very fast linker for Linux written in Rust"
+why = "Off: a faster linker for developers, newer than mold"
 
 [[category.item]]
 id = "typos"
 description = "Source code spell checker"
+why = "Off: a developer tool"
 
 [[category.item]]
 id = "claude-code"
 description = "An agentic coding tool that lives in your terminal"
+why = "Off: a developer tool"
 
 [[category.item]]
 id = "bpf"
 description = "BPF tools"
+why = "Off: bpftool, for kernel and sched_ext work"
 
 [[category]]
 id = "keyring"
@@ -2046,14 +2430,18 @@ description = "Keep passwords and secrets (the Secret Service programs ask for).
 [[category.item]]
 id = "gnome-keyring"
 description = "Stores passwords and encryption keys"
+why = "Off: no GUI by default; stores passwords for browsers, git and others"
+gui = true
 
 [[category.item]]
 id = "kwallet"
 description = "KDE's secret store"
+why = "Off: Plasma's password store; pick it with Plasma"
 
 [[category.item]]
 id = "keepassxc"
 description = "Password manager; can serve the Secret Service too"
+why = "Off: a password manager, a matter of taste"
 
 [[category]]
 id = "power-menus"
@@ -2065,10 +2453,12 @@ id = "wleave"
 description = "Logout menu in GTK4, wlogout fork (AUR)"
 packages = []
 aur = ["wleave"]
+why = "Off: no GUI by default; a logout menu"
 
 [[category.item]]
 id = "wlogout"
 description = "Logout menu for Wayland"
+why = "Off: no GUI by default; a logout menu"
 
 [[category]]
 id = "polkit-agents"
@@ -2078,28 +2468,35 @@ description = "The window that asks for your password when a program needs root:
 [[category.item]]
 id = "hyprpolkitagent"
 description = "Simple polkit authentication agent for Hyprland, written in QT/QML"
+why = "Off: no GUI by default; Hyprland's agent"
 
 [[category.item]]
 id = "polkit-gnome"
 description = "GNOME's polkit agent"
+why = "Off: no GUI by default; a graphical session needs one agent to ask for passwords"
+gui = true
 
 [[category.item]]
 id = "polkit-kde-agent"
 description = "KDE's polkit agent"
+why = "Off: Plasma starts its own; for other desktops"
 
 [[category.item]]
 id = "lxqt-policykit"
 description = "LXQt's polkit agent"
+why = "Off: no GUI by default; a Qt agent"
 
 [[category.item]]
 id = "mate-polkit"
 description = "MATE's polkit agent"
+why = "Off: no GUI by default; a GTK agent"
 
 [[category.item]]
 id = "soteria"
 description = "Polkit agent in GTK4 and Rust (AUR)"
 packages = []
 aur = ["soteria-git"]
+why = "Off: from the AUR; a GTK4 agent"
 
 [[category]]
 id = "lockers"
@@ -2109,20 +2506,25 @@ description = "Lock the screen."
 [[category.item]]
 id = "hyprlock"
 description = "hyprland’s GPU-accelerated screen locking utility"
+why = "Off: no GUI by default; Hyprland's locker"
 
 [[category.item]]
 id = "swaylock"
 description = "Screen locker for Wayland"
+why = "Off: no GUI by default; a locker for wlroots compositors"
 
 [[category.item]]
 id = "swaylock-effects"
 description = "swaylock with blur and effects (AUR)"
 packages = []
 aur = ["swaylock-effects"]
+why = "Off: from the AUR; swaylock with blur"
+superseded_by = ["lockers/swaylock"]
 
 [[category.item]]
 id = "gtklock"
 description = "GTK screen locker for Wayland"
+why = "Off: no GUI by default; a GTK locker"
 
 [[category]]
 id = "idle"
@@ -2132,10 +2534,12 @@ description = "Dim, lock and suspend after inactivity."
 [[category.item]]
 id = "hypridle"
 description = "hyprland’s idle daemon"
+why = "Off: no GUI by default; locks and blanks Hyprland when idle"
 
 [[category.item]]
 id = "swayidle"
 description = "Idle management daemon for Wayland"
+why = "Off: no GUI by default; locks and blanks wlroots compositors when idle"
 
 [[category]]
 id = "backup"
@@ -2145,18 +2549,22 @@ description = "Copy, sync and back up files and filesystems."
 [[category.item]]
 id = "rsync"
 description = "A fast and versatile file copying tool for remote and local files"
+why = "Off: copies and syncs files; pick it for backups"
 
 [[category.item]]
 id = "rclone"
 description = "rsync for cloud storage: sync and mount Google Drive, S3, WebDAV and 70+ other providers"
+why = "Off: only for cloud storage"
 
 [[category.item]]
 id = "pv"
 description = "A terminal-based tool for monitoring the progress of data through a pipeline"
+why = "Off: progress bars for pipes"
 
 [[category.item]]
 id = "fsarchiver"
 description = "Safe and flexible file-system backup and deployment tool"
+why = "Off: whole-filesystem backups"
 
 [[category]]
 id = "fonts"
@@ -2166,48 +2574,62 @@ description = "Fonts and a fontconfig."
 [[category.item]]
 id = "ttf-cascadia-code-nerd"
 description = "Patched font Cascadia Code (Caskaydia) from nerd fonts library"
+why = "Off: a coding font with icons, a matter of taste"
 
 [[category.item]]
 id = "ttf-noto-nerd"
 description = "Patched font Noto from nerd fonts library"
+why = "Off: Noto with icons for bars and prompts"
 
 [[category.item]]
 id = "noto-fonts"
 description = "Google Noto TTF fonts"
+why = "Off: the console has its own font; graphical programs need a font that covers most scripts"
+gui = true
 
 [[category.item]]
 id = "noto-fonts-cjk"
 description = "Google Noto CJK fonts"
+why = "Off: Chinese, Japanese and Korean text; large"
 
 [[category.item]]
 id = "noto-fonts-emoji"
 description = "Google Noto Color Emoji font"
+why = "Off: color emoji in graphical programs"
+gui = true
 
 [[category.item]]
 id = "noto-color-emoji-fontconfig"
 description = "Fontconfig to enable Noto Color Emoji fonts where emojis can be displayed"
+why = "Off: makes Noto's emoji the default emoji font"
 
 [[category.item]]
 id = "ttf-liberation"
 description = "Font family which aims at metric compatibility with Arial, Times New Roman, and Courier New"
+why = "Off: metric clones of Arial and Times, so documents and websites lay out right"
+gui = true
 
 [[category.item]]
 id = "ttf-roboto"
 description = "Google's signature family of fonts"
+why = "Off: a common UI font"
 
 [[category.item]]
 id = "awesome-terminal-fonts"
 description = "fonts/icons for powerlines"
+why = "Off: icons for powerline prompts; nerd fonts cover them"
 
 [[category.item]]
 id = "fontconfig-config"
 name = "fontconfig config"
 description = "fonts.conf from software-and-services (Noto and Caskaydia nerd fonts as defaults)"
 dotfiles = ["HOME/.config/fontconfig"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "ttf-jetbrains-mono-nerd"
 description = "JetBrains Mono with Nerd Font icons"
+why = "Off: a coding font with icons, a matter of taste"
 
 [[category]]
 id = "themes"
@@ -2218,36 +2640,43 @@ description = "The Sweet GTK, Kvantum, KDE, cursor and icon themes (AUR)."
 id = "sweet-gtk-theme-git"
 description = "A dark, colorful theme for GTK 3, GTK 4 and GNOME Shell"
 aur = ["sweet-gtk-theme-git"]
+why = "Off: a theme, a matter of taste"
 
 [[category.item]]
 id = "sweet-kvantum-git"
 description = "Sweet Kvantum theme for Qt applications"
 aur = ["sweet-kvantum-git"]
+why = "Off: a theme, a matter of taste"
 
 [[category.item]]
 id = "sweet-cursors-git"
 description = "Sweet cursor theme: XCursor and KDE's SVG cursors"
 aur = ["sweet-cursors-git"]
+why = "Off: a theme, a matter of taste"
 
 [[category.item]]
 id = "sweet-cursors-hyprcursor-git"
 description = "Sweet cursor theme for hyprcursor"
 aur = ["sweet-cursors-hyprcursor-git"]
+why = "Off: a theme, a matter of taste"
 
 [[category.item]]
 id = "sweet-folders-git"
 description = "Folder icons from the Sweet GTK Theme for Linux desktop environments"
 aur = ["sweet-folders-git"]
+why = "Off: a theme, a matter of taste"
 
 [[category.item]]
 id = "sweet-kde-theme-git"
 description = "Sweet KDE Plasma theme"
 aur = ["sweet-kde-theme-git"]
+why = "Off: a theme, a matter of taste"
 
 [[category.item]]
 id = "candy-icons-git"
 description = "Sweet gradient icons"
 aur = ["candy-icons-git"]
+why = "Off: a theme, a matter of taste"
 
 [[category]]
 id = "gaming"
@@ -2257,90 +2686,110 @@ description = "Steam without 32-bit libraries, Proton and Wine builds, launchers
 [[category.item]]
 id = "gamemode"
 description = "A daemon/lib combo that allows games to request a set of optimisations be temporarily applied to the host OS"
+why = "Off: only for gaming"
 
 [[category.item]]
 id = "gamescope"
 description = "SteamOS session compositing window manager"
+why = "Off: only for gaming"
 
 [[category.item]]
 id = "mangohud"
 description = "A Vulkan overlay layer for monitoring FPS, temperatures, CPU/GPU load and more."
+why = "Off: only for gaming"
 
 [[category.item]]
 id = "proton-cachyos-native"
 description = "A compatibility tool for Steam Play based on Wine and additional components, experimental branch with extra CachyOS flavour (native build)"
+why = "Off: only for gaming"
 
 [[category.item]]
 id = "protontricks"
 description = "Run Winetricks commands for Steam Play/Proton games among other common Wine features"
+why = "Off: only for gaming"
 
 [[category.item]]
 id = "wine-cachyos"
 description = "A compatibility layer for running Windows programs, with extra CachyOS flavour"
+why = "Off: only to run Windows programs"
 
 [[category.item]]
 id = "winetricks"
 description = "Installs runtime libraries and fonts (vcrun, dotnet, corefonts...) into Wine prefixes"
+why = "Off: only with Wine"
 
 [[category.item]]
 id = "steam-nolib32"
 description = "Steam without lib32 dependencies (also builds steam-devices)"
 pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/steam-nolib32" }]
+why = "Off: only for gaming; Steam without the multilib repository"
 
 [[category.item]]
 id = "steam"
 name = "steam (official)"
 description = "Valve's Steam client as Arch packages it: needs multilib and pulls 32-bit graphics libraries"
 multilib = true
+why = "Off: needs multilib and 32-bit libraries; steam-nolib32 avoids them"
+superseded_by = ["gaming/steam-nolib32"]
 
 [[category.item]]
 id = "umu-launcher-nolib32"
 description = "The Unified Launcher for Windows Games on Linux, to run Proton with fixes outside of Steam (no lib32 deps)"
 pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/umu-launcher-nolib32" }]
+why = "Off: only for gaming"
 
 [[category.item]]
 id = "dwproton-slim-bin"
 description = "Proton builds with the latest Dawn Winery fixes for gacha games, based on Proton-CachyOS."
 pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/dwproton-slim-bin" }]
+why = "Off: only for gaming"
 
 [[category.item]]
 id = "kron4ek-wine-tkg-staging-wow64-bin"
 description = "A compatibility layer for running Windows programs (WOW64 with TkG-Staging patches)"
 pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/kron4ek-wine-tkg-staging-wow64-bin" }]
+why = "Off: only to run Windows programs"
 
 [[category.item]]
 id = "osu-lazer-bin"
 description = "The future of osu! and the beginning of an open era! Commonly known by the codename osu!lazer. Pew pew."
 aur = ["osu-lazer-bin"]
+why = "Off: a game"
 
 [[category.item]]
 id = "samrewritten"
 description = "Unlock achievements and stats on Steam, and more!"
 aur = ["samrewritten"]
+why = "Off: only for Steam achievements"
 
 [[category.item]]
 id = "vcmi"
 description = "Open-source engine for Heroes of Might and Magic III"
 aur = ["vcmi"]
+why = "Off: a game engine"
 
 [[category.item]]
 id = "dualsensectl"
 description = "Tool for controlling SONY PlayStation DualSense gamepad on Linux"
 aur = ["dualsensectl"]
+why = "Off: only with a DualSense controller"
 
 [[category.item]]
 id = "proton-cachyos-slr"
 description = "Proton-CachyOS for the Steam Linux Runtime (proton-cachyos)"
+why = "Off: only for gaming"
 
 [[category.item]]
 id = "gaki-git"
 description = "Headless Steam launcher and library manager: CLI and TUI"
 aur = ["gaki-git"]
+why = "Off: only for gaming"
 
 [[category.item]]
 id = "lootrs-git"
 description = "Minimal TUI and CLI for running Windows games through wine, Proton (umu) or natively"
 aur = ["lootrs-git"]
+why = "Off: only for gaming"
 
 [[category.item]]
 id = "lootrs-config"
@@ -2348,16 +2797,19 @@ name = "lootrs config"
 description = "Config from software-and-services"
 requires = ["gaming/lootrs-git"]
 dotfiles = ["HOME/.config/lootrs"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "sruman-git"
 description = "Steam Linux Runtime manager and launcher for native games, without Steam"
 aur = ["sruman-git"]
+why = "Off: only for gaming"
 
 [[category.item]]
 id = "wau-git"
 description = "World of Warcraft Addon Updater"
 aur = ["wau-git"]
+why = "Off: only for World of Warcraft"
 
 [[category.item]]
 id = "wau-config"
@@ -2365,17 +2817,21 @@ name = "wau config"
 description = "Config from software-and-services"
 requires = ["gaming/wau-git"]
 dotfiles = ["HOME/.config/wau"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "fuzzylite-git"
 description = "C++ fuzzy logic control library"
 aur = ["fuzzylite-git"]
+why = "Off: a library vcmi needs"
 
 [[category.item]]
 id = "scanmem-rs-git"
 description = "Rust rewrite of scanmem/GameConqueror: process memory scanner and editor"
 aur = ["scanmem-rs-git"]
+why = "Off: a game memory editor"
 
 [[category.item]]
 id = "scanmem"
 description = "Memory scanner (scanmem and GameConqueror)"
+why = "Off: a game memory editor"

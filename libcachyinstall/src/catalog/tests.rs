@@ -462,3 +462,33 @@ requires = ["s/nu"]
         .unwrap();
     assert!(shells.is_sub_item(i));
 }
+
+#[test]
+fn every_builtin_item_says_why_it_is_on_or_off() {
+    let c = Catalog::builtin();
+    let missing: Vec<String> = c
+        .categories
+        .iter()
+        .flat_map(|cat| cat.items.iter().map(move |i| (cat, i)))
+        .filter(|(_, i)| i.why.is_empty() || i.description.is_empty())
+        .map(|(cat, i)| format!("{}/{}", cat.id, i.id))
+        .collect();
+    assert!(missing.is_empty(), "{missing:?}");
+    // What supersedes an item in its own category sits right above it (or its add-ons).
+    for cat in &c.categories {
+        for (i, item) in cat.items.iter().enumerate() {
+            if item
+                .superseded_by
+                .iter()
+                .any(|s| s.starts_with(&format!("{}/", cat.id)))
+            {
+                assert!(
+                    cat.is_sub_item(i),
+                    "{}/{} isn't under what supersedes it",
+                    cat.id,
+                    item.id
+                );
+            }
+        }
+    }
+}
