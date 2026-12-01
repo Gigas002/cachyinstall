@@ -247,6 +247,7 @@ pub fn context(target: &str) -> Result<Context, AppError> {
         machine_id: uuid()?.replace('-', ""),
         root_uuid: uuid()?,
         run_dir: "/run/cachyinstall".into(),
+        staged: Vec::new(),
     })
 }
 

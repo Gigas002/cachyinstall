@@ -26,6 +26,7 @@ fn session(answers: Answers) -> Session {
             machine_id: "0".repeat(32),
             root_uuid: "00000000-0000-4000-8000-000000000000".into(),
             run_dir: "/run/cachyinstall".into(),
+            staged: Vec::new(),
         },
         demo: true,
         dry_run: false,

@@ -308,6 +308,38 @@ pub fn fstab(entries: &[FstabEntry]) -> String {
     s
 }
 
+/// Replaces every occurrence of each `from` with its `to`, all in one pass: text a
+/// pair put in is never replaced again, and at one position the first pair wins.
+pub fn replace_all(text: &str, pairs: &[(String, String)]) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    'outer: while i < text.len() {
+        for (from, to) in pairs {
+            if !from.is_empty() && text[i..].starts_with(from.as_str()) {
+                out.push_str(to);
+                i += from.len();
+                continue 'outer;
+            }
+        }
+        let c = text[i..].chars().next().expect("i is on a char boundary");
+        out.push(c);
+        i += c.len_utf8();
+    }
+    out
+}
+
+/// `template` with its `{name}` placeholders filled from `vars`; `None` when one has no
+/// value.
+pub fn fill(template: &str, vars: &[(&str, Option<String>)]) -> Option<String> {
+    let mut s = template.to_owned();
+    for (k, v) in vars {
+        if s.contains(k) {
+            s = s.replace(k, v.as_deref()?);
+        }
+    }
+    Some(s)
+}
+
 /// Sets `KEY="value"` in a shell-style config file, replacing an existing (or
 /// commented-out) assignment, or appending one.
 pub fn set_shell_var(text: &str, key: &str, value: &str) -> String {

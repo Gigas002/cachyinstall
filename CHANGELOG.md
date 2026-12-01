@@ -69,6 +69,7 @@ All notable changes to this project will be documented in this file.
 - Catalog items say why they are on or off by default (`why`), what does their job when off (`superseded_by`, drawn under it) and whether they are worth it with a graphical session (`gui`, a GUI tag)
 - Every built-in catalog item says why it is on or off by default; superseded ones sit under what replaces them (hwinfo under chwd, reflector under cachyos-rate-mirrors, iwd under wpa_supplicant, unrar under 7zip, VLC under mpv...), and graphical-session essentials (portals, Qt Wayland, Xwayland, GStreamer, Noto fonts, a polkit agent, gnome-keyring, wl-clipboard, udisks2) carry a GUI tag without being ticked
 - Packages page: `i` shows what the highlighted package depends on (pacman, or the AUR for AUR packages), `f` searches the repositories and the AUR and picks results as extra packages (`packages.extra_aur` in answers for the AUR ones)
+- Copied configs are fitted to the new machine: catalog `rewrite` rules put in the connected monitors (from `/sys/class/drm`) and the user's name, home and repositories folder, and paths under the catalog's new `dotfiles_home` become the user's home; the built-in rules cover Hyprland, sway, niri, the wallpaper script, paru, git and makepkg. Firefox's config gets a `profiles.ini` pointing at its profile
 
 ### Changed
 
@@ -85,6 +86,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- A paru config that already lists the private PKGBUILD directory under another name no longer gets it added twice
 - nushell scripts are drawn under nushell like its config: an add-on is drawn under the item it requires when the items in between are its add-ons too
 - bcachefs-dkms 1.39.7 builds again for linux-cachyos 7.3.6-3 when the new system's rustc doesn't match the kernel's: the module check fixes the vendored Rust helper's call to `task_euid()`, which 7.3 removed (the install stopped at "Check the bcachefs module")
 - `catalog check` on a system without multilib skips multilib items (it reported `steam` missing) and says how many it skipped

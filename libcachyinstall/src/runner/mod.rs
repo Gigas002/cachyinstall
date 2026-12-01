@@ -128,6 +128,7 @@ impl Runner for SystemRunner {
                 f.write_all(text.as_bytes())
                     .map_err(|e| Error::io("cannot write", path, e))
             }
+            Action::Replace { path, pairs } => replace_in(Path::new(path), pairs),
             Action::SetVar { path, key, value } => {
                 let old = read_lossy(Path::new(path)).or_else(|e| match e {
                     Error::Io { source, .. } if source.kind() == std::io::ErrorKind::NotFound => {
@@ -443,3 +444,37 @@ impl Runner for DemoRunner {
 
 #[cfg(test)]
 mod tests;
+
+/// Largest file [`Action::Replace`] looks at; configs are far smaller.
+const REPLACE_MAX: u64 = 4 << 20;
+
+/// [`Action::Replace`]: text files under `path` (symlinks are left alone), rewritten in
+/// place so owner and mode stay.
+fn replace_in(path: &Path, pairs: &[(String, String)]) -> Result<()> {
+    let meta = match std::fs::symlink_metadata(path) {
+        Ok(m) => m,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(Error::io("cannot read", path, e)),
+    };
+    if meta.is_dir() {
+        let entries = std::fs::read_dir(path).map_err(|e| Error::io("cannot read", path, e))?;
+        for e in entries {
+            let e = e.map_err(|e| Error::io("cannot read", path, e))?;
+            replace_in(&e.path(), pairs)?;
+        }
+        return Ok(());
+    }
+    if !meta.is_file() || meta.len() > REPLACE_MAX {
+        return Ok(());
+    }
+    let bytes = std::fs::read(path).map_err(|e| Error::io("cannot read", path, e))?;
+    // Not text: nothing to rewrite.
+    let Ok(text) = String::from_utf8(bytes) else {
+        return Ok(());
+    };
+    let new = system::replace_all(&text, pairs);
+    if new != text {
+        std::fs::write(path, new).map_err(|e| Error::io("cannot write", path, e))?;
+    }
+    Ok(())
+}

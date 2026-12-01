@@ -5,6 +5,8 @@
 # Per-program configs (`dotfiles` of items) come from here.
 dotfiles_repo = "https://github.com/Gigas002/software-and-services.git"
 dotfiles_root = "dotfiles"
+# The home they were written in: paths under it become the new user's.
+dotfiles_home = "/home/gigas"
 
 # PKGBUILDs from here make paru a local repository of them, so it updates them too.
 [private_repo]
@@ -30,6 +32,9 @@ description = "paru.conf from software-and-services"
 requires = ["aur-helper/paru"]
 dotfiles = ["HOME/.config/paru"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+rewrite = [
+    { file = "HOME/.config/paru/paru.conf", from = "/home/gigas/documents/repos/", to = "{home}/{repos}/" },
+]
 
 [[category.item]]
 id = "yay"
@@ -87,6 +92,9 @@ description = "nushell scripts from software-and-services in ~/.local/bin (mount
 requires = ["shells/nushell"]
 dotfiles = ["HOME/.local/bin/mount_win.nu", "HOME/.local/bin/umount_win.nu", "HOME/.local/bin/img2jxl.nu", "HOME/.local/bin/wallpaper.nu"]
 why = "Personal helper scripts from software-and-services: only when asked"
+rewrite = [
+    { file = "HOME/.local/bin/wallpaper.nu", from = "let main_output = \"HDMI-A-1\"", to = "let main_output = \"{monitor}\"" },
+]
 
 [[category.item]]
 id = "brush"
@@ -1045,6 +1053,16 @@ description = "hypr configs from software-and-services (Hyprland, hypridle, hypr
 requires = ["hyprland/hyprland"]
 dotfiles = ["HOME/.config/hypr", "HOME/.config/systemd/user/hyprland-session.target", "HOME/.config/xdg-desktop-portal/hyprland-portals.conf"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+rewrite = [
+    { file = "HOME/.config/hypr/monitors.lua", from = "output = \"DP-3\"", to = "output = \"{monitor}\"" },
+    { file = "HOME/.config/hypr/monitors.lua", from = "output = \"HDMI-A-1\"", to = "output = \"{monitor2}\"" },
+    { file = "HOME/.config/hypr/monitors.lua", from = "mode = \"2560x1440@260\"", to = "mode = \"preferred\"" },
+    { file = "HOME/.config/hypr/monitors.lua", from = "mode = \"2560x1440@100\"", to = "mode = \"preferred\"" },
+    { file = "HOME/.config/hypr/monitors.lua", from = "position = \"-1440x-470\"", to = "position = \"auto\"" },
+    { file = "HOME/.config/hypr/monitors.lua", from = "transform = 3,", to = "transform = 0," },
+    { file = "HOME/.config/hypr/hyprpaper.conf", from = "monitor = DP-3", to = "monitor = {monitor}" },
+    { file = "HOME/.config/hypr/hyprpaper.conf", from = "monitor = HDMI-A-1", to = "monitor = {monitor2}" },
+]
 
 [[category.item]]
 id = "hyprpaper"
@@ -1093,6 +1111,10 @@ description = "sway config and portal settings from software-and-services: tune 
 requires = ["sway/sway"]
 dotfiles = ["HOME/.config/sway", "HOME/.config/xdg-desktop-portal/sway-portals.conf"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+rewrite = [
+    { file = "HOME/.config/sway/outputs", from = "output eDP-1 ", to = "output {monitor} " },
+    { file = "HOME/.config/sway/outputs", from = "1920x1080@144Hz", to = "{mode}" },
+]
 
 [[category.item]]
 id = "swaybg"
@@ -1116,6 +1138,10 @@ description = "niri config and portal settings from software-and-services: tune 
 requires = ["niri/niri"]
 dotfiles = ["HOME/.config/niri", "HOME/.config/xdg-desktop-portal/niri-portals.conf"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+rewrite = [
+    { file = "HOME/.config/niri/outputs.kdl", from = "output \"eDP-1\"", to = "output \"{monitor}\"" },
+    { file = "HOME/.config/niri/outputs.kdl", from = "mode \"2560x1440@260.000\"", to = "mode \"{mode}\"" },
+]
 
 [[category]]
 id = "plasma"
@@ -2069,6 +2095,7 @@ description = "Firefox user-overrides.js and extension backups from software-and
 requires = ["browsers/firefox"]
 dotfiles = ["HOME/.config/mozilla"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+user_commands = [["sh", "-c", "f=\"$HOME/.config/mozilla/firefox/profiles.ini\"; [ -e \"$f\" ] || printf '[Profile0]\\nName=default\\nIsRelative=1\\nPath=profile\\nDefault=1\\n\\n[General]\\nStartWithLastProfile=1\\nVersion=2\\n' > \"$f\""]]
 
 [[category.item]]
 id = "thorium-browser-beta-bin"
@@ -2317,6 +2344,10 @@ description = "Config from software-and-services"
 requires = ["devtools/git"]
 dotfiles = ["HOME/.config/git"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+rewrite = [
+    { file = "HOME/.config/git/config", from = "name = gigas002", to = "name = {full_name}", others = true },
+    { file = "HOME/.config/git/config", from = "email = gigas002@pm.me", to = "# email = set yours: git config --global user.email ...", others = true },
+]
 
 [[category.item]]
 id = "gitui"
@@ -2366,6 +2397,9 @@ description = "Config from software-and-services"
 requires = ["devtools/base-devel"]
 dotfiles = ["HOME/.config/pacman/makepkg.conf"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+rewrite = [
+    { file = "HOME/.config/pacman/makepkg.conf", from = "PACKAGER=\"gigas002 <gigas002@pm.me>\"", to = "#PACKAGER=\"{full_name} <your e-mail>\"", others = true },
+]
 
 [[category.item]]
 id = "cargo-cache"

@@ -276,3 +276,15 @@ Runs block the TUI for the second they take (a status line says so). The live sy
 has no sync databases until something syncs them, so the first lookup runs `pacman -Sy`.
 AUR searches show the 100 most popular results. Picks go to `packages.extra` and the new
 `packages.extra_aur` (which needs an AUR helper item).
+
+## 2026-12-01 Fitting copied configs
+
+Configs from software-and-services name the author's monitors, home and identity. Rules
+in the catalog (literal `from` -> `to` with placeholders) rather than a templating step in
+the dotfiles repository: the repository stays usable as-is on the author's machine, and
+the catalog knows which files it copies. All rules of a file apply in one pass so swapped
+monitor names don't collide. Monitors come from `/sys/class/drm` (connected connectors,
+first listed mode is the preferred one); a rule needing a monitor that isn't there is
+skipped, leaving a rule for a missing output, which compositors ignore. Identity rules
+only apply to another user: the owner keeps their name and e-mail. Whatever rules can't
+fit, the user edits before the install (`c` on the packages page).

@@ -13,6 +13,7 @@ supersedes (`superseded_by`) under it.
 ```toml
 dotfiles_repo = "https://github.com/u/dots.git"   # where items' dotfiles come from
 dotfiles_root = "dotfiles"                        # their directory in it
+dotfiles_home = "/home/u"                         # the home they were written in
 
 [private_repo]                 # PKGBUILDs paru gets as a local repository
 name = "private"               # its paru.conf section
@@ -42,6 +43,10 @@ user_services = []             # systemctl --global enable
 commands = [["ufw", "default", "deny", "incoming"]]   # as root in the new system
 user_commands = [["git", "clone", "..."]]             # as the user, in their home
 dotfiles = ["HOME/.config/helix"]   # copied from dotfiles_repo: HOME/x -> ~/x, etc/x -> /etc/x
+rewrite = [                    # fits copied dotfiles to the machine (see below)
+    { file = "HOME/.config/sway/outputs", from = "eDP-1", to = "{monitor}" },
+    { file = "HOME/.config/git/config", from = "name = u", to = "name = {full_name}", others = true },
+]
 requires = ["shells/fish"]     # items picked along with this one
 multilib = true                # needs [multilib] (off by default; the TUI asks to turn it on)
 selected = true                # picked by default
@@ -57,7 +62,8 @@ Rules the installer checks when it loads a catalog: unique ids, no empty categor
 exactly one `selected` choice in a `"one"` category, valid package and unit names,
 `https://` PKGBUILD repositories with relative paths inside them, absolute login shells,
 no empty commands, `requires` that name existing items, dotfiles only with a
-`dotfiles_repo` and as relative paths inside `dotfiles_root`.
+`dotfiles_repo` and as relative paths inside `dotfiles_root`, rewrites inside the item's
+dotfiles with a non-empty `from` and known placeholders.
 
 In a `"one"` category, an item that requires another item of the same category is an
 add-on, not a choice: a checkbox drawn under its choice (`└ tuigreet config` under
@@ -70,6 +76,16 @@ repository). `HOME/...` goes into the user's home as the user, anything else int
 root, replacing what is there. An item with only `dotfiles` installs no package of its
 own; the per-program configs of the built-in catalog are such items, each requiring its
 program.
+
+After the copy, dotfiles are fitted to the new machine. First each `rewrite` of the
+item replaces literal text in one file: all rules of a file in one pass, so a monitor
+swapped in is never swapped again. `to` may use `{user}`, `{home}`, `{full_name}` (the
+login when empty), `{repos}` (the repositories folder under home), and the connected
+monitors from `/sys/class/drm`, laptop panel first: `{monitor}`, `{mode}` (preferred
+mode, `2560x1440`), `{monitor2}`, `{mode2}`; a rule whose placeholder has no value is
+skipped, and `{`/`}` are only for placeholders. `others = true` rules (names, e-mail)
+apply only when the user isn't the owner of `dotfiles_home`. Then paths under
+`dotfiles_home` become the user's home in every text file copied.
 
 An item that requires an item above it is drawn under it (`└ helix config`), the way
 per-program configs are listed, as long as the items in between are drawn under it too

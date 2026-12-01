@@ -492,3 +492,41 @@ fn every_builtin_item_says_why_it_is_on_or_off() {
         }
     }
 }
+
+#[test]
+fn rewrites_stay_inside_their_dotfiles_and_use_known_placeholders() {
+    let base = r#"
+dotfiles_repo = "https://example.org/dots.git"
+dotfiles_home = "/home/me"
+
+[[category]]
+id = "wm"
+name = "WM"
+
+[[category.item]]
+id = "sway-config"
+dotfiles = ["HOME/.config/sway"]
+rewrite = [{ file = "HOME/.config/sway/outputs", from = "eDP-1", to = "{monitor}" }]
+"#;
+    let c = Catalog::parse(base, "test").unwrap();
+    let r = c.resolve(&sel(&["wm/sway-config"])).unwrap();
+    assert_eq!(r.rewrites.len(), 1);
+    assert_eq!(r.dotfiles_home, "/home/me");
+    for (from, to, msg) in [
+        (
+            "{monitor}",
+            "{monitor3}",
+            "unknown placeholder `{monitor3}`",
+        ),
+        ("{monitor}", "{monitor", "unknown placeholder `{monitor`"),
+        (
+            "HOME/.config/sway/outputs",
+            "HOME/.config/swayfx",
+            "isn't inside",
+        ),
+        ("from = \"eDP-1\"", "from = \"\"", "empty `from`"),
+    ] {
+        let e = invalid(&base.replace(from, to));
+        assert!(e.contains(msg), "{to}: {e}");
+    }
+}

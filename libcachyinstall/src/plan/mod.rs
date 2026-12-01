@@ -28,6 +28,80 @@ pub struct Context {
     pub root_uuid: String,
     /// Directory on tmpfs for the passphrase file.
     pub run_dir: String,
+    /// Dotfiles (paths under `dotfiles_root`) edited before the install: their copies in
+    /// [`staged_dir`] replace the repository's, already rewritten.
+    pub staged: Vec<String>,
+}
+
+/// Where edited dotfiles wait on the live system: `<run_dir>/configs/<dotfile>`.
+pub fn staged_dir(run_dir: &str) -> String {
+    format!("{run_dir}/configs")
+}
+
+/// Where a dotfile lands in the new system, and whether the user owns it.
+pub fn dotfile_dest(dotfile: &str, user: &str) -> (String, bool) {
+    match dotfile.strip_prefix("HOME/") {
+        Some(rel) => (format!("/home/{user}/{rel}"), true),
+        None => (format!("/{dotfile}"), false),
+    }
+}
+
+/// How the copied `dotfile` is fitted to this machine and user: `(path under
+/// dotfiles_root, (from, to) pairs)`, the items' rules file by file, then the owner's
+/// home becoming the user's in everything under it.
+pub fn dotfile_rewrites(
+    a: &Answers,
+    hw: &Hardware,
+    r: &Resolved,
+    dotfile: &str,
+) -> Vec<(String, Vec<(String, String)>)> {
+    let user = &a.user.name;
+    let home = format!("/home/{user}");
+    let owner = r.dotfiles_home.rsplit('/').next().unwrap_or_default();
+    let monitor = |i: usize| hw.monitors.get(i).map(|m| m.name.clone());
+    let mode = |i: usize| {
+        hw.monitors
+            .get(i)
+            .filter(|m| !m.mode.is_empty())
+            .map(|m| m.mode.clone())
+    };
+    let full_name = if a.user.full_name.trim().is_empty() {
+        user.clone()
+    } else {
+        a.user.full_name.trim().to_owned()
+    };
+    let vars = [
+        ("{user}", Some(user.clone())),
+        ("{home}", Some(home.clone())),
+        ("{full_name}", Some(full_name)),
+        ("{repos}", Some(a.repos_dir())),
+        ("{monitor2}", monitor(1)),
+        ("{mode2}", mode(1)),
+        ("{monitor}", monitor(0)),
+        ("{mode}", mode(0)),
+    ];
+    let mut out: Vec<(String, Vec<(String, String)>)> = Vec::new();
+    for rw in &r.rewrites {
+        let inside = rw.file == dotfile || rw.file.starts_with(&format!("{dotfile}/"));
+        if !inside || (rw.others && owner == user.as_str()) {
+            continue;
+        }
+        let Some(to) = system::fill(&rw.to, &vars) else {
+            continue;
+        };
+        match out.iter_mut().find(|(f, _)| *f == rw.file) {
+            Some((_, pairs)) => pairs.push((rw.from.clone(), to)),
+            None => out.push((rw.file.clone(), vec![(rw.from.clone(), to)])),
+        }
+    }
+    let old = r.dotfiles_home.trim_end_matches('/');
+    if !old.is_empty() && old != home {
+        out.push((
+            dotfile.to_owned(),
+            vec![(format!("{old}/"), format!("{home}/"))],
+        ));
+    }
+    out
 }
 
 /// File contents: text, or a secret that is never shown.
@@ -91,6 +165,14 @@ pub enum Action {
         key: String,
         /// Value.
         value: String,
+    },
+    /// Replaces text in a file, or in every text file under a directory. A missing
+    /// path is not an error (its copy failed, which was already a warning).
+    Replace {
+        /// The file or directory.
+        path: String,
+        /// `(from, to)`, applied in one pass ([`system::replace_all`]).
+        pairs: Vec<(String, String)>,
     },
     /// Copies the live `pacman.conf`, adding the optimized repositories for `isa`.
     PacmanConf {
@@ -1052,7 +1134,6 @@ impl Builder<'_> {
             return None;
         }
         let user = &self.a.user.name;
-        let home = format!("/home/{user}");
         let dir = self.clone_dir(repo);
         let mut actions = Vec::new();
         // The AUR step already cloned it when PKGBUILDs come from the same repository.
@@ -1077,12 +1158,30 @@ impl Builder<'_> {
         } else {
             format!("{dir}/{root}")
         };
+        // Edited copies wait on the live system; the chroot can't see it (and its
+        // /tmp is a fresh tmpfs), so they pass through /var/tmp.
+        let hand_over = "/var/tmp/cachyinstall-configs";
         for d in &r.dotfiles {
-            let src = format!("{base}/{d}");
-            let (dest, as_owner) = match d.strip_prefix("HOME/") {
-                Some(rel) => (format!("{home}/{rel}"), true),
-                None => (format!("/{d}"), false),
+            let staged = self.ctx.staged.contains(d);
+            let src = if staged {
+                actions.push(Action::Run {
+                    argv: vec![
+                        "sh".into(),
+                        "-c".into(),
+                        r#"mkdir -p "$(dirname "$2")" && cp -rT "$1" "$2""#.into(),
+                        "sh".into(),
+                        format!("{}/{d}", staged_dir(&self.ctx.run_dir)),
+                        self.t(&format!("{hand_over}/{d}")),
+                    ],
+                    stdin: None,
+                    optional: true,
+                    retries: 0,
+                });
+                format!("{hand_over}/{d}")
+            } else {
+                format!("{base}/{d}")
             };
+            let (dest, as_owner) = dotfile_dest(d, user);
             let copy = chroot(vec![
                 "sh".into(),
                 "-c".into(),
@@ -1092,6 +1191,18 @@ impl Builder<'_> {
                 dest,
             ]);
             actions.push(optional(if as_owner { as_user(copy, user) } else { copy }));
+            if staged {
+                continue;
+            }
+            for (file, pairs) in dotfile_rewrites(self.a, self.hw, r, d) {
+                actions.push(Action::Replace {
+                    path: self.t(&dotfile_dest(&file, user).0),
+                    pairs,
+                });
+            }
+        }
+        if !self.ctx.staged.is_empty() {
+            actions.push(chroot(s(&["rm", "-rf", hand_over])));
         }
         Some(Step {
             title: "Copy configs".into(),
@@ -1132,7 +1243,7 @@ impl Builder<'_> {
         let add = chroot(vec![
             "sh".into(),
             "-c".into(),
-            r#"grep -qxF "[$2]" "$1" 2>/dev/null || printf '
+            r#"grep -qxF "[$2]" "$1" 2>/dev/null || grep -qxF "Path = $3" "$1" 2>/dev/null || printf '
 [%s]
 Path = %s
 Depth = 2
@@ -1272,6 +1383,14 @@ impl Action {
             Self::Write { path, mode, .. } => format!("write {path} ({mode:o})"),
             Self::Append { path, .. } => format!("append to {path}"),
             Self::SetVar { path, key, value } => format!("set {key}=\"{value}\" in {path}"),
+            Self::Replace { path, pairs } => format!(
+                "in {path}: {}",
+                pairs
+                    .iter()
+                    .map(|(f, t)| format!("{f:?} -> {t:?}"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
             Self::PacmanConf {
                 source,
                 dest,
@@ -1364,6 +1483,25 @@ fn script_line(a: &Action, target: &str) -> String {
             ),
         },
         Action::Append { path, text } => format!("cat >> {} <<'EOF'\n{text}EOF", shell_quote(path)),
+        Action::Replace { path, pairs } => {
+            let exprs: Vec<String> = pairs
+                .iter()
+                .map(|(f, t)| {
+                    let esc = |s: &str| {
+                        s.replace('\\', "\\\\")
+                            .replace('|', "\\|")
+                            .replace('&', "\\&")
+                            .replace('\n', "\\n")
+                    };
+                    format!("-e {}", shell_quote(&format!("s|{}|{}|g", esc(f), esc(t))))
+                })
+                .collect();
+            format!(
+                "find {} -type f -exec sed -i {} {{}} +  # all pairs in one pass",
+                shell_quote(path),
+                exprs.join(" ")
+            )
+        }
         Action::SetVar { path, key, value } => format!(
             "sed -i 's|^#\\?{key}=.*|{key}=\"{value}\"|' {}",
             shell_quote(path)

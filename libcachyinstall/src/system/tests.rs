@@ -118,3 +118,27 @@ fn root_params() {
         "zfs=zpcachyos/ROOT/cos/root"
     );
 }
+
+#[test]
+fn replace_all_is_one_pass() {
+    let p = |a: &str, b: &str| (a.to_owned(), b.to_owned());
+    // Swapping two monitors: what one pair puts in isn't replaced by the other.
+    let pairs = [p("DP-3", "HDMI-A-1"), p("HDMI-A-1", "DP-3")];
+    assert_eq!(
+        replace_all("a DP-3 b HDMI-A-1 é", &pairs),
+        "a HDMI-A-1 b DP-3 é"
+    );
+    assert_eq!(replace_all("", &pairs), "");
+    assert_eq!(replace_all("x", &[p("", "y")]), "x");
+}
+
+#[test]
+fn fill_needs_every_placeholder() {
+    let vars = [
+        ("{monitor2}", None),
+        ("{monitor}", Some("eDP-1".to_owned())),
+    ];
+    assert_eq!(fill("out {monitor}", &vars).as_deref(), Some("out eDP-1"));
+    assert_eq!(fill("out {monitor2}", &vars), None);
+    assert_eq!(fill("plain", &vars).as_deref(), Some("plain"));
+}

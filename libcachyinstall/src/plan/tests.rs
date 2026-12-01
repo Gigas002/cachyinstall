@@ -10,6 +10,7 @@ fn ctx() -> Context {
         machine_id: "0123456789abcdef0123456789abcdef".into(),
         root_uuid: "11111111-2222-3333-4444-555555555555".into(),
         run_dir: "/run/cachyinstall".into(),
+        staged: Vec::new(),
     }
 }
 
@@ -803,6 +804,13 @@ fn private_pkgbuilds_become_a_paru_repository() {
         l.contains("sh /home/gigas/.config/paru/paru.conf private"),
         "{l}"
     );
+    // Its config may already list the same directory under another name ([gigas]):
+    // no second repository.
+    assert!(l.contains(r#"grep -qxF "Path = $3" "$1""#), "{l}");
+    has_line(
+        &plan(&a),
+        r#""/home/gigas/documents/repos/" -> "/home/gigas/Documents/repos/""#,
+    );
     // yay has no local repositories; AUR-only picks have nothing to add.
     let mut a = answers();
     select(&mut a, &["aur-helper/yay", "social/tgrs-git"]);
@@ -1003,4 +1011,68 @@ fn extra_aur_packages_go_to_the_helper() {
     );
     select(&mut a, &["aur-helper/paru"]);
     has_line(&plan(&a), "--skipreview yay-bin");
+}
+
+#[test]
+fn configs_are_fitted_to_the_machine_and_user() {
+    let mut a = answers();
+    a.user.name = "alice".into();
+    a.user.full_name = "Alice Liddell".into();
+    select(
+        &mut a,
+        &[
+            "hyprland/hyprland",
+            "hyprland/hyprland-config",
+            "devtools/git",
+            "devtools/git-config",
+        ],
+    );
+    let p = plan(&a);
+    // Demo monitors: eDP-1 then DP-2.
+    let l = has_line(&p, "/mnt/home/alice/.config/hypr/monitors.lua:");
+    assert!(
+        l.contains(r#""output = \"DP-3\"" -> "output = \"eDP-1\"""#)
+            && l.contains(r#""output = \"HDMI-A-1\"" -> "output = \"DP-2\"""#),
+        "{l}"
+    );
+    has_line(
+        &p,
+        r#"in /mnt/home/alice/.config/hypr: "/home/gigas/" -> "/home/alice/""#,
+    );
+    has_line(&p, r#""name = gigas002" -> "name = Alice Liddell""#);
+    // The owner keeps their identity, and their home needs no rewrite.
+    a.user.name = "gigas".into();
+    let p = plan(&a);
+    no_line(&p, "name = gigas002");
+    no_line(&p, r#""/home/gigas/" -> "/home/gigas/""#);
+    has_line(&p, "monitors.lua:");
+}
+
+#[test]
+fn rewrites_without_a_value_are_skipped() {
+    let mut a = answers();
+    select(&mut a, &["hyprland/hyprland", "hyprland/hyprland-config"]);
+    let mut hw = Hardware::demo();
+    hw.monitors.truncate(1);
+    let p = build(&a, &Catalog::builtin(), &hw, &ctx()).unwrap();
+    let l = has_line(&p, "monitors.lua:");
+    assert!(l.contains("eDP-1") && !l.contains("HDMI-A-1"), "{l}");
+}
+
+#[test]
+fn edited_configs_replace_the_repository_copies() {
+    let mut a = answers();
+    select(&mut a, &["hyprland/hyprland", "hyprland/hyprland-config"]);
+    let mut c = ctx();
+    c.staged = vec!["HOME/.config/hypr".into()];
+    let p = build(&a, &Catalog::builtin(), &Hardware::demo(), &c).unwrap();
+    let s = p.to_script("/mnt");
+    assert!(
+        s.contains("/run/cachyinstall/configs/HOME/.config/hypr /mnt/var/tmp/cachyinstall-configs/HOME/.config/hypr"),
+        "{s}"
+    );
+    no_line(&p, "monitors.lua:");
+    has_line(&p, "rm -rf /var/tmp/cachyinstall-configs");
+    // The other dotfiles of the item still come from the repository.
+    has_line(&p, "hyprland-session.target");
 }

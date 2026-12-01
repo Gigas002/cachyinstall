@@ -26,6 +26,10 @@ pub struct Catalog {
     /// user's home, anything else to the same path under `/`.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub dotfiles_root: String,
+    /// The home directory the dotfiles were written in (`/home/<owner>`): paths under it
+    /// become the user's home, and `others` rewrites apply when the user isn't `<owner>`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub dotfiles_home: String,
     /// A directory of PKGBUILDs the AUR helper gets as a local repository when an item
     /// built from it is picked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -34,6 +38,37 @@ pub struct Catalog {
     #[serde(rename = "category", default)]
     pub categories: Vec<Category>,
 }
+
+/// A literal text change in a copied dotfile. `to` may hold placeholders:
+/// [`PLACEHOLDERS`]. A rule whose placeholder has no value (no second monitor) is
+/// skipped.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Rewrite {
+    /// The file, relative to `dotfiles_root`, inside one of the item's `dotfiles`.
+    pub file: String,
+    /// Text to find (every occurrence).
+    pub from: String,
+    /// What replaces it.
+    pub to: String,
+    /// Only when the user isn't the dotfiles' owner (names, e-mail addresses).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub others: bool,
+}
+
+/// What a [`Rewrite`]'s `to` may use: login, home, full name (the login when empty),
+/// repositories folder (relative to home), and the connected monitors' names and
+/// preferred modes (`2560x1440`), laptop panel first.
+pub const PLACEHOLDERS: &[&str] = &[
+    "{user}",
+    "{home}",
+    "{full_name}",
+    "{repos}",
+    "{monitor}",
+    "{mode}",
+    "{monitor2}",
+    "{mode2}",
+];
 
 /// A group of items.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
@@ -194,6 +229,9 @@ pub struct Item {
     /// `etc/greetd` in `/etc/greetd`. They replace what's there.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dotfiles: Vec<String>,
+    /// Changes to the copied dotfiles that fit them to the new machine.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rewrite: Vec<Rewrite>,
     /// Base-system packages this item replaces (left out of pacstrap), e.g. `sudo` for
     /// `sudo-rs`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -335,6 +373,10 @@ pub struct Resolved {
     pub dotfiles: Vec<String>,
     /// Where they come from: the catalog's `dotfiles_repo` and `dotfiles_root`.
     pub dotfiles_source: Option<(String, String)>,
+    /// The catalog's `dotfiles_home`.
+    pub dotfiles_home: String,
+    /// Rewrites of picked items, in catalog order.
+    pub rewrites: Vec<Rewrite>,
     /// Items that need `[multilib]` (`<category>/<item>`).
     pub multilib: Vec<String>,
     /// The catalog's private repository, when a picked PKGBUILD comes from it.
@@ -488,6 +530,7 @@ impl Catalog {
                 }
                 push_unique(&mut out.services, &i.services);
                 push_unique(&mut out.dotfiles, &i.dotfiles);
+                out.rewrites.extend(i.rewrite.iter().cloned());
                 if i.multilib {
                     out.multilib.push(format!("{}/{}", c.id, i.id));
                 }
@@ -516,6 +559,7 @@ impl Catalog {
                 .dotfiles_repo
                 .clone()
                 .map(|r| (r, self.dotfiles_root.clone()));
+            out.dotfiles_home.clone_from(&self.dotfiles_home);
         }
         if !out.aur.is_empty() && out.aur_helper.is_none() {
             problems.push(format!(
@@ -625,6 +669,38 @@ impl Catalog {
                             "`{at}`: dotfile `{}` must be a relative path inside dotfiles_root",
                             d.escape_debug()
                         ));
+                    }
+                }
+                for r in &i.rewrite {
+                    if !i
+                        .dotfiles
+                        .iter()
+                        .any(|d| r.file == *d || r.file.starts_with(&format!("{d}/")))
+                    {
+                        return bad(format!(
+                            "`{at}`: rewrite of `{}` isn't inside one of its dotfiles",
+                            r.file
+                        ));
+                    }
+                    if r.from.is_empty() {
+                        return bad(format!(
+                            "`{at}`: rewrite of `{}` has an empty `from`",
+                            r.file
+                        ));
+                    }
+                    let mut rest = r.to.as_str();
+                    while let Some(start) = rest.find('{') {
+                        let end = rest[start..]
+                            .find('}')
+                            .map_or(rest.len(), |e| start + e + 1);
+                        let ph = &rest[start..end];
+                        if !PLACEHOLDERS.contains(&ph) {
+                            return bad(format!(
+                                "`{at}`: unknown placeholder `{ph}` in a rewrite of `{}`",
+                                r.file
+                            ));
+                        }
+                        rest = &rest[end..];
                     }
                 }
                 for cmd in i.commands.iter().chain(&i.user_commands) {

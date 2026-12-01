@@ -101,3 +101,28 @@ fn demo_machine_is_consistent() {
     assert_eq!(p.fstype.as_deref(), Some("vfat"));
     assert!(hw.partition("/dev/nope").is_none());
 }
+
+#[test]
+fn drm_connectors_laptop_panel_first() {
+    let e = |n: &str, s: &str, m: &str| (n.to_owned(), s.to_owned(), m.to_owned());
+    let v = parse_drm(&[
+        e("card1-HDMI-A-1", "connected\n", "2560x1440\n1920x1080\n"),
+        e("card1-DP-3", "disconnected\n", ""),
+        e("card2-eDP-1", "connected\n", "1920x1080\n"),
+        e("card0-Virtual-1", "connected\n", ""),
+        e("renderD128", "connected", ""),
+        e("version", "", ""),
+    ]);
+    let names: Vec<(&str, &str)> = v
+        .iter()
+        .map(|m| (m.name.as_str(), m.mode.as_str()))
+        .collect();
+    assert_eq!(
+        names,
+        [
+            ("eDP-1", "1920x1080"),
+            ("HDMI-A-1", "2560x1440"),
+            ("Virtual-1", "")
+        ]
+    );
+}
