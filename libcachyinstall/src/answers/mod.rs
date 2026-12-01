@@ -721,6 +721,9 @@ pub struct Packages {
     /// More repository packages.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub extra: Vec<String>,
+    /// More AUR packages (need an AUR helper).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub extra_aur: Vec<String>,
 }
 
 impl Default for Answers {
@@ -1123,6 +1126,12 @@ impl Answers {
                 if r.packages.contains(XDG_USER_DIRS) {
                     p.extend(self.home_dirs.problems());
                 }
+                if !self.packages.extra_aur.is_empty() && r.aur_helper.is_none() {
+                    p.push(format!(
+                        "AUR packages need an AUR helper: {}",
+                        self.packages.extra_aur.join(", ")
+                    ));
+                }
                 if !self.multilib && !r.multilib.is_empty() {
                     p.push(format!(
                         "{} need the multilib repository (32-bit libraries): turn it on (`multilib = true`) or unpick them",
@@ -1132,7 +1141,7 @@ impl Answers {
             }
             Err(e) => p.extend(e),
         }
-        for x in &self.packages.extra {
+        for x in self.packages.extra.iter().chain(&self.packages.extra_aur) {
             if !is_package_name(x) {
                 p.push(format!("`{x}` is not a valid package name"));
             }

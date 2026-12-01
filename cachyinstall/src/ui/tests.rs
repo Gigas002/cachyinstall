@@ -983,3 +983,74 @@ fn replaced_base_packages_are_listed_as_left_out() {
     );
     assert!(screen(&w, 120, 60).contains("[-] sudo"));
 }
+
+#[test]
+fn search_any_package_and_pick_repo_and_aur_results() {
+    let mut w = blank();
+    w.session.demo = true;
+    w.go(Page::Packages);
+    press(&mut w, KeyCode::Char('f'));
+    typing(&mut w, "abc");
+    press(&mut w, KeyCode::Enter);
+    assert_eq!(w.request.take(), Some(Request::Search("abc".into())));
+    let found = w.session.package_search("abc");
+    w.show_search("abc".into(), found);
+    assert!(screen(&w, 120, 40).contains("Search \"abc\": 3 found"));
+    press(&mut w, KeyCode::Char(' '));
+    press(&mut w, KeyCode::Down);
+    press(&mut w, KeyCode::Char(' '));
+    press(&mut w, KeyCode::Enter);
+    let p = &w.session.answers.packages;
+    assert_eq!(p.extra, ["abc"]);
+    assert_eq!(p.extra_aur, ["abc-git"]);
+    // AUR picks need a helper; searching again shows them ticked, unticking removes them.
+    assert!(
+        w.problems()
+            .iter()
+            .any(|m| m.contains("AUR packages need an AUR helper"))
+    );
+    let found = w.session.package_search("abc");
+    w.show_search("abc".into(), found);
+    press(&mut w, KeyCode::Char(' '));
+    press(&mut w, KeyCode::Enter);
+    assert!(w.session.answers.packages.extra.is_empty());
+    assert_eq!(w.session.answers.packages.extra_aur, ["abc-git"]);
+}
+
+#[test]
+fn info_shows_what_a_package_depends_on() {
+    let mut w = blank();
+    w.session.demo = true;
+    w.go(Page::Packages);
+    w.packages.on_items = true;
+    press(&mut w, KeyCode::Char('i'));
+    let Some(Request::Info(title, pkgs)) = w.request.take() else {
+        panic!("no info request");
+    };
+    assert_eq!(
+        (title.as_str(), pkgs.as_slice()),
+        ("required/base", ["base".to_owned()].as_slice())
+    );
+    let found = w.session.package_info(&pkgs);
+    w.show_info(&title, found);
+    let shown = screen(&w, 100, 30);
+    assert!(
+        shown.contains("required/base: dependencies") && shown.contains("depends on:"),
+        "{shown}"
+    );
+    // A config has no package of its own.
+    w.popup = None;
+    w.packages.category = w
+        .package_categories()
+        .iter()
+        .position(|c| c.id == "aur-helper")
+        .unwrap();
+    w.packages.item = 1;
+    press(&mut w, KeyCode::Char('i'));
+    assert!(w.request.is_none());
+    assert!(
+        w.status
+            .as_ref()
+            .is_some_and(|(m, _)| m.contains("no repository or AUR package"))
+    );
+}

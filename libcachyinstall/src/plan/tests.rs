@@ -989,3 +989,18 @@ fn zfs_gets_cachyos_pool_and_module_per_kernel() {
         assert!(e.contains(m), "{m}: {e}");
     }
 }
+
+#[test]
+fn extra_aur_packages_go_to_the_helper() {
+    let mut a = answers();
+    a.packages.extra_aur = vec!["yay-bin".into()];
+    let e = build(&a, &Catalog::builtin(), &Hardware::demo(), &ctx())
+        .unwrap_err()
+        .to_string();
+    assert!(
+        e.contains("AUR packages need an AUR helper: yay-bin"),
+        "{e}"
+    );
+    select(&mut a, &["aur-helper/paru"]);
+    has_line(&plan(&a), "--skipreview yay-bin");
+}

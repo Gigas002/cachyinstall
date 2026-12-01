@@ -540,6 +540,13 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
             Style::new().fg(ACCENT),
         ));
     }
+    let extra_aur = &w.session.answers.packages.extra_aur;
+    if !extra_aur.is_empty() {
+        lines.push(Line::styled(
+            format!("extra AUR packages: {}", extra_aur.join(" ")),
+            Style::new().fg(ACCENT),
+        ));
+    }
     f.render_widget(
         Paragraph::new(lines)
             .wrap(Wrap { trim: true })
@@ -620,6 +627,7 @@ fn draw_bottom(f: &mut Frame, w: &Wizard, area: Rect) {
             EditTarget::Extra => "extra packages",
             EditTarget::SavePath => "save answers to",
             EditTarget::Confirm => "type yes",
+            EditTarget::Search => "find package (repositories and AUR)",
         };
         Line::from(vec![
             Span::styled(
@@ -776,6 +784,43 @@ fn draw_popup(f: &mut Frame, w: &Wizard, p: &Popup) {
                 .map(|l| Line::from(l.clone()))
                 .collect();
             f.render_widget(Paragraph::new(text).block(b), r);
+        }
+        Popup::Search {
+            query,
+            results,
+            picked,
+            index,
+        } => {
+            let r = centered(
+                area,
+                area.width.saturating_sub(4),
+                area.height.saturating_sub(2),
+            );
+            f.render_widget(Clear, r);
+            let width = usize::from(r.width.saturating_sub(4));
+            let rows: Vec<ListItem> = results
+                .iter()
+                .zip(picked)
+                .map(|(x, on)| {
+                    let mark = if *on { "[x]" } else { "[ ]" };
+                    let src = if x.aur { " AUR" } else { "" };
+                    let head = format!("{mark} {} {}", x.name, x.version);
+                    let room = width.saturating_sub(head.chars().count() + src.len() + 3);
+                    ListItem::new(Line::from(vec![
+                        Span::raw(head),
+                        Span::styled(src, Style::new().fg(WARN)),
+                        Span::styled(
+                            format!("  {}", truncate(&x.description, room)),
+                            Style::new().fg(DIM),
+                        ),
+                    ]))
+                })
+                .collect();
+            let title = format!("Search \"{query}\": {} found", results.len());
+            let b = block(&title)
+                .title_bottom(" Space pick, Enter done, Esc cancel; AUR ones need an AUR helper ");
+            let mut st = ListState::default().with_selected(Some(*index));
+            f.render_stateful_widget(List::new(rows).block(b).highlight_style(hl()), r, &mut st);
         }
         Popup::Picker(pk) if pk.grid => draw_grid(f, pk),
         Popup::Picker(pk) => {

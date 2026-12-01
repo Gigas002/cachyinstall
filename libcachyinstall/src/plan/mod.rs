@@ -209,9 +209,10 @@ true"#;
 /// Builds the plan. The answers are validated first.
 pub fn build(a: &Answers, catalog: &Catalog, hw: &Hardware, ctx: &Context) -> Result<Plan> {
     a.validate(catalog, hw)?;
-    let resolved = catalog
+    let mut resolved = catalog
         .resolve(&a.selection(catalog))
         .map_err(Error::Answers)?;
+    resolved.aur.extend(a.packages.extra_aur.iter().cloned());
     Ok(Builder {
         a,
         hw,

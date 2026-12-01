@@ -64,6 +64,49 @@ pub struct Session {
 }
 
 impl Session {
+    /// What `packages` depend on (canned in demo mode).
+    #[cfg(feature = "tui")]
+    pub fn package_info(
+        &self,
+        packages: &[String],
+    ) -> Result<Vec<libcachyinstall::query::PackageInfo>, String> {
+        if self.demo {
+            return Ok(packages
+                .iter()
+                .map(|p| libcachyinstall::query::PackageInfo {
+                    name: p.clone(),
+                    version: "1.0-1".into(),
+                    description: "demo: no lookup was made".into(),
+                    repo: "demo".into(),
+                    depends: vec!["glibc".into(), "gcc-libs".into()],
+                    ..Default::default()
+                })
+                .collect());
+        }
+        libcachyinstall::query::info(packages).map_err(|e| e.to_string())
+    }
+
+    /// Repository and AUR packages matching `query` (canned in demo mode).
+    #[cfg(feature = "tui")]
+    pub fn package_search(
+        &self,
+        query: &str,
+    ) -> Result<Vec<libcachyinstall::query::Found>, String> {
+        if self.demo {
+            return Ok(["", "-git", "-bin"]
+                .iter()
+                .enumerate()
+                .map(|(i, s)| libcachyinstall::query::Found {
+                    name: format!("{query}{s}"),
+                    version: "1.0-1".into(),
+                    description: "demo: no search was made".into(),
+                    aur: i > 0,
+                })
+                .collect());
+        }
+        libcachyinstall::query::search(query).map_err(|e| e.to_string())
+    }
+
     /// The runner for this mode; the demo runner pauses `demo_delay` per action.
     pub fn runner(&self, demo_delay: Duration) -> Box<dyn Runner + Send> {
         if self.demo {

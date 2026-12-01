@@ -114,6 +114,16 @@ fn event_loop(term: &mut DefaultTerminal, w: &mut Wizard) -> io::Result<()> {
                     let _ = tx.send(Msg::Done(res.map_err(|e| e.to_string())));
                 });
             }
+            Some(Request::Info(title, pkgs)) => {
+                term.draw(|f| render::draw(f, w))?;
+                let found = w.session.package_info(&pkgs);
+                w.show_info(&title, found);
+            }
+            Some(Request::Search(q)) => {
+                term.draw(|f| render::draw(f, w))?;
+                let found = w.session.package_search(&q);
+                w.show_search(q, found);
+            }
             other => w.request = other,
         }
     }

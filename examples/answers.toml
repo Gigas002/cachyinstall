@@ -106,3 +106,4 @@ cmdline = "nowatchdog quiet"
 # Catalog items (`cachyinstall catalog show`). Leave `selected` out for the defaults.
 # selected = ["aur-helper/paru", "shell/fish", "network/networkmanager"]
 extra = []
+extra_aur = []            # AUR packages; need an AUR helper item

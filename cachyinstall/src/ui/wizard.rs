@@ -26,6 +26,10 @@ pub enum Request {
     PrintAndQuit(String),
     /// Reboot (real installs).
     Reboot,
+    /// Look up what these packages depend on; the title names the item.
+    Info(String, Vec<String>),
+    /// Search the repositories and the AUR.
+    Search(String),
 }
 
 /// A text being edited.
@@ -52,6 +56,8 @@ pub enum EditTarget {
     SavePath,
     /// The install confirmation word.
     Confirm,
+    /// A package search.
+    Search,
 }
 
 /// A list to pick from.
@@ -110,6 +116,17 @@ pub enum Popup {
         lines: Vec<String>,
         /// First visible line.
         scroll: usize,
+    },
+    /// Results of a package search, to pick from.
+    Search {
+        /// What was searched.
+        query: String,
+        /// What was found.
+        results: Vec<libcachyinstall::query::Found>,
+        /// Picks, one per result.
+        picked: Vec<bool>,
+        /// Highlighted result.
+        index: usize,
     },
     /// "Really quit?"
     ConfirmQuit,
@@ -414,6 +431,13 @@ impl Wizard {
                     e.buffer.split_whitespace().map(str::to_owned).collect();
             }
             EditTarget::SavePath => self.save_answers(&e.buffer),
+            EditTarget::Search => {
+                let q = e.buffer.trim().to_owned();
+                if !q.is_empty() {
+                    self.set_status(format!("searching for {q}..."), false);
+                    self.request = Some(Request::Search(q));
+                }
+            }
             EditTarget::Confirm => {
                 if e.buffer.trim() == "yes" {
                     if let Some(Popup::ConfirmInstall { plan, .. }) = self.popup.take() {
@@ -425,6 +449,77 @@ impl Wizard {
                 }
             }
         }
+    }
+
+    /// Shows what a lookup found about an item's packages.
+    pub fn show_info(
+        &mut self,
+        title: &str,
+        found: Result<Vec<libcachyinstall::query::PackageInfo>, String>,
+    ) {
+        match found {
+            Err(e) => self.set_status(e, true),
+            Ok(v) if v.is_empty() => self.set_status("no such package found", true),
+            Ok(v) => {
+                self.status = None;
+                let mut lines = Vec::new();
+                for p in v {
+                    lines.extend(p.lines());
+                    lines.push(String::new());
+                }
+                self.popup = Some(Popup::Text {
+                    title: format!("{title}: dependencies"),
+                    lines,
+                    scroll: 0,
+                });
+            }
+        }
+    }
+
+    /// Shows search results to pick from; extra packages already picked are ticked.
+    pub fn show_search(
+        &mut self,
+        query: String,
+        found: Result<Vec<libcachyinstall::query::Found>, String>,
+    ) {
+        match found {
+            Err(e) => self.set_status(e, true),
+            Ok(v) if v.is_empty() => self.set_status(format!("nothing found for {query}"), false),
+            Ok(results) => {
+                self.status = None;
+                let p = &self.session.answers.packages;
+                let picked = results
+                    .iter()
+                    .map(|f| if f.aur { &p.extra_aur } else { &p.extra }.contains(&f.name))
+                    .collect();
+                self.popup = Some(Popup::Search {
+                    query,
+                    results,
+                    picked,
+                    index: 0,
+                });
+            }
+        }
+    }
+
+    /// Search picks become extra packages (repository or AUR); unticked ones go.
+    fn apply_search(&mut self, results: &[libcachyinstall::query::Found], picked: &[bool]) {
+        let p = &mut self.session.answers.packages;
+        for (f, on) in results.iter().zip(picked) {
+            let list = if f.aur {
+                &mut p.extra_aur
+            } else {
+                &mut p.extra
+            };
+            let has = list.contains(&f.name);
+            if *on && !has {
+                list.push(f.name.clone());
+            } else if !on && has {
+                list.retain(|x| *x != f.name);
+            }
+        }
+        let n = p.extra.len() + p.extra_aur.len();
+        self.set_status(format!("{n} extra packages"), false);
     }
 
     fn save_answers(&mut self, path: &str) {
@@ -782,6 +877,34 @@ impl Wizard {
     fn popup_key(&mut self, k: KeyEvent) {
         let Some(p) = &mut self.popup else { return };
         match p {
+            Popup::Search {
+                results,
+                picked,
+                index,
+                ..
+            } => {
+                let last = results.len().saturating_sub(1);
+                match k.code {
+                    KeyCode::Up | KeyCode::Char('k') => *index = index.saturating_sub(1),
+                    KeyCode::Down | KeyCode::Char('j') => *index = (*index + 1).min(last),
+                    KeyCode::PageUp => *index = index.saturating_sub(15),
+                    KeyCode::PageDown => *index = (*index + 15).min(last),
+                    KeyCode::Home => *index = 0,
+                    KeyCode::End => *index = last,
+                    KeyCode::Char(' ') => {
+                        if let Some(p) = picked.get_mut(*index) {
+                            *p = !*p;
+                        }
+                    }
+                    KeyCode::Enter => {
+                        let (r, p) = (results.clone(), picked.clone());
+                        self.popup = None;
+                        self.apply_search(&r, &p);
+                    }
+                    KeyCode::Esc => self.popup = None,
+                    _ => {}
+                }
+            }
             Popup::ConfirmQuit => match k.code {
                 KeyCode::Char('y') | KeyCode::Enter => self.quit = true,
                 _ => self.popup = None,
@@ -1154,9 +1277,44 @@ impl Wizard {
                 let v = self.session.answers.packages.extra.join(" ");
                 self.start_edit(EditTarget::Extra, v, false);
             }
+            KeyCode::Char('f') => self.start_edit(EditTarget::Search, String::new(), false),
+            KeyCode::Char('i') => {
+                if let Some(r) = items
+                    .get(p.item)
+                    .filter(|_| p.on_items || !p.filter.is_empty())
+                {
+                    self.request_info(r);
+                }
+            }
             KeyCode::Char('n') => self.next_page(true),
             _ => {}
         }
+    }
+
+    /// Asks the run loop for the dependencies of an item's packages.
+    fn request_info(&mut self, r: &ItemRef) {
+        let pkgs: Vec<String> = if r.category == REQUIRED {
+            vec![r.item.clone()]
+        } else {
+            match self.session.catalog.item(r) {
+                Some(i) => i
+                    .repo_packages()
+                    .iter()
+                    .map(|s| (*s).to_owned())
+                    .chain(i.aur.iter().cloned())
+                    .collect(),
+                None => Vec::new(),
+            }
+        };
+        if pkgs.is_empty() {
+            self.set_status(
+                "no repository or AUR package here (a config, or built from a PKGBUILD)",
+                false,
+            );
+            return;
+        }
+        self.set_status("looking up dependencies...", false);
+        self.request = Some(Request::Info(r.to_string(), pkgs));
     }
 }
 
@@ -1184,7 +1342,9 @@ Packages page
   /                 search every category
   a                 all / none in the category
   d                 back to the defaults
-  e                 extra packages (any repository package)
+  e                 extra packages (any repository package, typed)
+  f                 find any package in the repositories and the AUR
+  i                 what the highlighted package depends on
   n                 next page
 
 Text fields

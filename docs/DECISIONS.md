@@ -267,3 +267,12 @@ lags OpenZFS's pool features. No ZFS encryption and no swap file (swap on a zvol
 deadlock). The live system's host id is generated before the pool is made and copied
 with zpool.cache, so the new system imports the pool as its own; the pool is exported at
 the end.
+
+## 2026-12-01 Package lookups
+
+`i` (dependencies) and `f` (find any package) run `pacman -Si` / `pacman -Ss` and the
+AUR's RPC v5 through `curl`, which the live ISO has: no HTTP crate for two GET requests.
+Runs block the TUI for the second they take (a status line says so). The live system
+has no sync databases until something syncs them, so the first lookup runs `pacman -Sy`.
+AUR searches show the 100 most popular results. Picks go to `packages.extra` and the new
+`packages.extra_aur` (which needs an AUR helper item).
