@@ -450,7 +450,7 @@ const REPLACE_MAX: u64 = 4 << 20;
 
 /// [`Action::Replace`]: text files under `path` (symlinks are left alone), rewritten in
 /// place so owner and mode stay.
-fn replace_in(path: &Path, pairs: &[(String, String)]) -> Result<()> {
+pub fn replace_in(path: &Path, pairs: &[(String, String)]) -> Result<()> {
     let meta = match std::fs::symlink_metadata(path) {
         Ok(m) => m,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),

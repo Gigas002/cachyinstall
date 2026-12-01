@@ -412,6 +412,9 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
             if item.gui {
                 tags.push_str(" GUI");
             }
+            if w.config_edited(item) {
+                tags.push_str(" edited");
+            }
             let name = if filtering {
                 format!("{}/{}", r.category, item.display_name())
             } else if in_required && r.category != REQUIRED {
@@ -500,6 +503,17 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
             if item.gui && !picked {
                 lines.push(Line::styled(
                     "Recommended with a graphical session",
+                    Style::new().fg(DIM),
+                ));
+            }
+            if w.config_edited(item) {
+                lines.push(Line::styled(
+                    "Config edited: the edited copy is installed (C drops it)",
+                    Style::new().fg(ACCENT),
+                ));
+            } else if !item.dotfiles.is_empty() {
+                lines.push(Line::styled(
+                    "c opens its files, fitted to this machine, in an editor",
                     Style::new().fg(DIM),
                 ));
             }

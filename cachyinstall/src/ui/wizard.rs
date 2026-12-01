@@ -30,6 +30,8 @@ pub enum Request {
     Info(String, Vec<String>),
     /// Search the repositories and the AUR.
     Search(String),
+    /// Copy an item's configs to the live system and open them in an editor.
+    EditConfig(ItemRef),
 }
 
 /// A text being edited.
@@ -1278,6 +1280,30 @@ impl Wizard {
                 self.start_edit(EditTarget::Extra, v, false);
             }
             KeyCode::Char('f') => self.start_edit(EditTarget::Search, String::new(), false),
+            KeyCode::Char('c') | KeyCode::Char('C') => {
+                let Some(r) = items
+                    .get(p.item)
+                    .filter(|_| p.on_items || !p.filter.is_empty())
+                else {
+                    return;
+                };
+                let Some(item) = self
+                    .session
+                    .catalog
+                    .item(r)
+                    .filter(|i| !i.dotfiles.is_empty())
+                else {
+                    self.set_status("this item has no config files", false);
+                    return;
+                };
+                if k.code == KeyCode::Char('c') {
+                    self.request = Some(Request::EditConfig(r.clone()));
+                } else if libcachyinstall::stage::unstage(item, &mut self.session.context) {
+                    self.set_status("edits dropped: the repository's config is installed", false);
+                } else {
+                    self.set_status("not edited", false);
+                }
+            }
             KeyCode::Char('i') => {
                 if let Some(r) = items
                     .get(p.item)
@@ -1289,6 +1315,13 @@ impl Wizard {
             KeyCode::Char('n') => self.next_page(true),
             _ => {}
         }
+    }
+
+    /// Whether some of `item`'s configs were edited before the install.
+    pub fn config_edited(&self, item: &libcachyinstall::catalog::Item) -> bool {
+        item.dotfiles
+            .iter()
+            .any(|d| self.session.context.staged.contains(d))
     }
 
     /// Asks the run loop for the dependencies of an item's packages.
@@ -1345,6 +1378,7 @@ Packages page
   e                 extra packages (any repository package, typed)
   f                 find any package in the repositories and the AUR
   i                 what the highlighted package depends on
+  c / C             edit the highlighted config before the install / drop the edits
   n                 next page
 
 Text fields

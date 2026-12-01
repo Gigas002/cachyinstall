@@ -70,6 +70,7 @@ All notable changes to this project will be documented in this file.
 - Every built-in catalog item says why it is on or off by default; superseded ones sit under what replaces them (hwinfo under chwd, reflector under cachyos-rate-mirrors, iwd under wpa_supplicant, unrar under 7zip, VLC under mpv...), and graphical-session essentials (portals, Qt Wayland, Xwayland, GStreamer, Noto fonts, a polkit agent, gnome-keyring, wl-clipboard, udisks2) carry a GUI tag without being ticked
 - Packages page: `i` shows what the highlighted package depends on (pacman, or the AUR for AUR packages), `f` searches the repositories and the AUR and picks results as extra packages (`packages.extra_aur` in answers for the AUR ones)
 - Copied configs are fitted to the new machine: catalog `rewrite` rules put in the connected monitors (from `/sys/class/drm`) and the user's name, home and repositories folder, and paths under the catalog's new `dotfiles_home` become the user's home; the built-in rules cover Hyprland, sway, niri, the wallpaper script, paru, git and makepkg. Firefox's config gets a `profiles.ini` pointing at its profile
+- Packages page: `c` copies a config item's files to the live system, fitted to the machine, and opens them in an editor; the install copies the edited files (`C` drops the edits)
 
 ### Changed
 

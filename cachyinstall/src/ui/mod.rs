@@ -124,10 +124,87 @@ fn event_loop(term: &mut DefaultTerminal, w: &mut Wizard) -> io::Result<()> {
                 let found = w.session.package_search(&q);
                 w.show_search(q, found);
             }
+            Some(Request::EditConfig(r)) => edit_config(term, w, &r)?,
             other => w.request = other,
         }
     }
     Ok(())
+}
+
+/// Stages an item's configs and opens them in an editor, outside the TUI.
+fn edit_config(
+    term: &mut DefaultTerminal,
+    w: &mut Wizard,
+    r: &libcachyinstall::catalog::ItemRef,
+) -> io::Result<()> {
+    let Some(item) = w.session.catalog.item(r).cloned() else {
+        return Ok(());
+    };
+    if w.session.demo {
+        w.status = Some((
+            format!("demo: {} would open in an editor", item.dotfiles.join(", ")),
+            false,
+        ));
+        return Ok(());
+    }
+    w.status = Some((
+        "copying the config (cloning it the first time)...".into(),
+        false,
+    ));
+    term.draw(|f| render::draw(f, w))?;
+    let answers = w.answers();
+    let s = &mut w.session;
+    let files = match libcachyinstall::stage::stage(
+        &s.catalog,
+        &item,
+        &answers,
+        &s.hardware,
+        &mut s.context,
+    ) {
+        Ok(f) => f,
+        Err(e) => {
+            w.status = Some((e.to_string(), true));
+            return Ok(());
+        }
+    };
+    let Some(editor) = editor() else {
+        w.status = Some(("no editor found (set EDITOR)".into(), true));
+        return Ok(());
+    };
+    ratatui::try_restore()?;
+    let res = Command::new(&editor[0])
+        .args(&editor[1..])
+        .args(&files)
+        .status();
+    *term = ratatui::try_init()?;
+    term.clear()?;
+    let picked = w.answers().selection(&w.session.catalog).contains(r);
+    w.status = Some(match res {
+        Err(e) => (format!("cannot run {}: {e}", editor[0]), true),
+        Ok(_) if picked => ("edited: this copy is installed (C drops it)".into(), false),
+        Ok(_) => (
+            "edited: pick the item to install it (C drops the edits)".into(),
+            false,
+        ),
+    });
+    Ok(())
+}
+
+/// `$VISUAL`, `$EDITOR`, or the first of helix, neovim, vim, nano and vi there is.
+fn editor() -> Option<Vec<String>> {
+    for var in ["VISUAL", "EDITOR"] {
+        if let Ok(v) = std::env::var(var) {
+            let words: Vec<String> = v.split_whitespace().map(str::to_owned).collect();
+            if !words.is_empty() {
+                return Some(words);
+            }
+        }
+    }
+    let path = std::env::var_os("PATH")?;
+    ["hx", "helix", "nvim", "vim", "nano", "vi"]
+        .iter()
+        .find(|e| std::env::split_paths(&path).any(|d| d.join(e).is_file()))
+        .map(|e| vec![(*e).to_owned()])
 }
 
 /// "connected" / "no connection", from NetworkManager.

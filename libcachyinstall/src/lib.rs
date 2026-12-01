@@ -11,6 +11,7 @@ pub mod pacman;
 pub mod plan;
 pub mod query;
 pub mod runner;
+pub mod stage;
 pub mod system;
 
 pub use error::{Error, Result};

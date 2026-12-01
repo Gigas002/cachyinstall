@@ -85,7 +85,10 @@ monitors from `/sys/class/drm`, laptop panel first: `{monitor}`, `{mode}` (prefe
 mode, `2560x1440`), `{monitor2}`, `{mode2}`; a rule whose placeholder has no value is
 skipped, and `{`/`}` are only for placeholders. `others = true` rules (names, e-mail)
 apply only when the user isn't the owner of `dotfiles_home`. Then paths under
-`dotfiles_home` become the user's home in every text file copied.
+`dotfiles_home` become the user's home in every text file copied. On the packages page,
+`c` on an item with dotfiles opens them, already fitted, in an editor before the install
+(`$VISUAL`, `$EDITOR`, or helix, neovim, vim, nano, vi); the install copies those edited
+files as they are, and `C` drops the edits.
 
 An item that requires an item above it is drawn under it (`└ helix config`), the way
 per-program configs are listed, as long as the items in between are drawn under it too

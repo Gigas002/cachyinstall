@@ -1055,3 +1055,46 @@ fn info_shows_what_a_package_depends_on() {
             .is_some_and(|(m, _)| m.contains("no repository or AUR package"))
     );
 }
+
+#[test]
+fn config_items_open_in_an_editor_and_edits_can_be_dropped() {
+    let mut w = blank();
+    w.go(Page::Packages);
+    w.packages.on_items = true;
+    w.packages.category = w
+        .package_categories()
+        .iter()
+        .position(|c| c.id == "aur-helper")
+        .unwrap();
+    // paru, then its config.
+    press(&mut w, KeyCode::Char('c'));
+    assert!(w.request.is_none());
+    assert!(
+        w.status
+            .as_ref()
+            .is_some_and(|(m, _)| m.contains("no config files"))
+    );
+    w.packages.item = 1;
+    assert!(screen(&w, 120, 40).contains("c opens its files"));
+    press(&mut w, KeyCode::Char('c'));
+    assert_eq!(
+        w.request.take(),
+        Some(Request::EditConfig(ItemRef::new(
+            "aur-helper",
+            "paru-config"
+        )))
+    );
+    // As if it had been edited: marked, and C forgets it.
+    let run = tempfile::tempdir().unwrap();
+    w.session.context.run_dir = run.path().display().to_string();
+    w.session.context.staged.push("HOME/.config/paru".into());
+    let shown = screen(&w, 120, 40);
+    assert!(
+        shown.contains("edited") && shown.contains("Config edited"),
+        "{shown}"
+    );
+    press(&mut w, KeyCode::Char('C'));
+    assert!(w.session.context.staged.is_empty());
+    press(&mut w, KeyCode::Char('C'));
+    assert!(w.status.as_ref().is_some_and(|(m, _)| m == "not edited"));
+}
