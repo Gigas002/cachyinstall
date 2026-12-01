@@ -803,7 +803,7 @@ fn fs_options(w: &Wizard, f: &mut Vec<Field>) {
         "Root filesystem",
         names,
         a.filesystem.name(),
-        "bcachefs (module built by DKMS for every kernel), ext4 or XFS.",
+        "bcachefs (module built by DKMS for every kernel), btrfs (subvolumes @, @home, @root, @srv, @cache, @log, zstd compressed), ext4 or XFS.",
     ));
     if a.filesystem != Filesystem::Bcachefs {
         let tool = format!("mkfs.{}", a.filesystem.name());
@@ -814,6 +814,8 @@ fn fs_options(w: &Wizard, f: &mut Vec<Field>) {
             &mkfs_extra(a).join(" "),
             if a.filesystem == Filesystem::Xfs {
                 "More mkfs.xfs arguments, space separated (man mkfs.xfs). The installer sets the label and UUID."
+            } else if a.filesystem == Filesystem::Btrfs {
+                "More mkfs.btrfs arguments, space separated (man mkfs.btrfs), e.g. --csum xxhash. The installer sets the label and UUID."
             } else {
                 "More mkfs.ext4 arguments, space separated (man mkfs.ext4). The installer sets the label and UUID."
             },
@@ -985,10 +987,11 @@ fn fs_options(w: &Wizard, f: &mut Vec<Field>) {
     }
 }
 
-/// The chosen filesystem's extra mkfs arguments (ext4 or XFS).
+/// The chosen filesystem's extra mkfs arguments (ext4, XFS or btrfs).
 fn mkfs_extra(a: &libcachyinstall::answers::Answers) -> &[String] {
     match a.filesystem {
         Filesystem::Xfs => &a.xfs.extra_args,
+        Filesystem::Btrfs => &a.btrfs.extra_args,
         _ => &a.ext4.extra_args,
     }
 }
@@ -1076,6 +1079,7 @@ pub fn set_text(w: &mut Wizard, id: FieldId, v: String) -> Result<(), String> {
             let args = v.split_whitespace().map(str::to_owned).collect();
             match a.filesystem {
                 Filesystem::Xfs => a.xfs.extra_args = args,
+                Filesystem::Btrfs => a.btrfs.extra_args = args,
                 _ => a.ext4.extra_args = args,
             }
         }

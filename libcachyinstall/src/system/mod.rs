@@ -52,7 +52,7 @@ pub fn mkinitcpio_hooks(fs: Filesystem, plymouth: bool) -> Vec<&'static str> {
             "keymap",
             "consolefont",
         ],
-        Filesystem::Ext4 | Filesystem::Xfs => vec![
+        Filesystem::Ext4 | Filesystem::Xfs | Filesystem::Btrfs => vec![
             "base",
             "systemd",
             "autodetect",
@@ -86,9 +86,34 @@ pub fn mkinitcpio_conf(fs: Filesystem, plymouth: bool) -> String {
     s
 }
 
+/// btrfs subvolumes (CachyOS Calamares' layout) and where they are mounted. No `@tmp`:
+/// /tmp is a tmpfs. `@swap` holds the swap file, when there is one: a swap file can't be
+/// in a subvolume that gets snapshotted.
+pub fn btrfs_subvolumes(swap_file: bool) -> Vec<(&'static str, &'static str)> {
+    let mut v = vec![
+        ("@", "/"),
+        ("@home", "/home"),
+        ("@root", "/root"),
+        ("@srv", "/srv"),
+        ("@cache", "/var/cache"),
+        ("@log", "/var/log"),
+    ];
+    if swap_file {
+        v.push(("@swap", "/swap"));
+    }
+    v
+}
+
+/// Mount options of btrfs subvolumes, as CachyOS's Calamares mounts them.
+pub const BTRFS_OPTIONS: &str = "noatime,compress=zstd";
+
 /// The kernel command line besides `root=` (and `rw`).
 pub fn kernel_params(a: &Answers, plymouth: bool) -> String {
     let mut p: Vec<&str> = a.boot.cmdline.split_whitespace().collect();
+    // The root is the @ subvolume, not the top level.
+    if a.filesystem == Filesystem::Btrfs && !p.iter().any(|x| x.starts_with("rootflags=")) {
+        p.push("rootflags=subvol=/@");
+    }
     if plymouth && !p.contains(&"splash") {
         p.push("splash");
     }
@@ -163,9 +188,31 @@ pub struct FstabEntry {
     pub pass: u8,
 }
 
-/// The root entry. Multi-device bcachefs uses `OLD_BLKID_UUID=`, so systemd leaves the
-/// device lookup to the bcachefs mount helper (bcachefs-mount(8)).
-pub fn root_entry(fs: Filesystem, uuid: &str, members: usize) -> FstabEntry {
+/// The root entries: `/`, and on btrfs every other subvolume. Multi-device bcachefs uses
+/// `OLD_BLKID_UUID=`, so systemd leaves the device lookup to the bcachefs mount helper
+/// (bcachefs-mount(8)).
+pub fn root_entries(
+    fs: Filesystem,
+    uuid: &str,
+    members: usize,
+    swap_file: bool,
+) -> Vec<FstabEntry> {
+    if fs != Filesystem::Btrfs {
+        return vec![root_entry(fs, uuid, members)];
+    }
+    btrfs_subvolumes(swap_file)
+        .into_iter()
+        .map(|(sv, at)| FstabEntry {
+            source: format!("UUID={uuid}"),
+            target: at.into(),
+            fstype: "btrfs".into(),
+            options: format!("subvol=/{sv},{BTRFS_OPTIONS}"),
+            pass: 0,
+        })
+        .collect()
+}
+
+fn root_entry(fs: Filesystem, uuid: &str, members: usize) -> FstabEntry {
     let source = if fs == Filesystem::Bcachefs && members > 1 {
         format!("OLD_BLKID_UUID={uuid}")
     } else {
@@ -194,6 +241,18 @@ pub fn esp_entry(uuid: &str) -> FstabEntry {
 
 /// Where the swap file goes (zswap + swap file).
 pub const SWAP_FILE: &str = "/swapfile";
+
+/// The swap file of a btrfs root, in its own subvolume.
+pub const BTRFS_SWAP_FILE: &str = "/swap/swapfile";
+
+/// Where the swap file goes on `fs`.
+pub fn swap_file(fs: Filesystem) -> &'static str {
+    if fs == Filesystem::Btrfs {
+        BTRFS_SWAP_FILE
+    } else {
+        SWAP_FILE
+    }
+}
 
 /// A swap entry: a partition's `UUID=...` or the swap file.
 pub fn swap_entry(source: &str) -> FstabEntry {

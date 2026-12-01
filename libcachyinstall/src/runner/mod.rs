@@ -158,7 +158,8 @@ impl Runner for SystemRunner {
                 swap,
             } => {
                 let uuid = blkid_uuid(esp)?;
-                let mut entries = vec![root.clone(), system::esp_entry(&uuid)];
+                let mut entries = root.clone();
+                entries.push(system::esp_entry(&uuid));
                 match swap {
                     Some(d) if d.starts_with("/dev/") => {
                         entries.push(system::swap_entry(&format!("UUID={}", blkid_uuid(d)?)));
@@ -169,7 +170,8 @@ impl Runner for SystemRunner {
                 let text = system::fstab(&entries);
                 out(format!(
                     "root: {} {}, ESP: UUID={uuid}",
-                    root.source, root.fstype
+                    root.first().map_or("", |r| r.source.as_str()),
+                    root.first().map_or("", |r| r.fstype.as_str())
                 ));
                 write_file(Path::new(dest), text.as_bytes(), 0o644)
             }

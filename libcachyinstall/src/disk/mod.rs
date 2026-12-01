@@ -152,7 +152,7 @@ pub fn sgdisk_args(w: &WipedDisk) -> Vec<String> {
     a
 }
 
-/// `mkfs` arguments for an ext4 or XFS root with filesystem UUID `uuid`; `extra` (the
+/// `mkfs` arguments for an ext4, XFS or btrfs root with filesystem UUID `uuid`; `extra` (the
 /// user's own arguments) go right before the device.
 pub fn mkfs_args(fs: Filesystem, device: &str, uuid: &str, extra: &[String]) -> Vec<String> {
     let xfs_uuid = format!("uuid={uuid}");
@@ -160,6 +160,7 @@ pub fn mkfs_args(fs: Filesystem, device: &str, uuid: &str, extra: &[String]) -> 
     let v: Vec<&str> = match fs {
         Filesystem::Ext4 => vec!["mkfs.ext4", "-F", "-L", "cachyos", "-U", uuid],
         Filesystem::Xfs => vec!["mkfs.xfs", "-f", "-L", "cachyos", "-m", &xfs_uuid],
+        Filesystem::Btrfs => vec!["mkfs.btrfs", "-f", "-L", "cachyos", "-U", uuid],
         // bcachefs has its own builder: crate::bcachefs::BcachefsOptions::format_args.
         Filesystem::Bcachefs => vec!["bcachefs", "format", "--force", &bcachefs_uuid],
     };

@@ -107,8 +107,8 @@ pub enum Action {
     Fstab {
         /// The file.
         dest: String,
-        /// The root entry.
-        root: system::FstabEntry,
+        /// The root entry, and btrfs's other subvolumes.
+        root: Vec<system::FstabEntry>,
         /// The ESP partition.
         esp: String,
         /// Swap: a partition (its UUID read with `blkid` too) or the swap file's path.
@@ -356,6 +356,7 @@ impl Builder<'_> {
             fs => {
                 let extra = match fs {
                     Filesystem::Xfs => &self.a.xfs.extra_args,
+                    Filesystem::Btrfs => &self.a.btrfs.extra_args,
                     _ => &self.a.ext4.extra_args,
                 };
                 actions.push(run(disk::mkfs_args(
@@ -397,6 +398,39 @@ impl Builder<'_> {
                 actions.push(Action::Remove {
                     path: self.passphrase_file(),
                 });
+            }
+            Filesystem::Btrfs => {
+                // Subvolumes are made on the top level, then mounted in their place.
+                let subvolumes = system::btrfs_subvolumes(self.a.swap.mode == SwapMode::ZswapFile);
+                actions.push(run(vec![
+                    "mount".into(),
+                    "--mkdir".into(),
+                    "-t".into(),
+                    "btrfs".into(),
+                    devices.clone(),
+                    target.clone(),
+                ]));
+                for (sv, _) in &subvolumes {
+                    actions.push(run(vec![
+                        "btrfs".into(),
+                        "subvolume".into(),
+                        "create".into(),
+                        format!("{target}/{sv}"),
+                    ]));
+                }
+                actions.push(run(vec!["umount".into(), target.clone()]));
+                for (sv, at) in &subvolumes {
+                    actions.push(run(vec![
+                        "mount".into(),
+                        "--mkdir".into(),
+                        "-t".into(),
+                        "btrfs".into(),
+                        "-o".into(),
+                        format!("subvol=/{sv},{}", system::BTRFS_OPTIONS),
+                        devices.clone(),
+                        format!("{target}{}", at.trim_end_matches('/')),
+                    ]));
+                }
             }
             fs => actions.push(run(vec![
                 "mount".into(),
@@ -572,7 +606,17 @@ impl Builder<'_> {
         if let Some(conf) = sw.zram_conf() {
             actions.push(write(self.t("/etc/systemd/zram-generator.conf"), conf));
         }
-        if sw.mode == SwapMode::ZswapFile {
+        if sw.mode == SwapMode::ZswapFile && self.a.filesystem == Filesystem::Btrfs {
+            // A btrfs swap file must be NOCOW and uncompressed: btrfs makes it so.
+            actions.push(chroot(vec![
+                "btrfs".into(),
+                "filesystem".into(),
+                "mkswapfile".into(),
+                "--size".into(),
+                format!("{}M", sw.size_mib),
+                system::BTRFS_SWAP_FILE.into(),
+            ]));
+        } else if sw.mode == SwapMode::ZswapFile {
             actions.push(chroot(vec![
                 "mkswap".into(),
                 "--file".into(),
@@ -680,10 +724,16 @@ impl Builder<'_> {
             title: "Write the filesystem table".into(),
             actions: vec![Action::Fstab {
                 dest: self.t("/etc/fstab"),
-                root: system::root_entry(self.a.filesystem, &self.ctx.root_uuid, plan.root.len()),
+                root: system::root_entries(
+                    self.a.filesystem,
+                    &self.ctx.root_uuid,
+                    plan.root.len(),
+                    self.a.swap.mode == SwapMode::ZswapFile,
+                ),
                 esp: plan.esp,
                 swap: plan.swap.or_else(|| {
-                    (self.a.swap.mode == SwapMode::ZswapFile).then(|| system::SWAP_FILE.into())
+                    (self.a.swap.mode == SwapMode::ZswapFile)
+                        .then(|| system::swap_file(self.a.filesystem).into())
                 }),
             }],
         }
@@ -1215,14 +1265,18 @@ fn script_line(a: &Action, target: &str) -> String {
                 Some(f) => format!("{f} none swap defaults 0 0\n"),
                 None => String::new(),
             };
+            let root: String = root
+                .iter()
+                .map(|r| {
+                    format!(
+                        "{} {} {} {} 0 {}\n",
+                        r.source, r.target, r.fstype, r.options, r.pass
+                    )
+                })
+                .collect();
             format!(
-                "cat > {} <<EOF\n{} {} {} {} 0 {}\nUUID=$(blkid -s UUID -o value {esp}) /boot vfat defaults,umask=0077 0 2\n{swap}tmpfs /tmp tmpfs defaults,noatime,mode=1777 0 0\nEOF",
+                "cat > {} <<EOF\n{root}UUID=$(blkid -s UUID -o value {esp}) /boot vfat defaults,umask=0077 0 2\n{swap}tmpfs /tmp tmpfs defaults,noatime,mode=1777 0 0\nEOF",
                 shell_quote(dest),
-                root.source,
-                root.target,
-                root.fstype,
-                root.options,
-                root.pass
             )
         }
         Action::Remove { path } => format!("rm -f {}", shell_quote(path)),

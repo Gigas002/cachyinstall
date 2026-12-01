@@ -233,7 +233,7 @@ fn multi_device_bcachefs() {
             _ => None,
         })
         .unwrap();
-    assert!(fstab.0.source.starts_with("OLD_BLKID_UUID="));
+    assert!(fstab.0[0].source.starts_with("OLD_BLKID_UUID="));
     assert_eq!(fstab.1, "/dev/nvme0n1p1");
 }
 
@@ -864,4 +864,39 @@ fn manual_drivers_skip_chwd_and_add_kernel_modules() {
     assert!(base.contains("linux-cachyos-nvidia-open linux-cachyos-lts linux-cachyos-lts-headers linux-cachyos-lts-nvidia-open"), "{base}");
     let pk = has_line(&p, "vulkan-radeon");
     assert!(pk.contains("nvidia-utils"), "{pk}");
+}
+
+#[test]
+fn btrfs_gets_cachyos_subvolumes() {
+    let mut a = answers();
+    a.filesystem = Filesystem::Btrfs;
+    a.btrfs.extra_args = vec!["--csum".into(), "xxhash".into()];
+    a.swap.mode = SwapMode::ZswapFile;
+    a.swap.size_mib = 4096;
+    let p = plan(&a);
+    has_line(
+        &p,
+        "mkfs.btrfs -f -L cachyos -U 11111111-2222-3333-4444-555555555555 --csum xxhash /dev/sda2",
+    );
+    has_line(&p, "btrfs subvolume create /mnt/@home");
+    has_line(&p, "btrfs subvolume create /mnt/@swap");
+    has_line(
+        &p,
+        "mount --mkdir -t btrfs -o subvol=/@,noatime,compress=zstd /dev/sda2 /mnt",
+    );
+    has_line(
+        &p,
+        "mount --mkdir -t btrfs -o subvol=/@log,noatime,compress=zstd /dev/sda2 /mnt/var/log",
+    );
+    has_line(
+        &p,
+        "btrfs filesystem mkswapfile --size 4096M /swap/swapfile",
+    );
+    let fstab = p.to_script("/mnt");
+    assert!(fstab.contains("UUID=11111111-2222-3333-4444-555555555555 /home btrfs subvol=/@home,noatime,compress=zstd 0 0"), "{fstab}");
+    assert!(fstab.contains("/swap/swapfile none swap"), "{fstab}");
+    has_line(&p, "btrfs-progs");
+    has_line(&p, "rootflags=subvol=/@");
+    // bcachefs's module check and hook are not there.
+    no_line(&p, "bcachefs");
 }

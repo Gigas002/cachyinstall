@@ -6,7 +6,7 @@
 hostname = "cachyos"
 rank_mirrors = true   # cachyos-rate-mirrors before installing
 multilib = false      # [multilib] (32-bit libraries); items marked multilib need it
-filesystem = "bcachefs"   # bcachefs | ext4 | xfs (options: [bcachefs], [ext4], [xfs])
+filesystem = "bcachefs"   # bcachefs | btrfs | ext4 | xfs (options: [bcachefs], [btrfs], [ext4], [xfs])
 
 # Where PKGBUILD and config repositories are cloned, in the home; empty: <documents folder>/repos.
 repos_dir = ""
@@ -67,12 +67,15 @@ extra_args = []
 # promote_target = "ssd"
 # metadata_target = "ssd"
 
-# Used when filesystem = "ext4" / "xfs": arguments passed to mkfs as they are.
+# Used when filesystem = "ext4" / "xfs" / "btrfs": arguments passed to mkfs as they are.
 [ext4]
 extra_args = []           # e.g. ["-O", "fast_commit"]
 
 [xfs]
 extra_args = []           # e.g. ["-i", "sparse=1"]
+
+[btrfs]
+extra_args = []           # e.g. ["--csum", "xxhash"]
 
 # Home folders xdg-user-dirs creates (when it is selected); "" = not created.
 [home_dirs]
@@ -86,7 +89,7 @@ pictures = "Pictures"
 videos = ""
 
 [swap]
-# zram (CachyOS's default) | zswap-partition | zswap-file (ext4/xfs only) | partition | none
+# zram (CachyOS's default) | zswap-partition | zswap-file (btrfs/ext4/xfs) | partition | none
 mode = "zram"
 zram_size = "ram"           # zram-generator expression of ram (MiB): "ram / 2", "min(ram, 8192)"
 zram_algorithm = "zstd"     # zstd | lz4 | lz4hc | lzo-rle | lzo | 842

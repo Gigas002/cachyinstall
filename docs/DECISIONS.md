@@ -196,7 +196,8 @@ which also keeps CachyOS's udev rule from turning zswap off. zswap is
 `zswap.enabled=1 zswap.compressor=zstd` on the kernel command line; a plain partition gets
 `zswap.enabled=0`. On an erased disk the swap partition is the last one, so the root
 stays partition 2. The fstab entry uses the swap's UUID, read with blkid like the ESP's.
-Swap files only on ext4/XFS: bcachefs has none. **Not done**: hibernation (resume=),
+Swap files only on btrfs/ext4/XFS: bcachefs has none (btrfs: `/swap/swapfile` in an
+`@swap` subvolume, made with `btrfs filesystem mkswapfile`, so snapshots of `@` work). **Not done**: hibernation (resume=),
 which the user didn't pick.
 
 ## 2026-12-01 Environment variables in environment.d
@@ -245,3 +246,11 @@ in Social), each config right under its program; configs of one-choice categorie
 can't hold a second pick. Picks are per category, so answers files that name old ids
 (`g-cli/helix`) fail validation and say which item is unknown. **Rejected**: aliases
 for the old ids: answers files from older versions need their `selected` ids updated.
+
+## 2026-12-01 btrfs root
+
+The user picked CachyOS Calamares' layout: subvolumes `@` `/`, `@home`, `@root`, `@srv`,
+`@cache` (/var/cache), `@log` (/var/log), mounted `noatime,compress=zstd`, with every
+bootloader. No `@tmp`: /tmp is a tmpfs here. The kernel gets `rootflags=subvol=/@`
+(GRUB's own detection adds the same). Single device only; multi-device stays bcachefs's.
+Initramfs: the systemd hooks, as for ext4/XFS.

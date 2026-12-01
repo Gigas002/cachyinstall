@@ -134,6 +134,8 @@ pub struct Answers {
     pub ext4: MkfsOptions,
     /// XFS options (used when `filesystem = "xfs"`).
     pub xfs: MkfsOptions,
+    /// btrfs options (used when `filesystem = "btrfs"`).
+    pub btrfs: MkfsOptions,
     /// Swap.
     pub swap: Swap,
     /// Environment variables for every user's session, `KEY=value` lines of
@@ -179,7 +181,9 @@ impl MkfsOptions {
                 // mkfs takes the first non-option argument as the device to format.
                 p.push(format!("extra {tool} argument `{a}` looks like a device"));
             } else if a.starts_with("-L")
-                || (fs == Filesystem::Ext4 && a.starts_with("-U"))
+                || a.starts_with("--label")
+                || (matches!(fs, Filesystem::Ext4 | Filesystem::Btrfs) && a.starts_with("-U"))
+                || (fs == Filesystem::Btrfs && a.starts_with("--uuid"))
                 || (fs == Filesystem::Xfs && a.contains("uuid="))
             {
                 p.push(format!(
@@ -363,7 +367,8 @@ impl Swap {
     fn problems(&self, fs: Filesystem, layout: &Layout, hw: &Hardware, p: &mut Vec<String>) {
         if self.mode == SwapMode::ZswapFile && fs == Filesystem::Bcachefs {
             p.push(
-                "bcachefs can't hold a swap file: pick zswap + swap partition, or ext4/XFS".into(),
+                "bcachefs can't hold a swap file: pick zswap + swap partition, or btrfs/ext4/XFS"
+                    .into(),
             );
         }
         let sized = self.mode == SwapMode::ZswapFile
@@ -636,11 +641,13 @@ pub enum Filesystem {
     Ext4,
     /// XFS.
     Xfs,
+    /// btrfs with CachyOS's subvolumes, zstd compressed.
+    Btrfs,
 }
 
 impl Filesystem {
     /// All, in display order.
-    pub const ALL: [Self; 3] = [Self::Bcachefs, Self::Ext4, Self::Xfs];
+    pub const ALL: [Self; 4] = [Self::Bcachefs, Self::Btrfs, Self::Ext4, Self::Xfs];
 
     /// The name `mount -t` and fstab use.
     pub fn name(self) -> &'static str {
@@ -648,6 +655,7 @@ impl Filesystem {
             Self::Bcachefs => "bcachefs",
             Self::Ext4 => "ext4",
             Self::Xfs => "xfs",
+            Self::Btrfs => "btrfs",
         }
     }
 }
@@ -720,6 +728,7 @@ impl Default for Answers {
             bcachefs: BcachefsOptions::default(),
             ext4: MkfsOptions::default(),
             xfs: MkfsOptions::default(),
+            btrfs: MkfsOptions::default(),
             swap: Swap::default(),
             environment: vec!["PATH=$HOME/.local/bin:$PATH".into()],
             home_dirs: HomeDirs::default(),
@@ -817,6 +826,7 @@ impl Answers {
             Filesystem::Bcachefs => p.extend(self.bcachefs.problems(&self.members())),
             Filesystem::Ext4 => p.extend(self.ext4.problems(Filesystem::Ext4)),
             Filesystem::Xfs => p.extend(self.xfs.problems(Filesystem::Xfs)),
+            Filesystem::Btrfs => p.extend(self.btrfs.problems(Filesystem::Btrfs)),
         }
         self.swap.problems(self.filesystem, &self.disk, hw, &mut p);
         let r = &self.repos_dir;

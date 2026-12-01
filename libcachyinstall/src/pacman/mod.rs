@@ -83,6 +83,7 @@ pub fn base_packages(
         Filesystem::Bcachefs => &["bcachefs-tools", "bcachefs-dkms"],
         Filesystem::Ext4 => &[],
         Filesystem::Xfs => &["xfsprogs"],
+        Filesystem::Btrfs => &["btrfs-progs"],
     };
     v.extend(fs.iter().map(|s| (*s).to_owned()));
     v
