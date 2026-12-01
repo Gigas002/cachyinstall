@@ -327,8 +327,7 @@ Recurring defects found by audits of projects built this way. Check new code aga
 - Optimize what a measurement shows matters. Prefer streaming over loading whole files,
   borrowing over cloning in loops, and one pass over many.
 - Allocations sized by input must be bounded (§8.1).
-- Release builds are stripped (`[profile.release]`). Note binary size when adding a
-  dependency.
+- Note binary size when adding a dependency.
 
 ---
 
@@ -337,7 +336,8 @@ Recurring defects found by audits of projects built this way. Check new code aga
 ### 10.1 Latest versions
 
 Use the latest stable release of every dependency; versions live in
-`[workspace.dependencies]`. Dependabot proposes updates weekly; apply them once CI passes.
+`[workspace.dependencies]` as the major version (`"1"`, or `"0.30"` before 1.0);
+Cargo.lock pins the exact one. Cargo's default release profile is used. Dependabot proposes updates weekly; apply them once CI passes.
 
 ### 10.2 Active crates only
 
