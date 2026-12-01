@@ -294,7 +294,7 @@ pub fn packages_to_check(c: &Catalog, multilib_here: bool) -> (Vec<&str>, usize,
     (repo, other, multilib)
 }
 
-/// `catalog check`: every repository package must be in the sync databases.
+/// `catalog check`: every repository package (or group) must be in the sync databases.
 fn check_catalog(c: &Catalog, out: &mut dyn Write) -> Result<(), AppError> {
     let multilib_here = std::path::Path::new("/var/lib/pacman/sync/multilib.db").exists();
     let (repo, other, multilib) = packages_to_check(c, multilib_here);
@@ -304,7 +304,16 @@ fn check_catalog(c: &Catalog, out: &mut dyn Write) -> Result<(), AppError> {
         .args(&repo)
         .output()
         .map_err(|e| AppError::Failed(format!("cannot run pacman: {e}")))?;
-    let missing = missing_packages(&String::from_utf8_lossy(&output.stderr));
+    // Package groups (gnome, cosmic) are installed by name too; -Si doesn't know them.
+    let missing: Vec<String> = missing_packages(&String::from_utf8_lossy(&output.stderr))
+        .into_iter()
+        .filter(|m| {
+            !Command::new("pacman")
+                .args(["-Sg", "--", m])
+                .output()
+                .is_ok_and(|o| o.status.success() && !o.stdout.is_empty())
+        })
+        .collect();
     let mut text = format!(
         "{} repository packages checked, {} missing; {other} AUR packages and PKGBUILDs not checked\n",
         repo.len(),

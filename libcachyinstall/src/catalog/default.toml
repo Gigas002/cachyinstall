@@ -824,6 +824,12 @@ description = "System76's COSMIC desktop."
 id = "cosmic-session"
 description = "COSMIC desktop session (compositor, panel, settings)"
 
+[[category.item]]
+id = "cosmic-group"
+name = "cosmic (everything)"
+description = "The whole cosmic group, like plasma-meta: session, files, terminal, editor, store, player, greeter and the rest (pacman has no cosmic meta package)"
+packages = ["cosmic"]
+
 [[category]]
 id = "gnome"
 name = "GNOME"
@@ -833,6 +839,18 @@ description = "GNOME on Wayland, minimal."
 id = "gnome-shell"
 description = "GNOME's compositor and shell"
 packages = ["gnome-shell", "gnome-control-center"]
+
+[[category.item]]
+id = "gnome-group"
+name = "gnome (everything)"
+description = "The whole gnome group, like plasma-meta: shell, GDM, Nautilus, Console, Software and GNOME's core apps (pacman has no gnome meta package)"
+packages = ["gnome"]
+
+[[category.item]]
+id = "gnome-extra"
+description = "The gnome-extra group: GNOME's optional apps and tools (games, Builder, Tweaks...), on top of the gnome group"
+packages = ["gnome-extra"]
+requires = ["gnome/gnome-group"]
 
 [[category]]
 id = "display-manager"

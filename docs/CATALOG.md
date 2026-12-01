@@ -28,7 +28,7 @@ hidden = false                 # true: not on the Packages page (the Boot page l
 id = "networkmanager"          # answers refer to items as "<category>/<item>"
 name = "NetworkManager"        # optional; the id when absent
 description = "One line."
-packages = ["networkmanager"]  # repo packages; absent means [id] (unless aur/pkgbuilds is set)
+packages = ["networkmanager"]  # repo packages or groups; absent means [id] (unless aur/pkgbuilds is set)
 aur = ["abar-git"]             # AUR packages; need an item with aur_helper selected
 pkgbuilds = [{ repo = "https://github.com/u/repo.git", path = "PKGBUILDs/x" }]
 replaces = ["sudo"]            # base packages to leave out; this item's packages go into pacstrap
