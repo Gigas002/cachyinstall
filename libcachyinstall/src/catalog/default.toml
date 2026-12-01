@@ -67,14 +67,14 @@ description = "A new type of shell: structured data in pipelines"
 [[category.item]]
 id = "nushell-config"
 name = "nushell config"
-description = "Your nushell config (see its README: starship, atuin, carapace init scripts)"
+description = "nushell config from software-and-services (see its README: starship, atuin, carapace init scripts)"
 requires = ["shells/nushell"]
 dotfiles = ["HOME/.config/nushell"]
 
 [[category.item]]
 id = "nushell-scripts"
 name = "nushell scripts"
-description = "Your scripts in ~/.local/bin (mount_win, umount_win, img2jxl, wallpaper)"
+description = "nushell scripts from software-and-services in ~/.local/bin (mount_win, umount_win, img2jxl, wallpaper)"
 requires = ["shells/nushell"]
 dotfiles = ["HOME/.local/bin/mount_win.nu", "HOME/.local/bin/umount_win.nu", "HOME/.local/bin/img2jxl.nu", "HOME/.local/bin/wallpaper.nu"]
 
@@ -684,7 +684,7 @@ description = "a highly customizable dynamic tiling Wayland compositor"
 [[category.item]]
 id = "hyprland-config"
 name = "hyprland config"
-description = "Your hypr configs (Hyprland, hypridle, hyprlock, hyprpaper, portals): tune monitors and input for this machine"
+description = "hypr configs from software-and-services (Hyprland, hypridle, hyprlock, hyprpaper, portals): tune monitors and input for this machine"
 requires = ["hyprland/hyprland"]
 dotfiles = ["HOME/.config/hypr", "HOME/.config/systemd/user/hyprland-session.target", "HOME/.config/xdg-desktop-portal/hyprland-portals.conf"]
 
@@ -728,7 +728,7 @@ description = "Tiling Wayland compositor and replacement for the i3 window manag
 [[category.item]]
 id = "sway-config"
 name = "sway config"
-description = "Your sway config and portal settings: tune outputs and input for this machine"
+description = "sway config and portal settings from software-and-services: tune outputs and input for this machine"
 requires = ["sway/sway"]
 dotfiles = ["HOME/.config/sway", "HOME/.config/xdg-desktop-portal/sway-portals.conf"]
 
@@ -752,7 +752,7 @@ description = "A scrollable-tiling Wayland compositor"
 [[category.item]]
 id = "niri-config"
 name = "niri config"
-description = "Your niri config and portal settings: tune outputs and input for this machine"
+description = "niri config and portal settings from software-and-services: tune outputs and input for this machine"
 requires = ["niri/niri"]
 dotfiles = ["HOME/.config/niri", "HOME/.config/xdg-desktop-portal/niri-portals.conf"]
 
@@ -826,7 +826,7 @@ commands = [["sh", "-c", "mkdir -p /etc/greetd && printf '[terminal]\\nvt = 1\\n
 [[category.item]]
 id = "tuigreet-config"
 name = "tuigreet config"
-description = "Your tuigreet settings and Sweet colors (/etc/tuigreet)"
+description = "tuigreet settings with Sweet colors from software-and-services (/etc/tuigreet)"
 requires = ["display-manager/tuigreet"]
 dotfiles = ["etc/tuigreet"]
 
@@ -841,7 +841,7 @@ commands = [["sh", "-c", "mkdir -p /etc/greetd && printf '[terminal]\\nvt = 1\\n
 [[category.item]]
 id = "ratgreet-config"
 name = "ratgreet config"
-description = "Your ratgreet theme (/etc/ratgreet)"
+description = "ratgreet theme from software-and-services (/etc/ratgreet)"
 requires = ["display-manager/ratgreet"]
 dotfiles = ["etc/ratgreet"]
 
@@ -880,7 +880,7 @@ aur = ["poshanka-git"]
 [[category.item]]
 id = "poshanka-config"
 name = "poshanka config"
-description = "Your poshanka config and user unit"
+description = "poshanka config and user unit from software-and-services"
 requires = ["notifications/poshanka-git"]
 dotfiles = ["HOME/.config/poshanka", "HOME/.config/systemd/user/poshanka.service"]
 
@@ -892,7 +892,7 @@ aur = ["notred-git"]
 [[category.item]]
 id = "notred-config"
 name = "notred config"
-description = "Your notred config and user unit"
+description = "notred config and user unit from software-and-services"
 requires = ["notifications/notred-git"]
 dotfiles = ["HOME/.config/notred", "HOME/.config/systemd/user/notred.service"]
 
@@ -920,7 +920,7 @@ description = "A post-modern modal text editor"
 [[category.item]]
 id = "helix-config"
 name = "helix config"
-description = "Your config from software-and-services"
+description = "Config from software-and-services"
 requires = ["editors/helix"]
 dotfiles = ["HOME/.config/helix"]
 
@@ -964,7 +964,7 @@ description = "A high-performance, multiplayer code editor from the creators of 
 [[category.item]]
 id = "zed-config"
 name = "zed config"
-description = "Your config from software-and-services"
+description = "Config from software-and-services"
 requires = ["visual-editors/zed"]
 dotfiles = ["HOME/.config/zed"]
 
@@ -1012,7 +1012,7 @@ description = "Blazing fast terminal file manager written in Rust, based on asyn
 [[category.item]]
 id = "yazi-config"
 name = "yazi config"
-description = "Your config from software-and-services"
+description = "Config from software-and-services"
 requires = ["file-managers/yazi"]
 dotfiles = ["HOME/.config/yazi"]
 
@@ -1024,7 +1024,7 @@ aur = ["xdg-desktop-portal-termfilechooser"]
 [[category.item]]
 id = "termfilechooser-config"
 name = "termfilechooser config"
-description = "Your config from software-and-services"
+description = "Config from software-and-services"
 requires = ["file-managers/xdg-desktop-portal-termfilechooser"]
 dotfiles = ["HOME/.config/xdg-desktop-portal-termfilechooser"]
 
@@ -1064,7 +1064,7 @@ description = "a free, open source, and cross-platform media player"
 [[category.item]]
 id = "mpv-config"
 name = "mpv config"
-description = "Your config from software-and-services"
+description = "Config from software-and-services"
 requires = ["media/mpv"]
 dotfiles = ["HOME/.config/mpv"]
 
@@ -1080,7 +1080,7 @@ aur = ["ff2mpv-rust"]
 [[category.item]]
 id = "ff2mpv-rust-config"
 name = "ff2mpv-rust config"
-description = "Your config from software-and-services"
+description = "Config from software-and-services"
 requires = ["media/ff2mpv-rust"]
 dotfiles = ["HOME/.config/ff2mpv-rust.json"]
 
@@ -1092,7 +1092,7 @@ aur = ["imgvwr-git"]
 [[category.item]]
 id = "imgvwr-config"
 name = "imgvwr config"
-description = "Your config from software-and-services"
+description = "Config from software-and-services"
 requires = ["media/imgvwr-git"]
 dotfiles = ["HOME/.config/imgvwr"]
 
@@ -1177,7 +1177,7 @@ description = "SVG-based theme engine for Qt6 (including config tool and extra t
 [[category.item]]
 id = "kvantum-config"
 name = "kvantum config"
-description = "Your config from software-and-services"
+description = "Config from software-and-services"
 requires = ["theming/kvantum"]
 dotfiles = ["HOME/.config/Kvantum"]
 
@@ -1188,7 +1188,7 @@ description = "Qt 6 Configuration Utility"
 [[category.item]]
 id = "qt6ct-config"
 name = "qt6ct config"
-description = "Your config from software-and-services"
+description = "Config from software-and-services"
 requires = ["theming/qt6ct"]
 dotfiles = ["HOME/.config/qt6ct"]
 
@@ -1227,7 +1227,7 @@ aur = ["abar-git"]
 [[category.item]]
 id = "abar-config"
 name = "abar config"
-description = "Your config from software-and-services"
+description = "Config from software-and-services"
 requires = ["bars/abar-git"]
 dotfiles = ["HOME/.config/abar"]
 
@@ -1239,7 +1239,7 @@ aur = ["trayd-git"]
 [[category.item]]
 id = "trayd-config"
 name = "trayd unit"
-description = "Your trayd user unit"
+description = "trayd user unit from software-and-services"
 requires = ["bars/trayd-git"]
 dotfiles = ["HOME/.config/systemd/user/trayd.service"]
 
@@ -1268,7 +1268,7 @@ pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", p
 [[category.item]]
 id = "alacritty-config"
 name = "alacritty config"
-description = "Your config from software-and-services"
+description = "Config from software-and-services"
 requires = ["terminals/alacritty-kitty-git"]
 dotfiles = ["HOME/.config/alacritty"]
 
@@ -1292,7 +1292,7 @@ description = "A graphical process/system monitor"
 [[category.item]]
 id = "bottom-config"
 name = "bottom config"
-description = "Your config from software-and-services"
+description = "Config from software-and-services"
 requires = ["process-monitors/bottom"]
 dotfiles = ["HOME/.config/bottom"]
 
@@ -1320,7 +1320,7 @@ description = "The cross-shell prompt for astronauts"
 [[category.item]]
 id = "starship-config"
 name = "starship config"
-description = "Your config from software-and-services"
+description = "Config from software-and-services"
 requires = ["terminal-utils/starship"]
 dotfiles = ["HOME/.config/starship"]
 
@@ -1337,7 +1337,7 @@ description = "A terminal multiplexer"
 [[category.item]]
 id = "zellij-config"
 name = "zellij config"
-description = "Your config from software-and-services"
+description = "Config from software-and-services"
 requires = ["terminal-utils/zellij"]
 dotfiles = ["HOME/.config/zellij"]
 
@@ -1352,7 +1352,7 @@ description = "Magical shell history"
 [[category.item]]
 id = "atuin-config"
 name = "atuin config"
-description = "Your config from software-and-services"
+description = "Config from software-and-services"
 requires = ["terminal-utils/atuin"]
 dotfiles = ["HOME/.config/atuin"]
 
@@ -1368,7 +1368,7 @@ description = "A feature-rich and performance oriented neofetch like system info
 [[category.item]]
 id = "fastfetch-config"
 name = "fastfetch config"
-description = "Your config from software-and-services"
+description = "Config from software-and-services"
 requires = ["terminal-utils/fastfetch"]
 dotfiles = ["HOME/.config/fastfetch"]
 
@@ -1384,7 +1384,7 @@ aur = ["calendar-tui-git"]
 [[category.item]]
 id = "calendar-tui-config"
 name = "calendar-tui config"
-description = "Your config from software-and-services"
+description = "Config from software-and-services"
 requires = ["terminal-utils/calendar-tui-git"]
 dotfiles = ["HOME/.config/calendar-tui"]
 
@@ -1448,7 +1448,7 @@ pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", p
 [[category.item]]
 id = "tgrs-config"
 name = "tgrs config"
-description = "Your config from software-and-services"
+description = "Config from software-and-services"
 requires = ["social/tgrs-git"]
 dotfiles = ["HOME/.config/tgrs"]
 
@@ -1469,7 +1469,7 @@ pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", p
 [[category.item]]
 id = "concord-config"
 name = "concord config"
-description = "Your config from software-and-services"
+description = "Config from software-and-services"
 requires = ["social/concord-client"]
 dotfiles = ["HOME/.config/concord/config.toml"]
 
@@ -1505,7 +1505,7 @@ description = "Download image galleries and collections"
 [[category.item]]
 id = "gallery-dl-config"
 name = "gallery-dl config"
-description = "Your gallery-dl settings"
+description = "gallery-dl settings from software-and-services"
 requires = ["downloaders/gallery-dl"]
 dotfiles = ["HOME/.config/gallery-dl"]
 
@@ -1529,7 +1529,7 @@ description = "Fast, Private & Safe Web Browser"
 [[category.item]]
 id = "firefox-config"
 name = "firefox config"
-description = "Your user-overrides.js and extension backups (see its README)"
+description = "Firefox user-overrides.js and extension backups from software-and-services (see its README)"
 requires = ["browsers/firefox"]
 dotfiles = ["HOME/.config/mozilla"]
 
@@ -1583,7 +1583,7 @@ aur = ["tofi-rs-git"]
 [[category.item]]
 id = "tofi-config"
 name = "tofi config"
-description = "Your config from software-and-services"
+description = "Config from software-and-services"
 requires = ["launchers/tofi-rs-git"]
 dotfiles = ["HOME/.config/tofi"]
 
@@ -1612,7 +1612,7 @@ aur = ["wayshot-git"]
 [[category.item]]
 id = "wayshot-config"
 name = "wayshot config"
-description = "Your config from software-and-services"
+description = "Config from software-and-services"
 requires = ["desktop-utils/wayshot-git"]
 dotfiles = ["HOME/.config/wayshot"]
 
@@ -1704,7 +1704,7 @@ description = "Systems programming language focused on safety, speed and concurr
 [[category.item]]
 id = "cargo-config"
 name = "cargo config"
-description = "Your config from software-and-services"
+description = "Config from software-and-services"
 requires = ["languages/rust"]
 dotfiles = ["HOME/.cargo/config.toml"]
 
@@ -1728,7 +1728,7 @@ description = "the fast distributed version control system"
 [[category.item]]
 id = "git-config"
 name = "git config"
-description = "Your config from software-and-services"
+description = "Config from software-and-services"
 requires = ["devtools/git"]
 dotfiles = ["HOME/.config/git"]
 
@@ -1751,7 +1751,7 @@ description = "Basic tools to build Arch Linux packages"
 [[category.item]]
 id = "makepkg-config"
 name = "makepkg config"
-description = "Your config from software-and-services"
+description = "Config from software-and-services"
 requires = ["devtools/base-devel"]
 dotfiles = ["HOME/.config/pacman/makepkg.conf"]
 
@@ -1910,7 +1910,7 @@ description = "Safe and flexible file-system backup and deployment tool"
 [[category]]
 id = "fonts"
 name = "Fonts"
-description = "Fonts and your fontconfig."
+description = "Fonts and a fontconfig."
 
 [[category.item]]
 id = "ttf-cascadia-code-nerd"
@@ -1951,7 +1951,7 @@ description = "fonts/icons for powerlines"
 [[category.item]]
 id = "fontconfig-config"
 name = "fontconfig config"
-description = "Your fonts.conf (Noto and Caskaydia nerd fonts as defaults)"
+description = "fonts.conf from software-and-services (Noto and Caskaydia nerd fonts as defaults)"
 dotfiles = ["HOME/.config/fontconfig"]
 
 [[category.item]]
@@ -2090,7 +2090,7 @@ aur = ["lootrs-git"]
 [[category.item]]
 id = "lootrs-config"
 name = "lootrs config"
-description = "Your config from software-and-services"
+description = "Config from software-and-services"
 requires = ["gaming/lootrs-git"]
 dotfiles = ["HOME/.config/lootrs"]
 
@@ -2107,7 +2107,7 @@ aur = ["wau-git"]
 [[category.item]]
 id = "wau-config"
 name = "wau config"
-description = "Your config from software-and-services"
+description = "Config from software-and-services"
 requires = ["gaming/wau-git"]
 dotfiles = ["HOME/.config/wau"]
 

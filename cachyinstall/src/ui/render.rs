@@ -627,7 +627,7 @@ fn draw_popup(f: &mut Frame, w: &Wizard, p: &Popup) {
             let r = centered(area, 76, 10);
             f.render_widget(Clear, r);
             let lines = vec![
-                Line::from(" This is one of your private PKGBUILDs. Picking it clones their"),
+                Line::from(" This is one of the private PKGBUILDs. Picking it clones their"),
                 Line::from(" repository into the new home and, with paru, adds a local"),
                 Line::from(format!(
                     " [{name}] repository to paru.conf so paru updates them:"

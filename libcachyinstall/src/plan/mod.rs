@@ -912,7 +912,7 @@ impl Builder<'_> {
             actions.push(optional(if as_owner { as_user(copy, user) } else { copy }));
         }
         Some(Step {
-            title: "Copy your configs".into(),
+            title: "Copy configs".into(),
             actions,
         })
     }

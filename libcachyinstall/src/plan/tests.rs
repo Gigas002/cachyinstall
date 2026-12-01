@@ -400,11 +400,7 @@ fn configs_are_copied_from_one_clone() {
         ],
     );
     let p = plan(&a);
-    let step = p
-        .steps
-        .iter()
-        .find(|s| s.title == "Copy your configs")
-        .unwrap();
+    let step = p.steps.iter().find(|s| s.title == "Copy configs").unwrap();
     let l: Vec<String> = step.actions.iter().map(|x| x.describe("/mnt")).collect();
     assert!(l[0].ends_with(
         "git clone --depth 1 https://github.com/Gigas002/software-and-services.git /home/gigas/Documents/repos/software-and-services"
@@ -457,11 +453,7 @@ dotfiles = ["etc/greetd"]
     let mut a = answers();
     a.packages.selected = Some(vec!["x/pkg".into(), "x/greetd".into()]);
     let p = build(&a, &c, &Hardware::demo(), &ctx()).unwrap();
-    let step = p
-        .steps
-        .iter()
-        .find(|s| s.title == "Copy your configs")
-        .unwrap();
+    let step = p.steps.iter().find(|s| s.title == "Copy configs").unwrap();
     assert_eq!(step.actions.len(), 1, "cloned once, by the AUR step");
     let l = step.actions[0].describe("/mnt");
     assert!(l.starts_with("arch-chroot /mnt sh -c"), "{l}");

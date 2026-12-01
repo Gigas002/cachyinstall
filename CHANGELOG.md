@@ -25,26 +25,26 @@ All notable changes to this project will be documented in this file.
 - Environment variables for every session (User page, `environment` in answers), written to /etc/environment.d; `~/.local/bin` is on `PATH` by default
 - Private PKGBUILDs (software-and-services' `PKGBUILDs/private`): picking one asks first, then paru gets them as a local `[private]` repository in paru.conf (the user's own when their paru config is picked); the catalog gained `private_repo`
 - "Use existing partitions" can partition a disk on the spot: a button runs cfdisk on the picked disk (not the one in use), then reads the partitions again and drops picks that are gone
-- A category per desktop: Hyprland (only hypr-specific pieces), Sway, niri, KDE Plasma, COSMIC and GNOME, each with its portal and your config where there is one; shared pieces in "Wayland basics" (portals, Qt Wayland, Xwayland) and "Graphics" (Mesa, Vulkan, OpenCL)
+- A category per desktop: Hyprland (only hypr-specific pieces), Sway, niri, KDE Plasma, COSMIC and GNOME, each with its portal and its config where there is one; shared pieces in "Wayland basics" (portals, Qt Wayland, Xwayland) and "Graphics" (Mesa, Vulkan, OpenCL)
 - "Login screen" category: none (default), tuigreet, ratgreet, ReGreet (in cage), Plasma Login Manager, GDM or COSMIC's greeter; greetd greeters get /etc/greetd/config.toml written, with the tuigreet/ratgreet configs as checkboxes under their greeter
-- Notifications category: poshanka (with notred, its history), mako, dunst and SwayNC, with your poshanka and notred configs
-- Editors: terminal ones (helix with your config, nano, micro, vim, neovim, kakoune) and visual ones (VS Code's open build, zed with your config)
-- Archivers (7zip, zip, unzip, unrar, ouch, unarchiver) and file managers (yazi with your config, its file-chooser portal, lf, nnn, ranger, dolphin, nautilus, thunar)
-- Media (mpv with your config and its add-ons, imv, imgvwr, ImageMagick, libvips, libjxl, ffmpeg, OBS) and Codecs (GStreamer plugins, image format libraries)
-- Theming (Kvantum, qt6ct with your configs, qt5ct, nwg-look) and the Sweet themes as their own category
-- Bars: waybar, ironbar, ashell, abar with your config, and trayd (tray) with your unit
-- Terminals: foot, kitty, alacritty, alacritty-kitty (your PKGBUILD) with your config, ghostty, wezterm
-- Process monitors: bottom with your config, htop, btop, glances (top is always there)
-- Terminal utilities: prompts (starship with your config, oh-my-posh), multiplexers (zellij with your config, tmux), atuin, carapace, fetch tools, calendar-tui, diskonaut-ng; search and disk-usage tools in their own categories
-- Social: Telegram (telegram-desktop, tgrs with your config, TDLib), Discord (discord, concord with your config, acheron, discordo)
+- Notifications category: poshanka (with notred, its history), mako, dunst and SwayNC, with the poshanka and notred configs
+- Editors: terminal ones (helix with its config, nano, micro, vim, neovim, kakoune) and visual ones (VS Code's open build, zed with its config)
+- Archivers (7zip, zip, unzip, unrar, ouch, unarchiver) and file managers (yazi with its config, its file-chooser portal, lf, nnn, ranger, dolphin, nautilus, thunar)
+- Media (mpv with its config and its add-ons, imv, imgvwr, ImageMagick, libvips, libjxl, ffmpeg, OBS) and Codecs (GStreamer plugins, image format libraries)
+- Theming (Kvantum, qt6ct with their configs, qt5ct, nwg-look) and the Sweet themes as their own category
+- Bars: waybar, ironbar, ashell, abar with its config, and trayd (tray) with its unit
+- Terminals: foot, kitty, alacritty, alacritty-kitty (PKGBUILD from software-and-services) with its config, ghostty, wezterm
+- Process monitors: bottom with its config, htop, btop, glances (top is always there)
+- Terminal utilities: prompts (starship with its config, oh-my-posh), multiplexers (zellij with its config, tmux), atuin, carapace, fetch tools, calendar-tui, diskonaut-ng; search and disk-usage tools in their own categories
+- Social: Telegram (telegram-desktop, tgrs with its config, TDLib), Discord (discord, concord with its config, acheron, discordo)
 - The fonts category is a plain "Fonts" category
-- Downloaders: yt-dlp (with its JavaScript helper), gallery-dl with your config, aria2, wget
-- Browsers: firefox with your profile settings, Thorium (AVX, AVX2 and SSE4 builds), Ladybird, carboxyl
-- Launchers: tofi, tofi-rs with your config, rofi, wofi, fuzzel
-- Desktop utilities: screenshots (wayshot with your config, waysip, grim, slurp, swappy), clipboard (wl-clipboard, cliphist), brightnessctl, playerctl, zenity
+- Downloaders: yt-dlp (with its JavaScript helper), gallery-dl with its config, aria2, wget
+- Browsers: firefox with its profile settings, Thorium (AVX, AVX2 and SSE4 builds), Ladybird, carboxyl
+- Launchers: tofi, tofi-rs with its config, rofi, wofi, fuzzel
+- Desktop utilities: screenshots (wayshot with its config, waysip, grim, slurp, swappy), clipboard (wl-clipboard, cliphist), brightnessctl, playerctl, zenity
 - netman (a TUI network applet) is in Network
-- Languages: bun (recommended over Node.js and Deno), Node.js, Deno, Python tools (pip, uv), Go, Rust with your cargo config
-- Devtools: git with your config, gitui, github-cli, gitoxide, makepkg config, cargo tools, compilers caches, wild, typos, claude-code
+- Languages: bun (recommended over Node.js and Deno), Node.js, Deno, Python tools (pip, uv), Go, Rust with its cargo config
+- Devtools: git with its config, gitui, github-cli, gitoxide, makepkg config, cargo tools, compilers caches, wild, typos, claude-code
 - Keyring: gnome-keyring, KWallet, KeePassXC
 - Power menus (wleave, wlogout) and wayout (turns outputs on and off) in Desktop utilities
 - Polkit agents: hyprpolkitagent, polkit-gnome, KDE's, LXQt's, MATE's and soteria
@@ -66,6 +66,7 @@ All notable changes to this project will be documented in this file.
 - The user joins only `wheel`: Calamares' rfkill, sys, users, lp, video, network, storage and audio are pre-systemd groups that systemd-logind made obsolete
 - AUR helpers are checkboxes: install any of paru, yay and aura (none by default); the installer uses paru, else yay, else aura. paru's config sits under paru
 - Source-built kernels are picked only on the Boot page; the Packages page no longer lists them a second time (catalog `hidden` categories)
+- Catalog texts name configs for what they are ("Config from software-and-services") instead of "your config": the installer is not for one person; the install step is "Copy configs"
 
 ### Fixed
 
