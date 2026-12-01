@@ -188,14 +188,6 @@ id = "cachyos-micro-settings"
 description = "CachyOS micro settings"
 
 [[category.item]]
-id = "scx-scheds"
-description = "sched_ext schedulers and tools"
-
-[[category.item]]
-id = "scx-tools"
-description = "scx_loader: A DBUS Interface for Managing sched_ext Schedulers"
-
-[[category.item]]
 id = "cachy-chroot"
 description = "Chroot helper for CachyOS"
 selected = true
@@ -207,6 +199,82 @@ description = "A simple tool to maintain systemd-boot & systemd-boot entries for
 [[category.item]]
 id = "cachyos-sysctl-manager"
 description = "Manage linux kernel sysctl options"
+
+[[category]]
+id = "scheduler"
+name = "CPU scheduler"
+choice = "one"
+description = "The sched_ext scheduler scx_loader starts at boot, on top of the kernel's own (BORE in linux-cachyos). Change it later with scxctl or CachyOS Kernel Manager."
+
+[[category.item]]
+id = "none"
+name = "Kernel default only"
+description = "No sched_ext scheduler: the kernel's BORE/EEVDF schedules everything. scx-scheds and scx-tools are not installed"
+packages = []
+
+[[category.item]]
+id = "scx_lavd"
+description = "Latency-criticality aware: keeps games and interactive work smooth under load; CachyOS's usual pick. Installs scx-scheds and scx-tools and enables scx_loader"
+packages = ["scx-scheds", "scx-tools"]
+services = ["scx_loader.service"]
+commands = [["sh", "-c", "mkdir -p /etc/scx_loader && printf 'default_sched = \"%s\"\\ndefault_mode = \"Auto\"\\n' \"$1\" > /etc/scx_loader/config.toml", "sh", "scx_lavd"]]
+selected = true
+
+[[category.item]]
+id = "scx_bpfland"
+description = "Prioritizes interactive tasks (those that sleep often): a responsive desktop. Installs scx-scheds and scx-tools and enables scx_loader"
+packages = ["scx-scheds", "scx-tools"]
+services = ["scx_loader.service"]
+commands = [["sh", "-c", "mkdir -p /etc/scx_loader && printf 'default_sched = \"%s\"\\ndefault_mode = \"Auto\"\\n' \"$1\" > /etc/scx_loader/config.toml", "sh", "scx_bpfland"]]
+
+[[category.item]]
+id = "scx_cosmos"
+description = "Lightweight, keeps tasks on the same CPU for cache locality; scx_loader's own default. Installs scx-scheds and scx-tools and enables scx_loader"
+packages = ["scx-scheds", "scx-tools"]
+services = ["scx_loader.service"]
+commands = [["sh", "-c", "mkdir -p /etc/scx_loader && printf 'default_sched = \"%s\"\\ndefault_mode = \"Auto\"\\n' \"$1\" > /etc/scx_loader/config.toml", "sh", "scx_cosmos"]]
+
+[[category.item]]
+id = "scx_flash"
+description = "Fair and predictable latency (EDF based): audio, multimedia, mixed loads. Installs scx-scheds and scx-tools and enables scx_loader"
+packages = ["scx-scheds", "scx-tools"]
+services = ["scx_loader.service"]
+commands = [["sh", "-c", "mkdir -p /etc/scx_loader && printf 'default_sched = \"%s\"\\ndefault_mode = \"Auto\"\\n' \"$1\" > /etc/scx_loader/config.toml", "sh", "scx_flash"]]
+
+[[category.item]]
+id = "scx_p2dq"
+description = "Pick-two load balancing with deadlines: throughput on many-core machines. Installs scx-scheds and scx-tools and enables scx_loader"
+packages = ["scx-scheds", "scx-tools"]
+services = ["scx_loader.service"]
+commands = [["sh", "-c", "mkdir -p /etc/scx_loader && printf 'default_sched = \"%s\"\\ndefault_mode = \"Auto\"\\n' \"$1\" > /etc/scx_loader/config.toml", "sh", "scx_p2dq"]]
+
+[[category.item]]
+id = "scx_rusty"
+description = "Multi-domain load balancer in Rust: NUMA and multi-CCX machines, servers. Installs scx-scheds and scx-tools and enables scx_loader"
+packages = ["scx-scheds", "scx-tools"]
+services = ["scx_loader.service"]
+commands = [["sh", "-c", "mkdir -p /etc/scx_loader && printf 'default_sched = \"%s\"\\ndefault_mode = \"Auto\"\\n' \"$1\" > /etc/scx_loader/config.toml", "sh", "scx_rusty"]]
+
+[[category]]
+id = "ananicy"
+name = "Process priorities"
+choice = "one"
+description = "ananicy-cpp renices processes by CachyOS's rules. cachyos-settings always installs it; this only decides whether it runs."
+
+[[category.item]]
+id = "off"
+name = "Off"
+description = "ananicy-cpp stays installed but disabled. Off by default: its renicing can fight a sched_ext scheduler, which already favors interactive tasks"
+packages = []
+commands = [["systemctl", "disable", "ananicy-cpp.service"]]
+selected = true
+
+[[category.item]]
+id = "ananicy-cpp"
+name = "ananicy-cpp with CachyOS rules"
+description = "Enables ananicy-cpp (as the CachyOS desktop does): games and desktop up, compilers and indexers down. Best with \"Kernel default only\" as the CPU scheduler"
+packages = []
+services = ["ananicy-cpp.service"]
 
 [[category]]
 id = "network"

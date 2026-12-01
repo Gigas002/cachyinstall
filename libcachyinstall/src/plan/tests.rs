@@ -117,7 +117,7 @@ fn default_plan_follows_the_calamares_sequence() {
     has_line(&p, "arch-chroot /mnt passwd --lock root");
     has_line(
         &p,
-        "arch-chroot /mnt systemctl enable systemd-timesyncd.service fstrim.timer NetworkManager ufw bluetooth",
+        "arch-chroot /mnt systemctl enable systemd-timesyncd.service fstrim.timer scx_loader.service NetworkManager ufw bluetooth",
     );
     has_line(
         &p,
@@ -830,4 +830,20 @@ fn greetd_greeters_write_its_config() {
     let mut a = answers();
     select(&mut a, &["display-manager/gdm"]);
     no_line(&plan(&a), "/etc/greetd/config.toml");
+}
+
+#[test]
+fn scheduler_and_ananicy_defaults() {
+    let p = plan(&answers());
+    has_line(&p, "scx-scheds");
+    has_line(&p, "scx_loader.service");
+    has_line(&p, "/etc/scx_loader/config.toml' sh scx_lavd");
+    has_line(&p, "systemctl disable ananicy-cpp.service");
+    let mut a = answers();
+    select(&mut a, &["scheduler/none", "ananicy/ananicy-cpp"]);
+    let p = plan(&a);
+    no_line(&p, "scx-scheds");
+    no_line(&p, "scx_loader");
+    has_line(&p, "ananicy-cpp.service");
+    no_line(&p, "disable ananicy-cpp");
 }

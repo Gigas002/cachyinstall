@@ -59,6 +59,8 @@ All notable changes to this project will be documented in this file.
 - Media: VLC with all its plugins
 - Devtools: cmake, boost, gdb, lldb, cargo-machete and the mold linker
 - curl (Downloaders, ticked), rclone (Backup and copy) and winetricks (Gaming)
+- "CPU scheduler" category: the sched_ext scheduler scx_loader starts at boot (scx_lavd by default; bpfland, cosmos, flash, p2dq, rusty, or the kernel's own only), written to /etc/scx_loader/config.toml. scx-scheds and scx-tools left CachyOS extras
+- "Process priorities" category: ananicy-cpp (always installed by cachyos-settings) off by default, or enabled with CachyOS's rules
 
 ### Changed
 
