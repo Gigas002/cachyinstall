@@ -44,8 +44,16 @@ pub const BASE: &[&str] = &[
 ];
 
 /// Every package pacstrap installs for these answers: base (minus what selected items
-/// `replace`), kernels with headers and module packages, microcode, bootloader and filesystem tools.
-pub fn base_packages(a: &Answers, cpu: CpuVendor, replaced: &BTreeSet<String>) -> Vec<String> {
+/// `replace`), kernels with headers and module packages (the Boot page's and `modules`
+/// from picked items), microcode, bootloader and filesystem tools.
+pub fn base_packages(
+    a: &Answers,
+    cpu: CpuVendor,
+    replaced: &BTreeSet<String>,
+    modules: &BTreeSet<String>,
+) -> Vec<String> {
+    let mut all: Vec<&String> = a.boot.modules.iter().collect();
+    all.extend(modules.iter().filter(|m| !a.boot.modules.contains(m)));
     let mut v: Vec<String> = BASE
         .iter()
         .filter(|p| !replaced.contains(**p))
@@ -54,7 +62,7 @@ pub fn base_packages(a: &Answers, cpu: CpuVendor, replaced: &BTreeSet<String>) -
     for k in &a.boot.kernels {
         v.push(k.clone());
         v.push(format!("{k}-headers"));
-        v.extend(a.boot.modules.iter().filter_map(|m| module_package(k, m)));
+        v.extend(all.iter().filter_map(|m| module_package(k, m)));
     }
     v.push(
         match cpu {

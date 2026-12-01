@@ -257,7 +257,7 @@ impl Builder<'_> {
         }
         steps.push(self.configure());
         steps.push(self.swap());
-        if self.a.drivers {
+        if !self.r.no_chwd {
             steps.push(Step {
                 title: "Install drivers (chwd)".into(),
                 actions: vec![
@@ -495,7 +495,12 @@ impl Builder<'_> {
         // -G/-M: keyring and mirror lists are already in place.
         argv.extend(s(&["-G", "-M"]));
         argv.push(self.ctx.target.clone());
-        argv.extend(pacman::base_packages(self.a, self.hw.cpu, &self.r.replaces));
+        argv.extend(pacman::base_packages(
+            self.a,
+            self.hw.cpu,
+            &self.r.replaces,
+            &self.r.kernel_modules,
+        ));
         argv.extend(self.r.early.iter().cloned());
         Step {
             title: "Install the base system".into(),

@@ -36,6 +36,10 @@ pub const KERNEL_MODULES: &[(&str, &str)] = &[
         "nvidia-open",
         "NVIDIA's open kernel modules, prebuilt per kernel (Turing / GTX 16xx and newer)",
     ),
+    (
+        "nvidia-580xx",
+        "NVIDIA's 580 legacy modules, prebuilt per kernel (Maxwell, Pascal, Volta)",
+    ),
     ("zfs", "OpenZFS, prebuilt per kernel"),
 ];
 
@@ -146,8 +150,6 @@ pub struct Answers {
     pub packages: Packages,
     /// Rank mirrors before installing (`cachyos-rate-mirrors`), as CachyOS does.
     pub rank_mirrors: bool,
-    /// Install drivers with `chwd --autoconfigure`, as CachyOS does.
-    pub drivers: bool,
     /// Turn on the `[multilib]` repository (32-bit libraries). Off by default; catalog
     /// items marked `multilib` need it.
     pub multilib: bool,
@@ -725,7 +727,6 @@ impl Default for Answers {
             boot: Boot::default(),
             packages: Packages::default(),
             rank_mirrors: true,
-            drivers: true,
             multilib: false,
         }
     }

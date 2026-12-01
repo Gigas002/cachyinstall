@@ -5,7 +5,6 @@
 
 hostname = "cachyos"
 rank_mirrors = true   # cachyos-rate-mirrors before installing
-drivers = true        # chwd --autoconfigure (its X11 drivers are taken out again)
 multilib = false      # [multilib] (32-bit libraries); items marked multilib need it
 filesystem = "bcachefs"   # bcachefs | ext4 | xfs (options: [bcachefs], [ext4], [xfs])
 

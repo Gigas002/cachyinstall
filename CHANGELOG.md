@@ -61,6 +61,7 @@ All notable changes to this project will be documented in this file.
 - curl (Downloaders, ticked), rclone (Backup and copy) and winetricks (Gaming)
 - "CPU scheduler" category: the sched_ext scheduler scx_loader starts at boot (scx_lavd by default; bpfland, cosmos, flash, p2dq, rusty, or the kernel's own only), written to /etc/scx_loader/config.toml. scx-scheds and scx-tools left CachyOS extras
 - "Process priorities" category: ananicy-cpp (always installed by cachyos-settings) off by default, or enabled with CachyOS's rules
+- "Graphics drivers" category: Auto (chwd, the default) or Manual, with AMD, AMD ROCm OpenCL, Intel, Intel before Broadwell, NVIDIA open (Turing+), NVIDIA 580 legacy (Maxwell to Volta), nouveau and Mesa OpenCL; NVIDIA items install their module package for every kernel (catalog `no_chwd`, `kernel_modules`). The Boot page offers the nvidia-580xx modules too. It replaces the Welcome page's chwd toggle (`drivers` in answers is gone) and the old Graphics category
 
 ### Changed
 

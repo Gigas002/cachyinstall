@@ -775,24 +775,81 @@ description = "Xwayland for compositors without it built in (niri); runs on xorg
 
 [[category]]
 id = "graphics"
-name = "Graphics"
-description = "Userspace graphics drivers. chwd installs what this machine needs; pick these to add them anyway."
+name = "Graphics drivers"
+choice = "one"
+description = "GPU drivers: chwd detects the hardware and installs what it needs (as CachyOS does), or pick them by hand. X.Org drivers are never installed."
 
 [[category.item]]
-id = "mesa"
-description = "Open-source OpenGL drivers"
+id = "auto"
+name = "Auto (chwd)"
+description = "chwd --autoconfigure picks drivers and firmware for this machine; its X11 drivers are taken out again"
+packages = []
+selected = true
 
 [[category.item]]
-id = "vulkan-radeon"
-description = "Open-source Vulkan driver for AMD GPUs"
+id = "manual"
+name = "Manual"
+description = "Pick the drivers below; chwd does not run. Pick every GPU of the machine (hybrid laptops have two)"
+packages = []
+no_chwd = true
+
+[[category.item]]
+id = "amd"
+name = "AMD (Radeon)"
+description = "Mesa OpenGL and VA-API plus RADV Vulkan: GCN and newer Radeon GPUs and APUs"
+packages = ["mesa", "vulkan-radeon"]
+requires = ["graphics/manual"]
+
+[[category.item]]
+id = "amd-rocm"
+name = "AMD ROCm OpenCL"
+description = "AMD's ROCm OpenCL runtime for compute (Darktable, Blender, BOINC) on supported Radeon cards; large"
+packages = ["rocm-opencl-runtime"]
+requires = ["graphics/manual"]
+
+[[category.item]]
+id = "intel"
+name = "Intel (Broadwell and newer)"
+description = "Mesa OpenGL, ANV Vulkan and intel-media-driver VA-API for 5th gen Core and newer, Arc"
+packages = ["mesa", "vulkan-intel", "intel-media-driver"]
+requires = ["graphics/manual"]
+
+[[category.item]]
+id = "intel-legacy"
+name = "Intel (before Broadwell)"
+description = "Mesa OpenGL and libva-intel-driver VA-API for GMA 4500 to Haswell graphics"
+packages = ["mesa", "libva-intel-driver"]
+requires = ["graphics/manual"]
+
+[[category.item]]
+id = "nvidia-open"
+name = "NVIDIA (Turing and newer)"
+description = "NVIDIA's open kernel modules for every picked kernel, with nvidia-utils: GTX 16xx, RTX 20xx and newer"
+packages = ["nvidia-utils"]
+requires = ["graphics/manual"]
+kernel_modules = ["nvidia-open"]
+
+[[category.item]]
+id = "nvidia-580xx"
+name = "NVIDIA 580 legacy (Maxwell to Volta)"
+description = "NVIDIA's 580 driver branch for every picked kernel: GTX 9xx, 10xx, Titan V (the last one for them)"
+packages = ["nvidia-580xx-utils"]
+requires = ["graphics/manual"]
+kernel_modules = ["nvidia-580xx"]
+
+[[category.item]]
+id = "nouveau"
+name = "NVIDIA, open source (nouveau)"
+description = "Mesa's nouveau OpenGL and NVK Vulkan: no proprietary driver; good on Turing and newer, slow on older cards"
+packages = ["mesa", "vulkan-nouveau"]
+requires = ["graphics/manual"]
 
 [[category.item]]
 id = "opencl-mesa"
-description = "Open-source OpenCL drivers"
-
-[[category.item]]
-id = "vulkan-intel"
-description = "Open-source Vulkan driver for Intel GPUs"
+name = "OpenCL (Mesa rusticl)"
+description = "Mesa's OpenCL for AMD, Intel and nouveau"
+packages = ["opencl-mesa"]
+requires = ["graphics/manual"]
 
 [[category]]
 id = "hyprland"

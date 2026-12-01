@@ -36,7 +36,7 @@ fn missing_cachyos_repo_is_an_error() {
 #[test]
 fn base_packages_follow_the_answers() {
     let mut a = Answers::default();
-    let v = base_packages(&a, CpuVendor::Amd, &BTreeSet::new());
+    let v = base_packages(&a, CpuVendor::Amd, &BTreeSet::new(), &BTreeSet::new());
     for p in [
         "base",
         "cachyos-settings",
@@ -66,7 +66,12 @@ fn base_packages_follow_the_answers() {
     a.boot.loader = Bootloader::Grub;
     a.filesystem = Filesystem::Xfs;
     a.boot.kernels = vec!["linux-cachyos-bore".into()];
-    let v = base_packages(&a, CpuVendor::Intel, &BTreeSet::from(["sudo".to_owned()]));
+    let v = base_packages(
+        &a,
+        CpuVendor::Intel,
+        &BTreeSet::from(["sudo".to_owned()]),
+        &BTreeSet::new(),
+    );
     for p in [
         "grub",
         "os-prober",
@@ -89,7 +94,7 @@ fn module_packages_come_for_every_kernel_that_has_them() {
     let mut a = Answers::default();
     a.boot.kernels = vec!["linux-cachyos".into(), "linux-cachyos-rt-bore".into()];
     a.boot.modules = vec!["nvidia-open".into(), "zfs".into()];
-    let v = base_packages(&a, CpuVendor::Amd, &BTreeSet::new());
+    let v = base_packages(&a, CpuVendor::Amd, &BTreeSet::new(), &BTreeSet::new());
     for p in [
         "linux-cachyos-nvidia-open",
         "linux-cachyos-zfs",

@@ -74,7 +74,6 @@ impl Page {
 pub enum FieldId {
     Network,
     RankMirrors,
-    Drivers,
     Multilib,
     Lang,
     Formats,
@@ -351,7 +350,6 @@ pub fn fields(w: &Wizard, page: Page) -> Vec<Field> {
                 a.rank_mirrors,
                 "Run cachyos-rate-mirrors before installing, as CachyOS's installer does.",
             ));
-            f.push(toggle(FieldId::Drivers, "Install drivers (chwd)", a.drivers, "Run chwd --autoconfigure in the new system: GPU drivers and firmware for this hardware (X11 drivers left out)."));
             f.push(toggle(
                 FieldId::Multilib,
                 "multilib (32-bit)",
@@ -433,7 +431,8 @@ pub fn fields(w: &Wizard, page: Page) -> Vec<Field> {
                     m,
                     a.boot.modules.iter().any(|x| x == m),
                     match *m {
-                        "nvidia-open" => "NVIDIA's open modules built for each kernel (Turing / GTX 16xx and newer), instead of DKMS.",
+                        "nvidia-open" => "NVIDIA's open modules built for each kernel (Turing / GTX 16xx and newer), instead of DKMS. The Graphics drivers category's NVIDIA items add theirs too.",
+                        "nvidia-580xx" => "NVIDIA's 580 legacy modules built for each kernel (Maxwell, Pascal, Volta).",
                         _ => "OpenZFS built for each kernel (not for rt-bore: there is no package).",
                     },
                 ));
@@ -1281,7 +1280,6 @@ pub fn toggle_field(w: &mut Wizard, id: FieldId) {
     let a = &mut w.session.answers;
     match id {
         FieldId::RankMirrors => a.rank_mirrors = !a.rank_mirrors,
-        FieldId::Drivers => a.drivers = !a.drivers,
         FieldId::Multilib => a.multilib = !a.multilib,
         FieldId::FormatEsp => {
             if let Layout::Manual { format_esp, .. } = &mut a.disk {

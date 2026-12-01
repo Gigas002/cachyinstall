@@ -6,7 +6,8 @@ first-class root filesystem.
 
 - **CachyOS underneath.** The same sequence as CachyOS's Calamares online install: keyrings,
   `cachyos-rate-mirrors`, the repositories for your CPU (x86-64-v3, v4 or Zen 4), the base
-  package list, `cachyos-settings` and hooks, `chwd --autoconfigure` for drivers,
+  package list, `cachyos-settings` and hooks, `chwd --autoconfigure` for drivers (or
+  drivers picked by hand),
   mkinitcpio, services.
 - **bcachefs, configured at install time**: label, block size, compression and background
   compression, checksums, string hash, replicas, erasure coding, discard, encryption,

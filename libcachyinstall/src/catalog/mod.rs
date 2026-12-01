@@ -216,6 +216,13 @@ pub struct Item {
     /// Makes this the AUR helper for `aur` and `pkgbuilds` of other items.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub aur_helper: Option<AurHelper>,
+    /// Drivers are picked by hand: `chwd --autoconfigure` doesn't run.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_chwd: bool,
+    /// Kernel module packages (`nvidia-open`, `zfs`...) installed for every picked
+    /// kernel, like the Boot page's module checkboxes.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub kernel_modules: Vec<String>,
 }
 
 impl Item {
@@ -309,6 +316,10 @@ pub struct Resolved {
     pub multilib: Vec<String>,
     /// The catalog's private repository, when a picked PKGBUILD comes from it.
     pub private_repo: Option<PrivateRepo>,
+    /// An item picks drivers by hand: chwd doesn't run.
+    pub no_chwd: bool,
+    /// Kernel module packages for every kernel.
+    pub kernel_modules: BTreeSet<String>,
 }
 
 impl Catalog {
@@ -463,6 +474,8 @@ impl Catalog {
                 if let Some(s) = &i.login_shell {
                     out.login_shell = Some(s.clone());
                 }
+                out.no_chwd |= i.no_chwd;
+                out.kernel_modules.extend(i.kernel_modules.iter().cloned());
                 if let Some(h) = i.aur_helper {
                     // Several can be installed; the installer drives the first of
                     // paru, yay, aura.
@@ -600,6 +613,13 @@ impl Catalog {
                     if !is_unit_name(u) {
                         return bad(format!("`{at}`: invalid unit name `{u}`"));
                     }
+                }
+                if let Some(m) = i
+                    .kernel_modules
+                    .iter()
+                    .find(|m| !crate::answers::KERNEL_MODULES.iter().any(|(k, _)| k == *m))
+                {
+                    return bad(format!("`{at}`: unknown kernel module `{m}`"));
                 }
                 if let Some(s) = &i.login_shell
                     && !s.starts_with('/')

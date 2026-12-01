@@ -42,6 +42,8 @@ multilib = true                # needs [multilib] (off by default; the TUI asks 
 selected = true                # picked by default
 login_shell = "/bin/fish"      # makes this the user's shell (use in a "one" category)
 aur_helper = "paru"            # paru | yay | aura: installs it; the installer uses paru > yay > aura
+no_chwd = true                 # drivers picked by hand: chwd --autoconfigure doesn't run
+kernel_modules = ["nvidia-open"]   # module packages for every kernel (nvidia-open, nvidia-580xx, zfs)
 ```
 
 Rules the installer checks when it loads a catalog: unique ids, no empty categories,

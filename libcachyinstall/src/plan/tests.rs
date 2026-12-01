@@ -30,9 +30,10 @@ fn select(a: &mut Answers, refs: &[&str]) {
     let mut s = c.defaults();
     for r in refs {
         let r = ItemRef::parse(r).unwrap();
-        // Single-choice categories: replace the default.
-        if c.category(&r.category).unwrap().choice == crate::catalog::Choice::One {
-            s.retain(|x| x.category != r.category);
+        // Single-choice categories: replace the default choice.
+        let cat = c.category(&r.category).unwrap();
+        if cat.is_choice(c.item(&r).unwrap()) {
+            s.retain(|x| x.category != r.category || !cat.is_choice(c.item(x).unwrap()));
         }
         s.insert(r);
     }
@@ -502,7 +503,7 @@ fn manual_layout_keeps_disks() {
 #[test]
 fn options_turn_steps_off() {
     let mut a = answers();
-    a.drivers = false;
+    select(&mut a, &["graphics/manual"]);
     a.rank_mirrors = false;
     let p = plan(&a);
     no_line(&p, "chwd --autoconfigure");
@@ -846,4 +847,21 @@ fn scheduler_and_ananicy_defaults() {
     no_line(&p, "scx_loader");
     has_line(&p, "ananicy-cpp.service");
     no_line(&p, "disable ananicy-cpp");
+}
+
+#[test]
+fn manual_drivers_skip_chwd_and_add_kernel_modules() {
+    let mut a = answers();
+    a.boot.kernels = vec!["linux-cachyos".into(), "linux-cachyos-lts".into()];
+    has_line(&plan(&a), "chwd --autoconfigure");
+    select(
+        &mut a,
+        &["graphics/manual", "graphics/nvidia-open", "graphics/amd"],
+    );
+    let p = plan(&a);
+    no_line(&p, "chwd --autoconfigure");
+    let base = has_line(&p, "pacstrap");
+    assert!(base.contains("linux-cachyos-nvidia-open linux-cachyos-lts linux-cachyos-lts-headers linux-cachyos-lts-nvidia-open"), "{base}");
+    let pk = has_line(&p, "vulkan-radeon");
+    assert!(pk.contains("nvidia-utils"), "{pk}");
 }
