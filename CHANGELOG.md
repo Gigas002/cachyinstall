@@ -43,7 +43,7 @@ All notable changes to this project will be documented in this file.
 - Launchers: tofi, tofi-rs with its config, rofi, wofi, fuzzel
 - Desktop utilities: screenshots (wayshot with its config, waysip, grim, slurp, swappy), clipboard (wl-clipboard, cliphist), brightnessctl, playerctl, zenity
 - netman (a TUI network applet) is in Network
-- Languages: bun (recommended over Node.js and Deno), Node.js, Deno, Python tools (pip, uv), Go, Rust with its cargo config
+- Languages: bun, Node.js, Deno, Python tools (pip, uv), Go, Rust with its cargo config
 - Devtools: git with its config, gitui, github-cli, gitoxide, makepkg config, cargo tools, compilers caches, wild, typos, claude-code
 - Keyring: gnome-keyring, KWallet, KeePassXC
 - Power menus (wleave, wlogout) and wayout (turns outputs on and off) in Desktop utilities
@@ -57,6 +57,7 @@ All notable changes to this project will be documented in this file.
 - GNOME and COSMIC get an "everything" item like Plasma's plasma-meta: the `gnome` and `cosmic` package groups (pacman has no meta packages for them), and `gnome-extra` on top; `catalog check` accepts group names
 - Document editors: LibreOffice (fresh or still), ONLYOFFICE, hunspell with US English dictionaries
 - Media: VLC with all its plugins
+- Devtools: cmake, boost, gdb, lldb, cargo-machete and the mold linker
 
 ### Changed
 
