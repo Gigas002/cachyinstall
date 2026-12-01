@@ -209,3 +209,14 @@ Each step is one commit that leaves `scripts/gates.sh` green.
   Documents, Downloads, Pictures created; no failed units. Adding the LTS kernel afterwards
   under uutils + sudo-rs: DKMS fails (inode_state), the hook rebuilds the module, mkinitcpio
   builds the image, pacman exits 0.
+- [x] Second test round (feature/todos): btrfs and ZFS roots, scheduler/ananicy/GPU
+  choices, required packages listed with reasons, every item explains its default,
+  dependency lookup and repository/AUR search, configs fitted to the machine and editable
+  before the install. VM-verified 2026-12-01 from the minimal ISO 261128 with the new
+  binary: btrfs + Limine + snapper + zswap file + Hyprland/git/paru configs: exit 0,
+  boots, no failed units, CachyOS subvolumes, scx_lavd active, monitors rewritten to the
+  VM's `Virtual-1`, git identity replaced, one paru repository; ZFS + systemd-boot: exit
+  0, boots from `zpcachyos/ROOT/cos/root`, zfs module added for the kernel, no failed
+  units (found: the pool wasn't exported at the end, fixed in 856b2ae). Not run: the `c`
+  editor and `f`/`i` lookups in the TUI on the live ISO (tested in unit tests and against
+  this machine's pacman and the AUR).
