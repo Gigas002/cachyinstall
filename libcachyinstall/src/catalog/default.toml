@@ -1132,6 +1132,11 @@ id = "mpv-mpris"
 description = "MPRIS plugin for mpv"
 
 [[category.item]]
+id = "vlc"
+description = "VLC media player with all its plugins: plays nearly anything, with a GUI (Qt)"
+packages = ["vlc", "vlc-plugins-all"]
+
+[[category.item]]
 id = "ff2mpv-rust"
 description = "Native messaging host for ff2mpv written in Rust"
 aur = ["ff2mpv-rust"]
