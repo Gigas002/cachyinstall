@@ -37,11 +37,11 @@ Exec = /usr/local/lib/cachyinstall/bcachefs-dkms-check
 /// base system). Catalog items add their own.
 pub const BASE_SERVICES: &[&str] = &["systemd-timesyncd.service", "fstrim.timer"];
 
-/// mkinitcpio HOOKS, by CachyOS's rules: no systemd hook with bcachefs (its hook needs
-/// the udev-based init, and unlocks encrypted roots), no `kms`.
+/// mkinitcpio HOOKS, by CachyOS's rules: no systemd hook with bcachefs or ZFS (their
+/// hooks need the udev-based init; bcachefs's unlocks encrypted roots), no `kms`.
 pub fn mkinitcpio_hooks(fs: Filesystem, plymouth: bool) -> Vec<&'static str> {
     let mut h = match fs {
-        Filesystem::Bcachefs => vec![
+        Filesystem::Bcachefs | Filesystem::Zfs => vec![
             "base",
             "udev",
             "autodetect",
@@ -68,6 +68,11 @@ pub fn mkinitcpio_hooks(fs: Filesystem, plymouth: bool) -> Vec<&'static str> {
     }
     if fs == Filesystem::Bcachefs {
         h.push("bcachefs");
+    }
+    if fs == Filesystem::Zfs {
+        // ZFS imports and mounts the pool itself and has no fsck.
+        h.extend(["zfs", "filesystems"]);
+        return h;
     }
     h.extend(["filesystems", "fsck"]);
     h
@@ -104,16 +109,36 @@ pub fn btrfs_subvolumes(swap_file: bool) -> Vec<(&'static str, &'static str)> {
     v
 }
 
+/// The ZFS pool, as CachyOS's Calamares names it.
+pub const ZFS_POOL: &str = "zpcachyos";
+
+/// The ZFS root dataset.
+pub const ZFS_ROOT: &str = "zpcachyos/ROOT/cos/root";
+
+/// ZFS datasets after the root, with their mount points (CachyOS Calamares' layout).
+pub const ZFS_DATASETS: &[(&str, &str)] = &[
+    ("zpcachyos/ROOT/cos/home", "/home"),
+    ("zpcachyos/ROOT/cos/varcache", "/var/cache"),
+    ("zpcachyos/ROOT/cos/varlog", "/var/log"),
+];
+
+/// How the kernel finds the root, for bootloaders whose entries the installer writes
+/// (Limine): the @ subvolume on btrfs, the root dataset on ZFS. sdboot-manage and
+/// grub-mkconfig work it out themselves.
+pub fn root_param(fs: Filesystem, uuid: &str) -> String {
+    match fs {
+        Filesystem::Btrfs => format!("root=UUID={uuid} rootflags=subvol=/@"),
+        Filesystem::Zfs => format!("zfs={ZFS_ROOT}"),
+        _ => format!("root=UUID={uuid}"),
+    }
+}
+
 /// Mount options of btrfs subvolumes, as CachyOS's Calamares mounts them.
 pub const BTRFS_OPTIONS: &str = "noatime,compress=zstd";
 
 /// The kernel command line besides `root=` (and `rw`).
 pub fn kernel_params(a: &Answers, plymouth: bool) -> String {
     let mut p: Vec<&str> = a.boot.cmdline.split_whitespace().collect();
-    // The root is the @ subvolume, not the top level.
-    if a.filesystem == Filesystem::Btrfs && !p.iter().any(|x| x.starts_with("rootflags=")) {
-        p.push("rootflags=subvol=/@");
-    }
     if plymouth && !p.contains(&"splash") {
         p.push("splash");
     }
@@ -197,8 +222,11 @@ pub fn root_entries(
     members: usize,
     swap_file: bool,
 ) -> Vec<FstabEntry> {
-    if fs != Filesystem::Btrfs {
-        return vec![root_entry(fs, uuid, members)];
+    match fs {
+        // ZFS mounts its datasets itself.
+        Filesystem::Zfs => return Vec::new(),
+        Filesystem::Btrfs => {}
+        _ => return vec![root_entry(fs, uuid, members)],
     }
     btrfs_subvolumes(swap_file)
         .into_iter()
@@ -331,11 +359,11 @@ pub fn limine_conf(machine_id: &str) -> String {
 /// `/etc/default/limine`. `BOOT_ORDER` lists the kernels in the order they were picked:
 /// limine-entry-tool's default (`*`) keeps insertion order, which put the LTS kernel
 /// first.
-pub fn limine_default(root_uuid: &str, params: &str, kernels: &[String]) -> String {
+pub fn limine_default(root: &str, params: &str, kernels: &[String]) -> String {
     let mut order: Vec<&str> = kernels.iter().map(String::as_str).collect();
     order.extend(["*", "*fallback", "Snapshots"]);
     format!(
-        "ESP_PATH=\"/boot\"\nKERNEL_CMDLINE[default]+=\"root=UUID={root_uuid} rw {params}\"\nBOOT_ORDER=\"{}\"\n",
+        "ESP_PATH=\"/boot\"\nKERNEL_CMDLINE[default]+=\"{root} rw {params}\"\nBOOT_ORDER=\"{}\"\n",
         order.join(", ")
     )
 }

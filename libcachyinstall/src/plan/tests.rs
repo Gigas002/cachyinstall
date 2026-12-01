@@ -896,7 +896,14 @@ fn btrfs_gets_cachyos_subvolumes() {
     assert!(fstab.contains("UUID=11111111-2222-3333-4444-555555555555 /home btrfs subvol=/@home,noatime,compress=zstd 0 0"), "{fstab}");
     assert!(fstab.contains("/swap/swapfile none swap"), "{fstab}");
     has_line(&p, "btrfs-progs");
-    has_line(&p, "rootflags=subvol=/@");
+    // Limine's entries get the subvolume; sdboot-manage finds it itself.
+    no_line(&p, "rootflags");
+    a.boot.loader = Bootloader::Limine;
+    assert!(
+        plan(&a)
+            .to_script("/mnt")
+            .contains("root=UUID=11111111-2222-3333-4444-555555555555 rootflags=subvol=/@ rw")
+    );
     // bcachefs's module check and hook are not there.
     no_line(&p, "bcachefs");
 }
@@ -928,4 +935,57 @@ fn snapper_on_btrfs_with_its_boot_entries() {
             .contains("`filesystem/snapper` needs a btrfs root"),
         "{e}"
     );
+}
+
+#[test]
+fn zfs_gets_cachyos_pool_and_module_per_kernel() {
+    let mut a = answers();
+    a.filesystem = Filesystem::Zfs;
+    a.boot.loader = Bootloader::Limine;
+    a.boot.kernels = vec!["linux-cachyos".into(), "linux-cachyos-lts".into()];
+    let p = plan(&a);
+    let create = has_line(&p, "zpool create");
+    assert!(create.ends_with("-R /mnt zpcachyos /dev/sda2"), "{create}");
+    has_line(
+        &p,
+        "zfs create -o mountpoint=/ -o canmount=noauto zpcachyos/ROOT/cos/root",
+    );
+    has_line(&p, "zfs create -o mountpoint=/home zpcachyos/ROOT/cos/home");
+    has_line(&p, "zpool set bootfs=zpcachyos/ROOT/cos/root zpcachyos");
+    let base = has_line(&p, "pacstrap");
+    assert!(
+        base.contains("linux-cachyos-zfs")
+            && base.contains("linux-cachyos-lts-zfs")
+            && base.contains("zfs-utils"),
+        "{base}"
+    );
+    has_line(&p, "cp /etc/hostid /mnt/etc/hostid");
+    has_line(&p, "zfs-import-cache.service");
+    has_line(&p, "zpool export zpcachyos");
+    no_line(&p, "mkfs.btrfs");
+    no_line(&p, "mkfs.ext4");
+    let script = p.to_script("/mnt");
+    assert!(
+        script.contains("zfs=zpcachyos/ROOT/cos/root rw"),
+        "limine entry"
+    );
+    assert!(script.contains("HOOKS=(base udev autodetect microcode modconf block keyboard keymap consolefont zfs filesystems)"));
+    assert!(
+        !script.contains(" / ext4") && !script.contains(" / zfs"),
+        "no root in fstab"
+    );
+    // GRUB, swap files and kernels without a zfs package are refused.
+    a.boot.loader = Bootloader::Grub;
+    a.swap.mode = SwapMode::ZswapFile;
+    a.boot.kernels = vec!["linux-cachyos-rt-bore".into()];
+    let e = build(&a, &Catalog::builtin(), &Hardware::demo(), &ctx())
+        .unwrap_err()
+        .to_string();
+    for m in [
+        "not GRUB",
+        "zfs can't hold a swap file",
+        "linux-cachyos-rt-bore has no zfs module",
+    ] {
+        assert!(e.contains(m), "{m}: {e}");
+    }
 }

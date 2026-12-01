@@ -256,6 +256,9 @@ impl Builder<'_> {
             steps.push(self.bcachefs_module());
         }
         steps.push(self.configure());
+        if self.a.filesystem == Filesystem::Zfs {
+            steps.push(self.zfs_setup());
+        }
         steps.push(self.swap());
         if !self.r.no_chwd {
             steps.push(Step {
@@ -304,7 +307,14 @@ impl Builder<'_> {
                     "--recursive".into(),
                     self.ctx.target.clone(),
                 ])),
-            ],
+            ]
+            .into_iter()
+            // Exported, the pool imports cleanly on the first boot.
+            .chain(
+                (self.a.filesystem == Filesystem::Zfs)
+                    .then(|| optional(run(s(&["zpool", "export", system::ZFS_POOL])))),
+            )
+            .collect(),
         }
     }
 
@@ -353,6 +363,7 @@ impl Builder<'_> {
                     &self.passphrase_file(),
                 )));
             }
+            Filesystem::Zfs => actions.extend(self.zfs_pool(&plan.root[0].0)),
             fs => {
                 let extra = match fs {
                     Filesystem::Xfs => &self.a.xfs.extra_args,
@@ -370,6 +381,115 @@ impl Builder<'_> {
         Step {
             title: "Format partitions".into(),
             actions,
+        }
+    }
+
+    /// CachyOS Calamares' ZFS layout: pool `zpcachyos`, `ROOT/cos/root` as /, home and
+    /// /var's cache and logs in their own datasets, mounted under the target. The live
+    /// system's host id goes with the pool, so the new system imports it as its own.
+    fn zfs_pool(&self, device: &str) -> Vec<Action> {
+        let target = &self.ctx.target;
+        let pool = system::ZFS_POOL;
+        let mut v = vec![
+            run(s(&["modprobe", "zfs"])),
+            run(s(&["zgenhostid", "-f"])),
+            run(vec![
+                "zpool".into(),
+                "create".into(),
+                "-f".into(),
+                "-o".into(),
+                "ashift=12".into(),
+                "-o".into(),
+                "autotrim=on".into(),
+                "-O".into(),
+                "acltype=posixacl".into(),
+                "-O".into(),
+                "xattr=sa".into(),
+                "-O".into(),
+                "relatime=on".into(),
+                "-O".into(),
+                "compression=zstd".into(),
+                "-O".into(),
+                "mountpoint=none".into(),
+                "-O".into(),
+                "canmount=off".into(),
+                "-R".into(),
+                target.clone(),
+                pool.into(),
+                device.into(),
+            ]),
+        ];
+        for d in [format!("{pool}/ROOT"), format!("{pool}/ROOT/cos")] {
+            v.push(run(vec![
+                "zfs".into(),
+                "create".into(),
+                "-o".into(),
+                "mountpoint=none".into(),
+                "-o".into(),
+                "canmount=off".into(),
+                d,
+            ]));
+        }
+        v.push(run(s(&[
+            "zfs",
+            "create",
+            "-o",
+            "mountpoint=/",
+            "-o",
+            "canmount=noauto",
+            system::ZFS_ROOT,
+        ])));
+        v.push(run(s(&["zfs", "mount", system::ZFS_ROOT])));
+        for (d, at) in system::ZFS_DATASETS {
+            v.push(run(vec![
+                "zfs".into(),
+                "create".into(),
+                "-o".into(),
+                format!("mountpoint={at}"),
+                (*d).into(),
+            ]));
+        }
+        v.push(run(vec![
+            "zpool".into(),
+            "set".into(),
+            format!("bootfs={}", system::ZFS_ROOT),
+            pool.into(),
+        ]));
+        v.push(run(s(&[
+            "zpool",
+            "set",
+            "cachefile=/etc/zfs/zpool.cache",
+            pool,
+        ])));
+        v
+    }
+
+    /// The new system imports the pool from its cache at boot, with the live system's
+    /// host id, and mounts the datasets.
+    fn zfs_setup(&self) -> Step {
+        Step {
+            title: "Set up ZFS".into(),
+            actions: vec![
+                run(vec![
+                    "cp".into(),
+                    "/etc/hostid".into(),
+                    self.t("/etc/hostid"),
+                ]),
+                run(vec!["mkdir".into(), "-p".into(), self.t("/etc/zfs")]),
+                run(vec![
+                    "cp".into(),
+                    "/etc/zfs/zpool.cache".into(),
+                    self.t("/etc/zfs/zpool.cache"),
+                ]),
+                chroot(s(&[
+                    "systemctl",
+                    "enable",
+                    "zfs.target",
+                    "zfs-import-cache.service",
+                    "zfs-mount.service",
+                    "zfs-import.target",
+                ])),
+            ],
         }
     }
 
@@ -399,6 +519,8 @@ impl Builder<'_> {
                     path: self.passphrase_file(),
                 });
             }
+            // The pool's datasets are mounted under the target already (altroot).
+            Filesystem::Zfs => {}
             Filesystem::Btrfs => {
                 // Subvolumes are made on the top level, then mounted in their place.
                 let subvolumes = system::btrfs_subvolumes(self.a.swap.mode == SwapMode::ZswapFile);
@@ -772,7 +894,11 @@ impl Builder<'_> {
                 ),
                 write(
                     self.t("/etc/default/limine"),
-                    system::limine_default(&self.ctx.root_uuid, &params, &self.a.boot.kernels),
+                    system::limine_default(
+                        &system::root_param(self.a.filesystem, &self.ctx.root_uuid),
+                        &params,
+                        &self.a.boot.kernels,
+                    ),
                 ),
                 chroot(s(&["limine-install"])),
                 chroot(s(&["limine-update"])),

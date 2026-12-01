@@ -365,11 +365,12 @@ impl Swap {
     }
 
     fn problems(&self, fs: Filesystem, layout: &Layout, hw: &Hardware, p: &mut Vec<String>) {
-        if self.mode == SwapMode::ZswapFile && fs == Filesystem::Bcachefs {
-            p.push(
-                "bcachefs can't hold a swap file: pick zswap + swap partition, or btrfs/ext4/XFS"
-                    .into(),
-            );
+        if self.mode == SwapMode::ZswapFile && matches!(fs, Filesystem::Bcachefs | Filesystem::Zfs)
+        {
+            p.push(format!(
+                "{} can't hold a swap file: pick zswap + swap partition, or btrfs/ext4/XFS",
+                fs.name()
+            ));
         }
         let sized = self.mode == SwapMode::ZswapFile
             || (self.mode.partition() && matches!(layout, Layout::Wipe { .. }));
@@ -643,11 +644,19 @@ pub enum Filesystem {
     Xfs,
     /// btrfs with CachyOS's subvolumes, zstd compressed.
     Btrfs,
+    /// OpenZFS: CachyOS's pool and datasets, the zfs module of every kernel.
+    Zfs,
 }
 
 impl Filesystem {
     /// All, in display order.
-    pub const ALL: [Self; 4] = [Self::Bcachefs, Self::Btrfs, Self::Ext4, Self::Xfs];
+    pub const ALL: [Self; 5] = [
+        Self::Bcachefs,
+        Self::Btrfs,
+        Self::Zfs,
+        Self::Ext4,
+        Self::Xfs,
+    ];
 
     /// The name `mount -t` and fstab use.
     pub fn name(self) -> &'static str {
@@ -656,6 +665,7 @@ impl Filesystem {
             Self::Ext4 => "ext4",
             Self::Xfs => "xfs",
             Self::Btrfs => "btrfs",
+            Self::Zfs => "zfs",
         }
     }
 }
@@ -827,6 +837,7 @@ impl Answers {
             Filesystem::Ext4 => p.extend(self.ext4.problems(Filesystem::Ext4)),
             Filesystem::Xfs => p.extend(self.xfs.problems(Filesystem::Xfs)),
             Filesystem::Btrfs => p.extend(self.btrfs.problems(Filesystem::Btrfs)),
+            Filesystem::Zfs => self.check_zfs(&mut p),
         }
         self.swap.problems(self.filesystem, &self.disk, hw, &mut p);
         let r = &self.repos_dir;
@@ -1065,6 +1076,21 @@ impl Answers {
         }
         if self.boot.cmdline.contains(['\n', '"', '\'', '\\']) {
             p.push("kernel parameters can't contain quotes, backslashes or line breaks".into());
+        }
+    }
+
+    /// ZFS: booted by systemd-boot or Limine (GRUB's ZFS support lags OpenZFS), and every
+    /// kernel needs its zfs module package.
+    fn check_zfs(&self, p: &mut Vec<String>) {
+        if self.boot.loader == Bootloader::Grub {
+            p.push("a ZFS root boots with systemd-boot or Limine, not GRUB".into());
+        }
+        for k in &self.boot.kernels {
+            if module_package(k, "zfs").is_none() {
+                p.push(format!(
+                    "{k} has no zfs module package: pick another kernel for a ZFS root"
+                ));
+            }
         }
     }
 

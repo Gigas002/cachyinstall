@@ -254,3 +254,16 @@ The user picked CachyOS Calamares' layout: subvolumes `@` `/`, `@home`, `@root`,
 bootloader. No `@tmp`: /tmp is a tmpfs here. The kernel gets `rootflags=subvol=/@`
 (GRUB's own detection adds the same). Single device only; multi-device stays bcachefs's.
 Initramfs: the systemd hooks, as for ext4/XFS.
+
+## 2026-12-01 ZFS root
+
+The user picked CachyOS Calamares' layout: pool `zpcachyos` (ashift=12, autotrim,
+posixacl, xattr=sa, relatime, zstd), `ROOT` and `ROOT/cos` unmounted, `ROOT/cos/root` as
+/ (canmount=noauto, the pool's bootfs), `home`, `varcache`, `varlog`. The zfs module
+package is installed for every kernel (kernels without one are refused), with the
+udev-based `zfs` hook (no fsck). Boots with systemd-boot (sdboot-manage writes `zfs=`
+itself) or Limine (`zfs=` written by the installer); GRUB is refused, its ZFS support
+lags OpenZFS's pool features. No ZFS encryption and no swap file (swap on a zvol can
+deadlock). The live system's host id is generated before the pool is made and copied
+with zpool.cache, so the new system imports the pool as its own; the pool is exported at
+the end.

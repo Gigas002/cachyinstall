@@ -89,7 +89,7 @@ fn limine_files() {
     assert!(limine_conf("abc").ends_with("comment: machine-id=abc\n/+CachyOS\n"));
     assert_eq!(
         limine_default(
-            "u",
+            &root_param(Filesystem::Ext4, "u"),
             "quiet",
             &["linux-cachyos".into(), "linux-cachyos-lts".into()]
         ),
@@ -105,4 +105,16 @@ fn bcachefs_check_knows_the_task_euid_removal() {
     assert!(c.contains("grep -q 'return task_euid(task);'"), "{c}");
     assert!(c.contains("! grep -q 'define task_euid' \"$build/include/linux/cred.h\""));
     assert!(c.contains("'s/return task_euid(task);/return task_cred_xxx(task, euid);/'"));
+}
+
+#[test]
+fn root_params() {
+    assert_eq!(
+        root_param(Filesystem::Btrfs, "u"),
+        "root=UUID=u rootflags=subvol=/@"
+    );
+    assert_eq!(
+        root_param(Filesystem::Zfs, "u"),
+        "zfs=zpcachyos/ROOT/cos/root"
+    );
 }

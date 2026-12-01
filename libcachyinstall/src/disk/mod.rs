@@ -163,6 +163,8 @@ pub fn mkfs_args(fs: Filesystem, device: &str, uuid: &str, extra: &[String]) -> 
         Filesystem::Btrfs => vec!["mkfs.btrfs", "-f", "-L", "cachyos", "-U", uuid],
         // bcachefs has its own builder: crate::bcachefs::BcachefsOptions::format_args.
         Filesystem::Bcachefs => vec!["bcachefs", "format", "--force", &bcachefs_uuid],
+        // ZFS too: the plan's pool and datasets.
+        Filesystem::Zfs => vec!["zpool", "create", "-f", "zpcachyos"],
     };
     let mut v: Vec<String> = v.into_iter().map(str::to_owned).collect();
     v.extend(extra.iter().cloned());

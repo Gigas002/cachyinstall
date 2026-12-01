@@ -6,7 +6,7 @@
 hostname = "cachyos"
 rank_mirrors = true   # cachyos-rate-mirrors before installing
 multilib = false      # [multilib] (32-bit libraries); items marked multilib need it
-filesystem = "bcachefs"   # bcachefs | btrfs | ext4 | xfs (options: [bcachefs], [btrfs], [ext4], [xfs])
+filesystem = "bcachefs"   # bcachefs | btrfs | zfs | ext4 | xfs (options: [bcachefs], [btrfs], [ext4], [xfs])
 
 # Where PKGBUILD and config repositories are cloned, in the home; empty: <documents folder>/repos.
 repos_dir = ""

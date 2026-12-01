@@ -52,8 +52,13 @@ pub fn base_packages(
     replaced: &BTreeSet<String>,
     modules: &BTreeSet<String>,
 ) -> Vec<String> {
+    let zfs = String::from("zfs");
     let mut all: Vec<&String> = a.boot.modules.iter().collect();
     all.extend(modules.iter().filter(|m| !a.boot.modules.contains(m)));
+    // A ZFS root needs the module in every kernel.
+    if a.filesystem == Filesystem::Zfs && !all.contains(&&zfs) {
+        all.push(&zfs);
+    }
     let mut v: Vec<String> = BASE
         .iter()
         .filter(|p| !replaced.contains(**p))
@@ -84,6 +89,7 @@ pub fn base_packages(
         Filesystem::Ext4 => &[],
         Filesystem::Xfs => &["xfsprogs"],
         Filesystem::Btrfs => &["btrfs-progs"],
+        Filesystem::Zfs => &["zfs-utils"],
     };
     v.extend(fs.iter().map(|s| (*s).to_owned()));
     v

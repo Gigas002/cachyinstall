@@ -13,7 +13,8 @@ first-class root filesystem.
   compression, checksums, string hash, replicas, erasure coding, discard, encryption,
   extra `bcachefs format` arguments; several disks in one filesystem with per-device
   labels and durability, and foreground/background/promote/metadata targets. btrfs (CachyOS's
-  subvolumes, zstd compressed), ext4 and XFS are offered too, with extra `mkfs.btrfs` /
+  subvolumes, zstd compressed), ZFS (CachyOS's `zpcachyos` pool and datasets), ext4 and
+  XFS are offered too, with extra `mkfs.btrfs` /
   `mkfs.ext4` / `mkfs.xfs` arguments passed as they are.
 - **Swap**: zram (CachyOS's default, size and compression editable), zswap in front of a
   swap partition or a swap file (not on bcachefs), a plain swap partition, or none.

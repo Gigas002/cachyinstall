@@ -803,8 +803,12 @@ fn fs_options(w: &Wizard, f: &mut Vec<Field>) {
         "Root filesystem",
         names,
         a.filesystem.name(),
-        "bcachefs (module built by DKMS for every kernel), btrfs (subvolumes @, @home, @root, @srv, @cache, @log, zstd compressed), ext4 or XFS.",
+        "bcachefs (module built by DKMS for every kernel), btrfs (subvolumes @, @home, @root, @srv, @cache, @log, zstd compressed), ZFS (pool zpcachyos, the zfs module of every kernel; systemd-boot or Limine), ext4 or XFS.",
     ));
+    if a.filesystem == Filesystem::Zfs {
+        // CachyOS's pool layout, nothing to set.
+        return;
+    }
     if a.filesystem != Filesystem::Bcachefs {
         let tool = format!("mkfs.{}", a.filesystem.name());
         f.push(heading(&format!("{tool} options")));
