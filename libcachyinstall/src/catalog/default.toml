@@ -1578,6 +1578,11 @@ id = "aria2"
 description = "Multi-protocol, multi-connection download utility"
 
 [[category.item]]
+id = "curl"
+description = "Command line tool for transferring data with URLs. pacman depends on it, so it is there anyway: ticked to keep it explicitly installed"
+selected = true
+
+[[category.item]]
 id = "wget"
 description = "Network utility to retrieve files from the web"
 
@@ -1993,6 +1998,10 @@ id = "rsync"
 description = "A fast and versatile file copying tool for remote and local files"
 
 [[category.item]]
+id = "rclone"
+description = "rsync for cloud storage: sync and mount Google Drive, S3, WebDAV and 70+ other providers"
+
+[[category.item]]
 id = "pv"
 description = "A terminal-based tool for monitoring the progress of data through a pipeline"
 
@@ -2119,6 +2128,10 @@ description = "Run Winetricks commands for Steam Play/Proton games among other c
 [[category.item]]
 id = "wine-cachyos"
 description = "A compatibility layer for running Windows programs, with extra CachyOS flavour"
+
+[[category.item]]
+id = "winetricks"
+description = "Installs runtime libraries and fonts (vcrun, dotnet, corefonts...) into Wine prefixes"
 
 [[category.item]]
 id = "steam-nolib32"

@@ -58,6 +58,7 @@ All notable changes to this project will be documented in this file.
 - Document editors: LibreOffice (fresh or still), ONLYOFFICE, hunspell with US English dictionaries
 - Media: VLC with all its plugins
 - Devtools: cmake, boost, gdb, lldb, cargo-machete and the mold linker
+- curl (Downloaders, ticked), rclone (Backup and copy) and winetricks (Gaming)
 
 ### Changed
 
