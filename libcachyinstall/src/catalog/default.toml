@@ -2006,8 +2006,8 @@ id = "tuigreet"
 description = "Console greeter for greetd (tuigreet)"
 packages = ["greetd", "greetd-tuigreet"]
 services = ["greetd"]
-commands = [["sh", "-c", "mkdir -p /etc/greetd && printf '[terminal]\\nvt = 1\\n\\n[default_session]\\ncommand = \"%s\"\\nuser = \"greeter\"\\n' \"$1\" > /etc/greetd/config.toml", "sh", "tuigreet"]]
-why = "On: a light console greeter (greetd), enabled at boot; works with or without a desktop"
+commands = [["sh", "-c", "mkdir -p /etc/greetd && printf '[terminal]\\nvt = 1\\n\\n[default_session]\\ncommand = \"%s\"\\nuser = \"greeter\"\\n' \"$1\" > /etc/greetd/config.toml", "sh", "tuigreet --remember --remember-user-session --cmd '$SHELL'"]]
+why = "On: a light console greeter (greetd), enabled at boot. Logs in to your login shell; F3 picks an installed desktop session, remembered per user"
 selected = true
 
 [[category.item]]

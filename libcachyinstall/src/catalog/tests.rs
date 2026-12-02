@@ -614,3 +614,17 @@ fn builtin_items_are_sorted_by_name() {
         assert_eq!(top, sorted, "{}", cat.id);
     }
 }
+
+#[test]
+fn tuigreet_starts_the_login_shell_without_a_desktop() {
+    // Without --cmd, and no session files (no desktop), tuigreet says "No command
+    // configured" and nobody can log in. '$SHELL' stays literal for the greeter's own sh,
+    // so greetd expands it to the user's shell.
+    let c = Catalog::builtin();
+    let item = c
+        .item(&ItemRef::new("display-manager", "tuigreet"))
+        .unwrap();
+    let cmd = item.commands[0].last().unwrap();
+    assert!(cmd.starts_with("tuigreet "), "{cmd}");
+    assert!(cmd.contains("--cmd '$SHELL'"), "{cmd}");
+}

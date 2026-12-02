@@ -298,9 +298,9 @@ units read environment.d); nushell doesn't read `/etc/profile.d` either.
 appended to `/etc/security/pam_env.conf` as `KEY DEFAULT="value"`, which every PAM login
 applies whatever the shell. `$HOME` becomes `@{HOME}`; `$PATH` becomes Arch's default path,
 since the login's own PATH isn't set when pam_env runs (expanding it would leave PATH
-without `/usr/bin`). environment.d keeps the same lines for systemd user units. Known gap:
-bash and zsh login shells reset PATH in `/etc/profile`, so there only environment.d's
-sessions keep `~/.local/bin`. Defaults add `GDK_DEBUG=portals` (GTK 4) and
+without `/usr/bin`). environment.d keeps the same lines for systemd user units. Arch's
+`/etc/profile` only appends missing paths, so bash and zsh login shells keep `~/.local/bin`
+(verified in a VM, as was nushell through tuigreet). Defaults add `GDK_DEBUG=portals` (GTK 4) and
 `GTK_USE_PORTAL=1` (GTK 3, Firefox); legacy ones that are defaults now (MOZ_ENABLE_WAYLAND,
 QT_QPA_PLATFORM, ELECTRON_OZONE_PLATFORM_HINT, SDL_VIDEODRIVER) are not set.
 
