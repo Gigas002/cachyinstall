@@ -16,7 +16,9 @@ pub const STR_HASH: &[&str] = &["crc32c", "crc64", "siphash"];
 /// Filesystem-wide options. `None` leaves bcachefs's own default.
 ///
 /// The defaults are the ones the software-and-services guide formats with:
-/// 4k blocks, zstd foreground and background compression, crc64 checksums.
+/// 4k blocks, zstd foreground compression and zstd level 15 in the background (data is
+/// recompressed harder when it's moved, off the write path), crc64 checksums, siphash
+/// for directory entries (keyed, so crafted names can't force hash collisions).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct BcachefsOptions {
@@ -65,10 +67,10 @@ impl Default for BcachefsOptions {
             fs_label: "cachyos".into(),
             block_size: Some("4k".into()),
             compression: Some("zstd".into()),
-            background_compression: Some("zstd".into()),
+            background_compression: Some("zstd:15".into()),
             data_checksum: Some("crc64".into()),
             metadata_checksum: Some("crc64".into()),
-            str_hash: None,
+            str_hash: Some("siphash".into()),
             data_replicas: None,
             metadata_replicas: None,
             foreground_target: None,

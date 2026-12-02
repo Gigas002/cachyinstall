@@ -22,9 +22,10 @@ fn defaults_are_the_guide_s_options() {
             "--fs_label=cachyos",
             "--block_size=4k",
             "--compression=zstd",
-            "--background_compression=zstd",
+            "--background_compression=zstd:15",
             "--data_checksum=crc64",
             "--metadata_checksum=crc64",
+            "--str_hash=siphash",
             "--discard",
             "/dev/vda2",
         ]

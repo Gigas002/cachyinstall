@@ -231,6 +231,12 @@ fn encryption_shows_passphrases_and_checks_they_match() {
 #[test]
 fn bcachefs_choices_use_default_for_unset() {
     let mut w = ready();
+    // siphash by default.
+    assert_eq!(
+        w.session.answers.bcachefs.str_hash.as_deref(),
+        Some("siphash")
+    );
+    w.session.answers.bcachefs.str_hash = None;
     w.go(Page::Filesystem);
     focus(&mut w, FieldId::BcStrHash);
     assert_eq!(value(&w, FieldId::BcStrHash), "default");
