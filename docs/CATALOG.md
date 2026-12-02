@@ -110,7 +110,7 @@ unpicks the items that require it. Answer files may leave requirements out: they
 Commands are argument lists, not shell lines: nothing is expanded. Root commands run
 after all packages are installed; user commands after them, as the user, in `/home/<user>`.
 PKGBUILDs are cloned to `~/<repositories folder>/<repo>` (`repos_dir` in answers,
-`Documents/repos` by default: checkouts kept for `git pull`) and built with `paru -Bi` or
+`documents/repos` by default: checkouts kept for `git pull`) and built with `paru -Bi` or
 `yay -Bi` when one of those is the AUR helper, else with `makepkg --syncdeps --install`.
 
 A picked PKGBUILD under `private_repo`'s `path` (the TUI asks first) also adds

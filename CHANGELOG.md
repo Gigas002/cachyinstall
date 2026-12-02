@@ -17,7 +17,7 @@ All notable changes to this project will be documented in this file.
 - GRUB also installs the removable fallback (EFI/BOOT/BOOTX64.EFI), like Calamares: without it, firmware that loses the NVRAM entry found nothing to boot
 - Extra `mkfs.ext4` / `mkfs.xfs` arguments (`[ext4]` / `[xfs]` `extra_args`, and a field on the filesystem page); the label, the UUID and anything that looks like a device are refused
 - A one-choice "Core utilities" category: uutils (CachyOS's `coreutils-uutils`, which replaces GNU coreutils system-wide; the default) or GNU coreutils
-- Home folders: with xdg-user-dirs selected, the User page (and `[home_dirs]` in answers) picks which folders get created and their names (default Desktop, Downloads, Documents, Pictures); they are created at install, since its unit only runs in graphical sessions
+- Home folders: with xdg-user-dirs selected, the User page (and `[home_dirs]` in answers) picks which folders get created and their names (default desktop, downloads, documents, images and videos, lowercase); they are created at install, since its unit only runs in graphical sessions
 
 - Catalog items can `require` other items: they are picked along with them, unpicking one unpicks what needs it, and an item that requires the one above is drawn under it
 - A "Shells" category installs any number of shells (bash, fish, zsh, nushell, brush); the login shell is still one choice and installs its shell, which is added to /etc/shells when missing
@@ -85,7 +85,7 @@ All notable changes to this project will be documented in this file.
 - Only the mirror list of the optimized repositories this CPU uses is installed (cachyos-v3-mirrorlist or cachyos-v4-mirrorlist, none on a plain x86-64 CPU), not both
 - bpf (sched_ext schedulers need it) and polkit are always installed
 - Catalog ids changed with the new categories (`g-cli/helix` is `editors/helix`): answers files from older versions need their `selected` ids updated (`cachyinstall catalog show` lists them)
-- PKGBUILD and config repositories are cloned to `~/Documents/repos/<repo>` (`repos_dir`, set on the User page), kept as checkouts, instead of `~/.cache/cachyinstall`
+- PKGBUILD and config repositories are cloned to `~/documents/repos/<repo>` (`repos_dir`, set on the User page), kept as checkouts, instead of `~/.cache/cachyinstall`
 - The `[multilib]` repository is off by default (Welcome page toggle, `multilib` in answers); catalog items marked `multilib` (the official `steam`) ask to turn it on when picked, and answers that pick them without it are refused. chwd's X11 drivers (xf86-video-*, xf86-input-*, the X server they pull, VirtualBox's X11 tools for their -nox build) are removed right after it runs
 - Long single-choice lists (language, formats, keymap, timezone) open as a grid filling the screen, filtered as you type, with the number of matches shown
 - The "Gigas002: dotfiles" item that copied every config is gone: pick configs per program

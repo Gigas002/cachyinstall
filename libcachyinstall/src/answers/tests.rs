@@ -297,21 +297,22 @@ fn home_dirs() {
     assert_eq!(
         d.defaults_file().lines().skip(1).collect::<Vec<_>>(),
         [
-            "DESKTOP=Desktop",
-            "DOWNLOAD=Downloads",
-            "DOCUMENTS=Documents",
-            "PICTURES=Pictures"
+            "DESKTOP=desktop",
+            "DOWNLOAD=downloads",
+            "DOCUMENTS=documents",
+            "PICTURES=images",
+            "VIDEOS=videos"
         ]
     );
     let mut a = valid();
     a.home_dirs.music = "dl/music".into();
-    a.home_dirs.videos = "Downloads".into();
+    a.home_dirs.videos = "downloads".into();
     let p = problems(&a);
     has(
         &p,
         "home folder `dl/music` (Music) must be a plain folder name",
     );
-    has(&p, "home folder `Downloads` is used twice");
+    has(&p, "home folder `downloads` is used twice");
     // Only checked when xdg-user-dirs is selected.
     let mut sel = Catalog::builtin().defaults();
     sel.retain(|r| r.item != "xdg-user-dirs");
@@ -414,9 +415,9 @@ fn multilib_items_need_multilib() {
 #[test]
 fn repos_dir_defaults_to_documents_and_stays_in_the_home() {
     let mut a = valid();
-    assert_eq!(a.repos_dir(), "Documents/repos");
+    assert_eq!(a.repos_dir(), "documents/repos");
     a.home_dirs.documents = String::new();
-    assert_eq!(a.repos_dir(), "Documents/repos");
+    assert_eq!(a.repos_dir(), "documents/repos");
     for bad in ["/opt/x", "../x", "a b"] {
         a.repos_dir = bad.into();
         has(&problems(&a), "repositories folder");

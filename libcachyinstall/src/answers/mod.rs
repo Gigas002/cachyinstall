@@ -230,7 +230,7 @@ pub fn is_env_line(s: &str) -> bool {
 
 impl Answers {
     /// Where git repositories are cloned, relative to the home: `repos_dir`, or `repos`
-    /// in the documents folder (`Documents/repos`).
+    /// in the documents folder (`documents/repos`).
     pub fn repos_dir(&self) -> String {
         if self.repos_dir.is_empty() {
             self.repos_dir_default()
@@ -242,7 +242,7 @@ impl Answers {
     /// `repos` in the documents folder.
     pub fn repos_dir_default(&self) -> String {
         let docs = if self.home_dirs.documents.is_empty() {
-            "Documents"
+            "documents"
         } else {
             &self.home_dirs.documents
         };
@@ -482,14 +482,14 @@ pub struct HomeDirs {
 impl Default for HomeDirs {
     fn default() -> Self {
         Self {
-            desktop: "Desktop".into(),
-            download: "Downloads".into(),
+            desktop: "desktop".into(),
+            download: "downloads".into(),
             templates: String::new(),
             publicshare: String::new(),
-            documents: "Documents".into(),
+            documents: "documents".into(),
             music: String::new(),
-            pictures: "Pictures".into(),
-            videos: String::new(),
+            pictures: "images".into(),
+            videos: "videos".into(),
         }
     }
 }

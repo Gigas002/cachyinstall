@@ -611,7 +611,7 @@ fn ext4_and_xfs_take_their_own_extra_mkfs_arguments() {
 fn home_folders_are_named_on_the_user_page() {
     let mut w = ready();
     w.go(Page::User);
-    assert_eq!(value(&w, FieldId::HomeDir(1)), "Downloads");
+    assert_eq!(value(&w, FieldId::HomeDir(1)), "downloads");
     focus(&mut w, FieldId::HomeDir(5));
     press(&mut w, KeyCode::Enter);
     typing(&mut w, "Muzyka");
@@ -854,7 +854,7 @@ fn private_pkgbuilds_ask_once_and_show_where_they_go() {
     assert_eq!(name, "private");
     assert_eq!(
         path,
-        "/home/gigas/Documents/repos/software-and-services/PKGBUILDs/private"
+        "/home/gigas/documents/repos/software-and-services/PKGBUILDs/private"
     );
     press(&mut w, KeyCode::Char('n'));
     assert!(!w.selection.contains(&tgrs));
@@ -867,7 +867,7 @@ fn private_pkgbuilds_ask_once_and_show_where_they_go() {
     assert!(w.popup.is_none() && w.selection.contains(&concord));
     // The folder is on the User page, and follows the documents folder by default.
     w.go(Page::User);
-    assert_eq!(value(&w, FieldId::ReposDir), "~/Documents/repos");
+    assert_eq!(value(&w, FieldId::ReposDir), "~/documents/repos");
     w.session.answers.home_dirs.documents = "docs".into();
     assert_eq!(value(&w, FieldId::ReposDir), "~/docs/repos");
     focus(&mut w, FieldId::ReposDir);

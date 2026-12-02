@@ -80,14 +80,14 @@ extra_args = []           # e.g. ["--csum", "xxhash"]
 
 # Home folders xdg-user-dirs creates (when it is selected); "" = not created.
 [home_dirs]
-desktop = "Desktop"
-download = "Downloads"
+desktop = "desktop"
+download = "downloads"
 templates = ""
 publicshare = ""
-documents = "Documents"
+documents = "documents"
 music = ""
-pictures = "Pictures"
-videos = ""
+pictures = "images"
+videos = "videos"
 
 [swap]
 # zram (CachyOS's default) | zswap-partition | zswap-file (btrfs/ext4/xfs) | partition | none
