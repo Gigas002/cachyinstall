@@ -12,8 +12,10 @@ filesystem = "bcachefs"   # bcachefs | btrfs | zfs | ext4 | xfs (options: [bcach
 # Where PKGBUILD and config repositories are cloned, in the home; empty: <documents folder>/repos.
 repos_dir = ""
 
-# Every session's environment: /etc/environment.d/50-cachyinstall.conf ($HOME, $PATH expand).
-environment = ["PATH=$HOME/.local/bin:$PATH"]
+# Every login's environment: appended to /etc/security/pam_env.conf (consoles, greetd, ssh,
+# any shell) and written to /etc/environment.d/50-cachyinstall.conf (systemd user units).
+# $HOME and $PATH expand (in pam_env $PATH is Arch's default path).
+environment = ["PATH=$HOME/.local/bin:$PATH", "GDK_DEBUG=portals", "GTK_USE_PORTAL=1"]
 
 [locale]
 lang = "en_US.UTF-8"

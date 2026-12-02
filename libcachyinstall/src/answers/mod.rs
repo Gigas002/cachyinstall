@@ -213,7 +213,57 @@ pub const JOURNALD_FILE: &str = "/etc/systemd/journald.conf.d/50-cachyinstall.co
 /// The sysctl drop-in for [`Boot::split_lock_mitigate`].
 pub const SYSCTL_FILE: &str = "/etc/sysctl.d/99-cachyinstall.conf";
 
-/// Where [`Answers::environment`] goes.
+/// Where [`Answers::environment`] goes for PAM logins (consoles, greetd, ssh): appended to
+/// pam_env's file, which every login reads whatever the shell.
+pub const PAM_ENV_FILE: &str = "/etc/security/pam_env.conf";
+
+/// What `$PATH` stands for in pam_env, where the login's own PATH isn't set yet: Arch's.
+pub const DEFAULT_PATH: &str = "/usr/local/sbin:/usr/local/bin:/usr/bin";
+
+/// One `KEY=value` line in pam_env.conf's syntax: `KEY DEFAULT="value"`, `$HOME` as
+/// `@{HOME}`, `$PATH` as [`DEFAULT_PATH`], other `$VAR`s as `${VAR}`, quotes and
+/// backslashes escaped.
+pub fn pam_env_line(line: &str) -> Option<String> {
+    let (k, v) = line.split_once('=')?;
+    let mut out = String::new();
+    let mut rest = v;
+    while let Some(c) = rest.chars().next() {
+        if c == '$' {
+            let after = &rest[1..];
+            let (name, len) = if let Some(inner) = after.strip_prefix('{') {
+                match inner.find('}') {
+                    Some(e) => (&inner[..e], e + 3),
+                    None => ("", 1),
+                }
+            } else {
+                let e = after
+                    .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+                    .unwrap_or(after.len());
+                (&after[..e], e + 1)
+            };
+            match name {
+                "" => out.push_str("\\$"),
+                "HOME" => out.push_str("@{HOME}"),
+                "PATH" => out.push_str(DEFAULT_PATH),
+                n => out.push_str(&format!("${{{n}}}")),
+            }
+            rest = &rest[if name.is_empty() { 1 } else { len }..];
+            continue;
+        }
+        match c {
+            '"' | '\\' => {
+                out.push('\\');
+                out.push(c);
+            }
+            '@' => out.push_str("\\@"),
+            _ => out.push(c),
+        }
+        rest = &rest[c.len_utf8()..];
+    }
+    Some(format!("{k} DEFAULT=\"{out}\""))
+}
+
+/// Where [`Answers::environment`] goes for systemd user sessions and units.
 pub const ENVIRONMENT_FILE: &str = "/etc/environment.d/50-cachyinstall.conf";
 
 /// `KEY=value` as environment.d takes it: a name of letters, digits and `_` not starting
@@ -263,6 +313,20 @@ impl Answers {
     pub fn sysctl_file(&self) -> Option<String> {
         (!self.boot.split_lock_mitigate).then(|| {
             "# Written by cachyinstall: no slowdown on purpose for programs doing split locks.\nkernel.split_lock_mitigate = 0\n".into()
+        })
+    }
+
+    /// The lines appended to pam_env.conf, when there are variables.
+    pub fn pam_env_text(&self) -> Option<String> {
+        (!self.environment.is_empty()).then(|| {
+            let mut s = String::from(
+                "\n# Added by cachyinstall: every login's environment (also in /etc/environment.d).\n",
+            );
+            for l in self.environment.iter().filter_map(|e| pam_env_line(e)) {
+                s.push_str(&l);
+                s.push('\n');
+            }
+            s
         })
     }
 
@@ -795,7 +859,13 @@ impl Default for Answers {
             xfs: MkfsOptions::default(),
             btrfs: MkfsOptions::default(),
             swap: Swap::default(),
-            environment: vec!["PATH=$HOME/.local/bin:$PATH".into()],
+            environment: vec![
+                "PATH=$HOME/.local/bin:$PATH".into(),
+                // GTK programs open the portal's file chooser (GTK 4; GTK 3 and Firefox
+                // still read GTK_USE_PORTAL).
+                "GDK_DEBUG=portals".into(),
+                "GTK_USE_PORTAL=1".into(),
+            ],
             home_dirs: HomeDirs::default(),
             repos_dir: String::new(),
             boot: Boot::default(),

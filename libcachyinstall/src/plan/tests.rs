@@ -1134,3 +1134,12 @@ fn asdeps_items_are_marked_as_dependencies_at_the_end() {
         "{e}"
     );
 }
+
+#[test]
+fn environment_goes_to_pam_env_too() {
+    let p = plan(&answers());
+    has_line(&p, "append to /mnt/etc/security/pam_env.conf");
+    let mut a = answers();
+    a.environment.clear();
+    no_line(&plan(&a), "pam_env");
+}

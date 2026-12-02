@@ -383,7 +383,11 @@ fn environment_lines() {
     // ~/.local/bin on PATH by default.
     assert_eq!(
         a.environment_file().unwrap(),
-        "# Written by cachyinstall: every user's session environment.\nPATH=$HOME/.local/bin:$PATH\n"
+        "# Written by cachyinstall: every user's session environment.\nPATH=$HOME/.local/bin:$PATH\nGDK_DEBUG=portals\nGTK_USE_PORTAL=1\n"
+    );
+    assert_eq!(
+        a.pam_env_text().unwrap(),
+        "\n# Added by cachyinstall: every login's environment (also in /etc/environment.d).\nPATH DEFAULT=\"@{HOME}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/bin\"\nGDK_DEBUG DEFAULT=\"portals\"\nGTK_USE_PORTAL DEFAULT=\"1\"\n"
     );
     a.environment = vec![
         "EDITOR=helix".into(),
@@ -397,6 +401,20 @@ fn environment_lines() {
     has(&p, "`1X=y` must look like KEY=value");
     a.environment.clear();
     assert_eq!(a.environment_file(), None);
+    assert_eq!(a.pam_env_text(), None);
+}
+
+#[test]
+fn pam_env_lines_expand_like_environment_d() {
+    let l = |s: &str| pam_env_line(s).unwrap();
+    assert_eq!(l("A=${HOME}/x"), r#"A DEFAULT="@{HOME}/x""#);
+    assert_eq!(l("A=$XDG_DATA_HOME:b"), r#"A DEFAULT="${XDG_DATA_HOME}:b""#);
+    assert_eq!(
+        l(r#"A=say "hi" \ me@x $"#),
+        r#"A DEFAULT="say \"hi\" \\ me\@x \$""#
+    );
+    assert_eq!(l("A=${unclosed"), r#"A DEFAULT="\${unclosed""#);
+    assert_eq!(pam_env_line("nokey"), None);
 }
 
 #[test]

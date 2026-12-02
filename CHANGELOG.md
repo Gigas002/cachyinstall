@@ -77,6 +77,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Environment variables also go to /etc/security/pam_env.conf, so console and greetd logins and any login shell (nushell too) get them, not only systemd user units; `GDK_DEBUG=portals` and `GTK_USE_PORTAL=1` are set by default (GTK programs and Firefox use the portal's file chooser)
 - CPU scheduler and process priorities are not packages: they moved from the Packages page to the Boot page, as choices under "scheduling" (hidden single-choice catalog categories are shown there)
 - Items of pick-any categories are sorted by name (meta packages first; configs and other sub-items stay under their item); pick-one categories keep the default first
 - Desktop categories list every package: plasma-meta, the gnome and gnome-extra groups and the cosmic group are on top and tick or untick all their packages (catalog item `members`), each package is an item under them (unpicking one unpicks the meta). A picked meta installs its packages as dependencies; without it, the picked packages are installed one by one. Their descriptions no longer say the groups can't be installed

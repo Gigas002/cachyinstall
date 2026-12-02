@@ -200,7 +200,7 @@ Swap files only on btrfs/ext4/XFS: bcachefs has none (btrfs: `/swap/swapfile` in
 `@swap` subvolume, made with `btrfs filesystem mkswapfile`, so snapshots of `@` work). **Not done**: hibernation (resume=),
 which the user didn't pick.
 
-## 2026-12-01 Environment variables in environment.d
+## 2026-12-01 Environment variables in environment.d (superseded 2026-12-02)
 
 **Context**: the user wants system-wide variables such as `~/.local/bin` on `PATH`.
 **Decision** (user, over pam_env and profile.d): `/etc/environment.d/50-cachyinstall.conf`,
@@ -288,3 +288,18 @@ first listed mode is the preferred one); a rule needing a monitor that isn't the
 skipped, leaving a rule for a missing output, which compositors ignore. Identity rules
 only apply to another user: the owner keeps their name and e-mail. Whatever rules can't
 fit, the user edits before the install (`c` on the packages page).
+
+## 2026-12-02 Environment variables in pam_env too
+
+**Context**: with nushell as the default login shell and tuigreet starting a shell, the
+environment.d-only setup left logins without `~/.local/bin` on `PATH` (only systemd user
+units read environment.d); nushell doesn't read `/etc/profile.d` either.
+**Decision** (user, replacing the environment.d-only decision): each variable is also
+appended to `/etc/security/pam_env.conf` as `KEY DEFAULT="value"`, which every PAM login
+applies whatever the shell. `$HOME` becomes `@{HOME}`; `$PATH` becomes Arch's default path,
+since the login's own PATH isn't set when pam_env runs (expanding it would leave PATH
+without `/usr/bin`). environment.d keeps the same lines for systemd user units. Known gap:
+bash and zsh login shells reset PATH in `/etc/profile`, so there only environment.d's
+sessions keep `~/.local/bin`. Defaults add `GDK_DEBUG=portals` (GTK 4) and
+`GTK_USE_PORTAL=1` (GTK 3, Firefox); legacy ones that are defaults now (MOZ_ENABLE_WAYLAND,
+QT_QPA_PLATFORM, ELECTRON_OZONE_PLATFORM_HINT, SDL_VIDEODRIVER) are not set.

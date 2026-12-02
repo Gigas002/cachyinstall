@@ -799,6 +799,7 @@ fn long_choices_open_as_a_filterable_grid() {
 #[test]
 fn environment_variables_are_added_edited_and_removed() {
     let mut w = blank();
+    w.session.answers.environment.truncate(1);
     w.go(Page::User);
     assert_eq!(value(&w, FieldId::EnvVar(0)), "PATH=$HOME/.local/bin:$PATH");
     focus(&mut w, FieldId::EnvVar(1));

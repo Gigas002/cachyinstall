@@ -584,13 +584,15 @@ pub fn fields(w: &Wizard, page: Page) -> Vec<Field> {
                     "Where PKGBUILD and config repositories are cloned, in the home; paru's private repository points there.",
                 ));
             }
-            f.push(heading("environment (/etc/environment.d, every session)"));
+            f.push(heading(
+                "environment (pam_env and environment.d: every login)",
+            ));
             for (i, e) in a.environment.iter().enumerate() {
                 f.push(text(
                     FieldId::EnvVar(i),
                     &format!("variable {}", i + 1),
                     e,
-                    "KEY=value; $HOME and $PATH expand. Systemd sessions (greetd, compositors) read it; empty removes it.",
+                    "KEY=value; $HOME and $PATH expand. Every login (console, greetd, ssh, any shell) and systemd user units get it; empty removes it.",
                 ));
             }
             f.push(text(

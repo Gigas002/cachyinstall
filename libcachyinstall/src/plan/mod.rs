@@ -804,6 +804,10 @@ impl Builder<'_> {
                 a.environment_file()
                     .map(|t| write(self.t(crate::answers::ENVIRONMENT_FILE), t)),
             )
+            .chain(a.pam_env_text().map(|text| Action::Append {
+                path: self.t(crate::answers::PAM_ENV_FILE),
+                text,
+            }))
             .chain(
                 a.journald_file()
                     .map(|t| write(self.t(crate::answers::JOURNALD_FILE), t)),
