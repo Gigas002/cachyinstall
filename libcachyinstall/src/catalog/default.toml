@@ -1527,16 +1527,16 @@ dotfiles = ["HOME/.config/mpv"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
-id = "vlc"
-description = "VLC media player with all its plugins: plays nearly anything, with a GUI (Qt)"
-packages = ["vlc", "vlc-plugins-all"]
-why = "Off: no GUI by default; mpv does the same with less"
-superseded_by = ["media/mpv"]
-
-[[category.item]]
 id = "mpv-mpris"
 description = "MPRIS plugin for mpv"
 why = "Off: lets media keys and players control mpv"
+requires = ["media/mpv"]
+
+[[category.item]]
+id = "vlc"
+description = "VLC media player with all its plugins: plays nearly anything, with a GUI (Qt)"
+packages = ["vlc", "vlc-plugins-all"]
+why = "Off: no GUI by default; a player with a GUI that plays nearly anything"
 
 [[category.item]]
 id = "ff2mpv-rust"
@@ -1687,9 +1687,11 @@ dotfiles = ["HOME/.config/qt6ct"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
-id = "qt5ct"
-description = "Qt5 configuration tool (for Qt5 programs)"
-why = "Off: only for old Qt 5 programs"
+id = "qt6ct-kde"
+description = "qt6ct patched to use KDE's color schemes and Qt Quick styles in Qt programs outside Plasma (AUR; replaces qt6ct)"
+aur = ["qt6ct-kde"]
+why = "Off: an alternative to qt6ct for KDE color schemes and styles"
+superseded_by = ["theming/qt6ct"]
 
 [[category.item]]
 id = "nwg-look"
@@ -2134,11 +2136,16 @@ why = "Off: no GUI by default; for CPUs without AVX"
 superseded_by = ["browsers/thorium-browser-beta-bin"]
 
 [[category.item]]
-id = "ladybird"
-description = "Truly independent web browser (AUR, builds from source: slow)"
+id = "ladybird-bin"
+description = "Truly independent web browser (AUR, prebuilt binary)"
 packages = []
-aur = ["ladybird"]
-why = "Off: early, and builds from source for a long time"
+aur = ["ladybird-bin"]
+why = "Off: an early, independent browser"
+
+[[category.item]]
+id = "servo"
+description = "Servo: the web engine in Rust, as a browser"
+why = "Off: no GUI by default; an experimental browser"
 
 [[category.item]]
 id = "carboxyl-git"
@@ -2193,23 +2200,23 @@ name = "Desktop utilities"
 description = "Screenshots, clipboard, brightness and media keys."
 
 [[category.item]]
-id = "wayshot-git"
+id = "wayshot"
 description = "Screenshotting tool for wayland compositors"
-aur = ["wayshot-git"]
+aur = ["wayshot"]
 why = "Off: no GUI by default; screenshots"
 
 [[category.item]]
 id = "wayshot-config"
 name = "wayshot config"
 description = "Config from software-and-services"
-requires = ["desktop-utils/wayshot-git"]
+requires = ["desktop-utils/wayshot"]
 dotfiles = ["HOME/.config/wayshot"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
-id = "waysip-git"
+id = "waysip"
 description = "A wayland-native, blazing-fast area selection tool"
-aur = ["waysip-git"]
+aur = ["waysip"]
 why = "Off: no GUI by default; region selection for screenshots"
 
 [[category.item]]
