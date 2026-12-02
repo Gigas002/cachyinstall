@@ -31,7 +31,7 @@ All notable changes to this project will be documented in this file.
 - Editors: terminal ones (helix with its config, nano, micro, vim, neovim, kakoune) and visual ones (VS Code's open build, zed with its config)
 - Archivers (7zip, zip, unzip, unrar, ouch, unarchiver) and file managers (yazi with its config, its file-chooser portal, lf, nnn, ranger, dolphin, nautilus, thunar)
 - Media (mpv with its config and its add-ons, imv, imgvwr, ImageMagick, libvips, libjxl, ffmpeg, OBS) and Codecs (GStreamer plugins, image format libraries)
-- Theming (Kvantum, qt6ct with their configs, qt5ct, nwg-look) and the Sweet themes as their own category
+- Theming (Kvantum, qt6ct with their configs, qt6ct-kde, nwg-look) and the Sweet themes as their own category
 - Bars: waybar, ironbar, ashell, abar with its config, and trayd (tray) with its unit
 - Terminals: foot, kitty, alacritty, alacritty-kitty (PKGBUILD from software-and-services) with its config, ghostty, wezterm
 - Process monitors: bottom with its config, htop, btop, glances (top is always there)
@@ -51,7 +51,7 @@ All notable changes to this project will be documented in this file.
 - Screen lockers: hyprlock, swaylock, swaylock-effects, gtklock
 - Idle daemons: hypridle, swayidle
 - Audio: pavuc (TUI mixer), wiremix, pavucontrol
-- Gaming: Steam (nolib32 or official), umu, Proton/Wine builds, gaki, lootrs and sruman, wau, gamemode, gamescope, MangoHud, vcmi, osu!, dualsensectl, scanmem and scanmem-rs, SamRewritten
+- Gaming: Steam (nolib32 or official), umu (nolib32 or official), CachyOS's gaming meta packages, Proton/Wine builds, gaki, lootrs and sruman, wau, gamemode, gamescope, MangoHud, vcmi with fuzzylite, dualsensectl, scanmem and scanmem-rs, SamRewritten
 - No generic categories left: the last items went to Bluetooth (bluetui), Network (netcat, socat, s-nail), Filesystem (udisks2), Hardware (hwinfo), CachyOS (systemd-boot-manager, sysctl manager), Integration (logrotate), Devtools (bpf), Search and text (less) and a new Backup and copy (rsync, pv, fsarchiver)
 - Single-choice categories can hold add-ons: an item requiring a choice of its own category is a checkbox under it (the tuigreet and ratgreet configs sit under their greeters; "Login screen configs" is gone)
 - GNOME and COSMIC get an "everything" item like Plasma's plasma-meta: the `gnome` and `cosmic` package groups (pacman has no meta packages for them), and `gnome-extra` on top; `catalog check` accepts group names

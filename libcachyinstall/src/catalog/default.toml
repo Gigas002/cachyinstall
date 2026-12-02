@@ -2726,6 +2726,19 @@ name = "Gaming"
 description = "Steam without 32-bit libraries, Proton and Wine builds, launchers and game tools."
 
 [[category.item]]
+id = "cachyos-gaming-meta"
+description = "CachyOS's gaming meta package: Proton-CachyOS, umu-launcher, Wine, winetricks, protontricks and the 32-bit libraries games need. Needs multilib"
+multilib = true
+why = "Off: only for gaming; pulls 32-bit libraries"
+
+[[category.item]]
+id = "cachyos-gaming-applications"
+description = "CachyOS's gaming applications on top of cachyos-gaming-meta: Steam, Lutris, Heroic, Faugus, gamescope, MangoHud, GOverlay. Needs multilib"
+multilib = true
+requires = ["gaming/cachyos-gaming-meta"]
+why = "Off: only for gaming; graphical launchers and Steam with 32-bit libraries"
+
+[[category.item]]
 id = "gamemode"
 description = "A daemon/lib combo that allows games to request a set of optimisations be temporarily applied to the host OS"
 why = "Off: only for gaming"
@@ -2781,6 +2794,14 @@ pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", p
 why = "Off: only for gaming"
 
 [[category.item]]
+id = "umu-launcher"
+name = "umu-launcher (official)"
+description = "The Unified Launcher as CachyOS packages it: needs multilib and pulls 32-bit libraries"
+multilib = true
+why = "Off: needs multilib and 32-bit libraries; umu-launcher-nolib32 avoids them"
+superseded_by = ["gaming/umu-launcher-nolib32"]
+
+[[category.item]]
 id = "dwproton-slim-bin"
 description = "Proton builds with the latest Dawn Winery fixes for gacha games, based on Proton-CachyOS."
 pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/dwproton-slim-bin" }]
@@ -2793,12 +2814,6 @@ pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", p
 why = "Off: only to run Windows programs"
 
 [[category.item]]
-id = "osu-lazer-bin"
-description = "The future of osu! and the beginning of an open era! Commonly known by the codename osu!lazer. Pew pew."
-aur = ["osu-lazer-bin"]
-why = "Off: a game"
-
-[[category.item]]
 id = "samrewritten"
 description = "Unlock achievements and stats on Steam, and more!"
 aur = ["samrewritten"]
@@ -2809,6 +2824,13 @@ id = "vcmi"
 description = "Open-source engine for Heroes of Might and Magic III"
 aur = ["vcmi"]
 why = "Off: a game engine"
+
+[[category.item]]
+id = "fuzzylite-git"
+description = "C++ fuzzy logic control library"
+aur = ["fuzzylite-git"]
+why = "Off: the fuzzy logic library vcmi's AI needs (vcmi pulls it from the AUR anyway)"
+requires = ["gaming/vcmi"]
 
 [[category.item]]
 id = "dualsensectl"
@@ -2860,12 +2882,6 @@ description = "Config from software-and-services"
 requires = ["gaming/wau-git"]
 dotfiles = ["HOME/.config/wau"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
-
-[[category.item]]
-id = "fuzzylite-git"
-description = "C++ fuzzy logic control library"
-aur = ["fuzzylite-git"]
-why = "Off: a library vcmi needs"
 
 [[category.item]]
 id = "scanmem-rs-git"

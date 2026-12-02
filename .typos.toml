@@ -1,6 +1,4 @@
 [default.extend-words]
 ratatui = "ratatui"
-# osu!lazer
-lazer = "lazer"
 [files]
 extend-exclude = [ "target/", ]
