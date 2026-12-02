@@ -295,6 +295,7 @@ pub fn build(a: &Answers, catalog: &Catalog, hw: &Hardware, ctx: &Context) -> Re
         .resolve(&a.selection(catalog))
         .map_err(Error::Answers)?;
     resolved.aur.extend(a.packages.extra_aur.iter().cloned());
+    resolved.asdeps = catalog.dependency_packages(&a.selection(catalog), &a.asdeps());
     Ok(Builder {
         a,
         hw,
@@ -372,6 +373,9 @@ impl Builder<'_> {
             steps.push(step);
         }
         if let Some(step) = self.commands() {
+            steps.push(step);
+        }
+        if let Some(step) = self.asdeps() {
             steps.push(step);
         }
         steps.push(self.finish());
@@ -834,6 +838,26 @@ impl Builder<'_> {
             title: format!("Set up swap ({})", sw.mode.name()),
             actions,
         }
+    }
+
+    /// Marks the packages of the items picked "as dependencies" (`D` on the Packages
+    /// page), once everything is built; ones that failed to build are skipped.
+    fn asdeps(&self) -> Option<Step> {
+        let pkgs = &self.r.asdeps;
+        if pkgs.is_empty() {
+            return None;
+        }
+        let mut argv = vec![
+            "sh".into(),
+            "-c".into(),
+            "pacman -Qq \"$@\" 2>/dev/null | xargs -r pacman -D --asdeps".into(),
+            "sh".into(),
+        ];
+        argv.extend(pkgs.iter().cloned());
+        Some(Step {
+            title: "Mark packages as dependencies".into(),
+            actions: vec![chroot(argv)],
+        })
     }
 
     fn packages(&self) -> Option<Step> {

@@ -415,6 +415,9 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
             if item.locked {
                 tags.push_str(" always");
             }
+            if w.session.answers.packages.asdeps.contains(&r.to_string()) {
+                tags.push_str(" asdep");
+            }
             if w.config_edited(item) {
                 tags.push_str(" edited");
             }

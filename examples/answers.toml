@@ -107,3 +107,4 @@ cmdline = "nowatchdog quiet"
 # selected = ["aur-helper/paru", "shell/fish", "network/networkmanager"]
 extra = []
 extra_aur = []            # AUR packages; need an AUR helper item
+asdeps = []               # picked items installed as dependencies: ["search/jq"]

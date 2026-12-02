@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- `D` on the Packages page installs the highlighted item as a dependency (`[packages] asdeps`): its packages are marked with `pacman -D --asdeps` once everything is installed and built
 - Locked catalog items (`locked`): always installed, drawn ticked and greyed (`[#] ... always`), and can't be unpicked; bash in Shells is one, as base depends on it
 - Install plan library: package catalog (CachyOS netinstall groups without GUI, plus own categories), answers with validation, hardware probing, bcachefs/ext4/xfs layouts, systemd-boot/limine/GRUB, real and demo runners
 - `cachyinstall plan` prints the install plan as a bash script; `catalog show|check`; unattended installs with `--answers FILE --yes`; `--demo` and `--dry-run`; config file `~/.config/cachyinstall/config.toml`

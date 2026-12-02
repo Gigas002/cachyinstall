@@ -403,6 +403,9 @@ pub struct Resolved {
     pub no_chwd: bool,
     /// Kernel module packages for every kernel.
     pub kernel_modules: BTreeSet<String>,
+    /// Packages to mark as installed as dependencies (filled in by the plan from the
+    /// answers' `asdeps`).
+    pub asdeps: BTreeSet<String>,
 }
 
 impl Catalog {
@@ -494,6 +497,37 @@ impl Catalog {
                 out.insert(req.clone());
                 todo.push(req);
             }
+        }
+        out
+    }
+
+    /// Packages of the picked items in `asdeps` (repository and AUR packages, and the
+    /// PKGBUILDs' directory names), to mark as installed as dependencies. Members of a
+    /// picked meta package are dependencies already.
+    pub fn dependency_packages(
+        &self,
+        selection: &BTreeSet<ItemRef>,
+        asdeps: &BTreeSet<ItemRef>,
+    ) -> BTreeSet<String> {
+        let selection = self.with_requirements(selection);
+        let mut out = BTreeSet::new();
+        for r in asdeps.iter().filter(|r| selection.contains(r)) {
+            let (Some(c), Some(i)) = (self.category(&r.category), self.item(r)) else {
+                continue;
+            };
+            if i.locked
+                || c.metas_of(&i.id)
+                    .any(|m| selection.contains(&ItemRef::new(&c.id, &m.id)))
+            {
+                continue;
+            }
+            out.extend(i.repo_packages().into_iter().map(str::to_owned));
+            out.extend(i.aur.iter().cloned());
+            out.extend(
+                i.pkgbuilds
+                    .iter()
+                    .map(|p| p.path.rsplit('/').next().unwrap_or(&p.path).to_owned()),
+            );
         }
         out
     }

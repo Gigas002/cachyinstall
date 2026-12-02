@@ -1175,3 +1175,25 @@ fn locked_items_stay_picked() {
     w.packages.item = item_at(&w, "bash");
     assert!(screen(&w, 120, 40).contains("[#] bash always"));
 }
+
+#[test]
+fn d_marks_an_item_to_be_installed_as_a_dependency() {
+    let mut w = blank();
+    w.go(Page::Packages);
+    w.packages.on_items = true;
+    w.packages.category = w
+        .package_categories()
+        .iter()
+        .position(|c| c.id == "search")
+        .unwrap();
+    w.packages.item = item_at(&w, "jq");
+    press(&mut w, KeyCode::Char('D'));
+    assert_eq!(w.session.answers.packages.asdeps, ["search/jq"]);
+    assert!(screen(&w, 120, 40).contains("jq asdep"));
+    press(&mut w, KeyCode::Char('D'));
+    assert!(w.session.answers.packages.asdeps.is_empty());
+    // Configs install no package of their own; locked items are dependencies already.
+    w.toggle_asdeps(&ItemRef::new("editors", "helix-config"));
+    w.toggle_asdeps(&ItemRef::new("shells", "bash"));
+    assert!(w.session.answers.packages.asdeps.is_empty());
+}

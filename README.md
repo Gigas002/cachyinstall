@@ -62,7 +62,9 @@ In the TUI: Tab / Shift-Tab move between pages, arrows and Enter edit, Space tog
 saves the answers, F1 lists every key. On the packages page `/` searches every category,
 `f` finds any package in the repositories and the AUR (picks become extra packages), `i`
 shows what the highlighted package depends on, and `c` opens a config item's files,
-already fitted to the machine (monitors, home, name), in an editor before the install.
+already fitted to the machine (monitors, home, name), in an editor before the install;
+`D` installs the highlighted item as a dependency (`pacman -D --asdeps`) instead of
+explicitly.
 Installing asks you to type `yes`; erasing a disk in use (the live USB) is refused. With
 "use existing partitions", the Disks page runs cfdisk on a disk and reads the partitions
 again afterwards.

@@ -1165,6 +1165,35 @@ impl Wizard {
         self.flip_item(r);
     }
 
+    /// Marks an item to be installed as a dependency, or not any more.
+    pub fn toggle_asdeps(&mut self, r: &ItemRef) {
+        let c = &self.session.catalog;
+        let Some(item) = c.item(r).filter(|_| r.category != REQUIRED) else {
+            self.set_status("always installed: pacman decides how", false);
+            return;
+        };
+        if item.locked {
+            self.set_status("already a dependency of the base system", false);
+            return;
+        }
+        if item.repo_packages().is_empty() && item.aur.is_empty() && item.pkgbuilds.is_empty() {
+            self.set_status("this item installs no package of its own", false);
+            return;
+        }
+        let list = &mut self.session.answers.packages.asdeps;
+        let key = r.to_string();
+        if let Some(at) = list.iter().position(|x| *x == key) {
+            list.remove(at);
+            self.set_status("installed explicitly", false);
+        } else {
+            list.push(key);
+            self.set_status(
+                "installed as a dependency (pacman -D --asdeps): pacman -Qdt lists it once nothing needs it",
+                false,
+            );
+        }
+    }
+
     /// Toggles an item; in a single-choice category it becomes the choice. Picking an
     /// item picks what it requires; unpicking one unpicks the items that require it.
     fn flip_item(&mut self, r: &ItemRef) {
@@ -1308,6 +1337,16 @@ impl Wizard {
                 self.start_edit(EditTarget::Extra, v, false);
             }
             KeyCode::Char('f') => self.start_edit(EditTarget::Search, String::new(), false),
+            KeyCode::Char('D') => {
+                let Some(r) = items
+                    .get(p.item)
+                    .filter(|_| p.on_items || !p.filter.is_empty())
+                    .cloned()
+                else {
+                    return;
+                };
+                self.toggle_asdeps(&r);
+            }
             KeyCode::Char('c') | KeyCode::Char('C') => {
                 let Some(r) = items
                     .get(p.item)
@@ -1403,6 +1442,7 @@ Packages page
   /                 search every category
   a                 all / none in the category
   d                 back to the defaults
+  D                 install the highlighted item as a dependency (pacman --asdeps), or not
   e                 extra packages (any repository package, typed)
   f                 find any package in the repositories and the AUR
   i                 what the highlighted package depends on

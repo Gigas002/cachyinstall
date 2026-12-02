@@ -1107,3 +1107,25 @@ fn edited_configs_replace_the_repository_copies() {
     // The other dotfiles of the item still come from the repository.
     has_line(&p, "hyprland-session.target");
 }
+
+#[test]
+fn asdeps_items_are_marked_as_dependencies_at_the_end() {
+    let mut a = answers();
+    a.packages.asdeps = vec!["search/jq".into(), "search/fd".into(), "media/mpv".into()];
+    let p = plan(&a);
+    // mpv isn't picked: nothing to mark for it.
+    let l = has_line(&p, "pacman -D --asdeps");
+    assert!(l.ends_with("sh fd jq"), "{l}");
+    let titles: Vec<&str> = p.steps.iter().map(|s| s.title.as_str()).collect();
+    assert_eq!(titles[titles.len() - 2], "Mark packages as dependencies");
+    no_line(&plan(&answers()), "--asdeps");
+    // Unknown items are refused.
+    a.packages.asdeps = vec!["nope/x".into()];
+    let e = build(&a, &Catalog::builtin(), &Hardware::demo(), &ctx())
+        .unwrap_err()
+        .to_string();
+    assert!(
+        e.contains("`nope/x` in asdeps is not a catalog item"),
+        "{e}"
+    );
+}

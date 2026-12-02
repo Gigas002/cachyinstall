@@ -724,6 +724,10 @@ pub struct Packages {
     /// More AUR packages (need an AUR helper).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub extra_aur: Vec<String>,
+    /// Picked items whose packages are installed as dependencies (`pacman -D --asdeps`),
+    /// `<category>/<item>`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub asdeps: Vec<String>,
 }
 
 impl Default for Answers {
@@ -813,6 +817,15 @@ impl Answers {
             None => catalog.defaults(),
             Some(list) => list.iter().filter_map(|s| ItemRef::parse(s)).collect(),
         }
+    }
+
+    /// The items to install as dependencies.
+    pub fn asdeps(&self) -> BTreeSet<ItemRef> {
+        self.packages
+            .asdeps
+            .iter()
+            .filter_map(|s| ItemRef::parse(s))
+            .collect()
     }
 
     /// Stores a selection.
@@ -1105,6 +1118,12 @@ impl Answers {
                         "package selection `{s}` must look like `category/item`"
                     ));
                 }
+            }
+        }
+        for s in &self.packages.asdeps {
+            match ItemRef::parse(s) {
+                Some(r) if catalog.item(&r).is_some() => {}
+                _ => p.push(format!("`{s}` in asdeps is not a catalog item")),
             }
         }
         for r in catalog.with_requirements(&self.selection(catalog)) {
