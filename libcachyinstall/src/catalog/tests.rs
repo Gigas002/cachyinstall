@@ -595,3 +595,22 @@ members = ["nope"]
         "{e}"
     );
 }
+
+#[test]
+fn builtin_items_are_sorted_by_name() {
+    // In pick-any categories: meta packages first, then by name; sub-items stay under
+    // their item. Pick-one categories keep their order (the default first).
+    let c = Catalog::builtin();
+    for cat in c.categories.iter().filter(|c| c.choice == Choice::Many) {
+        let top: Vec<(bool, String)> = cat
+            .items
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| !cat.is_sub_item(*i))
+            .map(|(_, it)| (it.members.is_empty(), it.display_name().to_lowercase()))
+            .collect();
+        let mut sorted = top.clone();
+        sorted.sort();
+        assert_eq!(top, sorted, "{}", cat.id);
+    }
+}

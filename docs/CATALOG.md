@@ -72,6 +72,9 @@ add-on, not a choice: a checkbox drawn under its choice (`└ tuigreet config` u
 tuigreet). A requirement on a choice makes it the choice (tuigreet's config picks tuigreet
 as the login screen), and picking another choice unpicks the old one with its add-ons.
 
+The built-in catalog keeps the items of `"many"` categories sorted by name, meta packages
+first (a test checks it); `"one"` categories list the default first.
+
 An item with `members` is a meta package or package group (`plasma-meta`, the `gnome`
 group). Its members are drawn under it; picking it picks them all, unpicking it unpicks
 them, and unpicking one member unpicks the meta (which would install it anyway). While the

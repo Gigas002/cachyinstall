@@ -70,6 +70,11 @@ fn value(w: &Wizard, id: FieldId) -> String {
         .value
 }
 
+/// Where the item with this id is in the right pane.
+fn item_at(w: &Wizard, id: &str) -> usize {
+    w.visible_items().iter().position(|r| r.item == id).unwrap()
+}
+
 fn screen(w: &Wizard, width: u16, height: u16) -> String {
     let mut t = Terminal::new(TestBackend::new(width, height)).unwrap();
     t.draw(|f| render::draw(f, w)).unwrap();
@@ -1048,7 +1053,7 @@ fn info_shows_what_a_package_depends_on() {
         .iter()
         .position(|c| c.id == "aur-helper")
         .unwrap();
-    w.packages.item = 1;
+    w.packages.item = item_at(&w, "paru-config");
     press(&mut w, KeyCode::Char('i'));
     assert!(w.request.is_none());
     assert!(
@@ -1069,6 +1074,7 @@ fn config_items_open_in_an_editor_and_edits_can_be_dropped() {
         .position(|c| c.id == "aur-helper")
         .unwrap();
     // paru, then its config.
+    w.packages.item = item_at(&w, "paru");
     press(&mut w, KeyCode::Char('c'));
     assert!(w.request.is_none());
     assert!(
@@ -1076,7 +1082,7 @@ fn config_items_open_in_an_editor_and_edits_can_be_dropped() {
             .as_ref()
             .is_some_and(|(m, _)| m.contains("no config files"))
     );
-    w.packages.item = 1;
+    w.packages.item = item_at(&w, "paru-config");
     assert!(screen(&w, 120, 40).contains("c opens its files"));
     press(&mut w, KeyCode::Char('c'));
     assert_eq!(
