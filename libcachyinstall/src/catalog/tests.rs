@@ -530,3 +530,19 @@ rewrite = [{ file = "HOME/.config/sway/outputs", from = "eDP-1", to = "{monitor}
         assert!(e.contains(msg), "{to}: {e}");
     }
 }
+
+#[test]
+fn no_builtin_item_installs_an_always_installed_package() {
+    let c = Catalog::builtin();
+    let base: Vec<&str> = crate::pacman::BASE.iter().map(|(p, _)| *p).collect();
+    let dupes: Vec<String> = c
+        .categories
+        .iter()
+        .flat_map(|cat| cat.items.iter().map(move |i| (cat, i)))
+        .filter(|(_, i)| {
+            i.repo_packages().iter().any(|p| base.contains(p)) || i.superseded_by.contains(&i.id)
+        })
+        .map(|(cat, i)| format!("{}/{}", cat.id, i.id))
+        .collect();
+    assert!(dupes.is_empty(), "{dupes:?}");
+}

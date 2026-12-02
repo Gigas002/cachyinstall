@@ -225,12 +225,6 @@ selected = true
 why = "On: mounts an installed system and chroots into it, the first thing needed when it doesn't boot"
 
 [[category.item]]
-id = "systemd-boot-manager"
-description = "A simple tool to maintain systemd-boot & systemd-boot entries for CachyOS"
-why = "Installed anyway with systemd-boot; useful only to switch to it later"
-superseded_by = ["systemd-boot-manager"]
-
-[[category.item]]
 id = "cachyos-sysctl-manager"
 description = "Manage linux kernel sysctl options"
 why = "Off: a GUI to tune sysctl; cachyos-settings already sets CachyOS's values"
@@ -1944,12 +1938,6 @@ id = "jq"
 description = "Command-line JSON processor"
 why = "Off: reads JSON in scripts; pick it when scripts need it"
 
-[[category.item]]
-id = "less"
-description = "A terminal based program for viewing text files"
-why = "Off: already always installed; listed for completeness"
-superseded_by = ["less"]
-
 [[category]]
 id = "disk-usage"
 name = "Disk usage"
@@ -2365,12 +2353,6 @@ description = "Pure-Rust git implementation (gix)"
 why = "Off: an alternative git implementation (gix)"
 
 [[category.item]]
-id = "base-devel"
-description = "Basic tools to build Arch Linux packages"
-why = "Off: already always installed; listed for completeness"
-superseded_by = ["base-devel"]
-
-[[category.item]]
 id = "cmake"
 description = "Cross-platform build system generator (many C and C++ projects need it to build)"
 why = "Off: build tools come with what needs them"
@@ -2394,7 +2376,6 @@ why = "Off: a debugger, for developers"
 id = "makepkg-config"
 name = "makepkg config"
 description = "Config from software-and-services"
-requires = ["devtools/base-devel"]
 dotfiles = ["HOME/.config/pacman/makepkg.conf"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 rewrite = [

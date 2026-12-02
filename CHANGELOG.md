@@ -87,6 +87,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- base-devel, less and systemd-boot-manager are no longer also catalog items: base-devel showed twice under Always installed and a third time in Devtools
 - ZFS installs export the pool when they finish, so the new system imports it clean (only a former run's pool was exported before)
 - A paru config that already lists the private PKGBUILD directory under another name no longer gets it added twice
 - nushell scripts are drawn under nushell like its config: an add-on is drawn under the item it requires when the items in between are its add-ons too
