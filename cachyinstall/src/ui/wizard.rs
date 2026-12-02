@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 
 use libcachyinstall::answers::{Layout, RootLogin, Secret};
-use libcachyinstall::catalog::{Choice, ItemRef};
+use libcachyinstall::catalog::{Category, Choice, Item, ItemRef};
 use libcachyinstall::disk;
 use libcachyinstall::plan::{self, Plan};
 use libcachyinstall::runner::Event;
@@ -18,12 +18,20 @@ use crate::app::Session;
 pub enum Request {
     /// Leave the TUI, run nmtui, come back.
     Network,
+    /// Leave the TUI, run cfdisk on this disk, come back and read the disks again.
+    Partition(String),
     /// Run the plan in the background.
     Install(Box<Plan>),
     /// Leave the TUI and print this (dry run).
     PrintAndQuit(String),
     /// Reboot (real installs).
     Reboot,
+    /// Look up what these packages depend on; the title names the item.
+    Info(String, Vec<String>),
+    /// Search the repositories and the AUR.
+    Search(String),
+    /// Copy an item's configs to the live system and open them in an editor.
+    EditConfig(ItemRef),
 }
 
 /// A text being edited.
@@ -50,6 +58,8 @@ pub enum EditTarget {
     SavePath,
     /// The install confirmation word.
     Confirm,
+    /// A package search.
+    Search,
 }
 
 /// A list to pick from.
@@ -67,6 +77,22 @@ pub struct Picker {
     pub index: usize,
     /// Picks, for multi-select.
     pub picked: Option<Vec<bool>>,
+    /// Laid out in columns (long single-choice lists: languages, keymaps, timezones).
+    pub grid: bool,
+}
+
+/// Id of the Packages page's first category, what is always installed.
+pub const REQUIRED: &str = "required";
+
+/// Single-choice lists longer than this are shown as a grid.
+const GRID_FROM: usize = 24;
+
+/// Columns of a grid picker on a screen `width` wide: as many cells of the longest
+/// option as fit in the popup.
+pub fn grid_columns(options: &[String], width: u16) -> usize {
+    let cell = options.iter().map(|o| o.chars().count()).max().unwrap_or(1) + 2;
+    let inner = usize::from(width.saturating_sub(6));
+    (inner / cell.max(1)).max(1)
 }
 
 impl Picker {
@@ -93,8 +119,35 @@ pub enum Popup {
         /// First visible line.
         scroll: usize,
     },
+    /// Results of a package search, to pick from.
+    Search {
+        /// What was searched.
+        query: String,
+        /// What was found.
+        results: Vec<libcachyinstall::query::Found>,
+        /// Picks, one per result.
+        picked: Vec<bool>,
+        /// Highlighted result.
+        index: usize,
+    },
     /// "Really quit?"
     ConfirmQuit,
+    /// "This item makes paru a local repository of PKGBUILDs at ...; fine?"
+    ConfirmPrivate {
+        /// The item to pick once confirmed.
+        item: ItemRef,
+        /// The repository's paru.conf section name.
+        name: String,
+        /// Where its PKGBUILDs will be, in the new system.
+        path: String,
+    },
+    /// "This item needs multilib; turn it on?"
+    ConfirmMultilib {
+        /// The item to pick once confirmed.
+        item: ItemRef,
+        /// The items that need multilib (it and what it requires).
+        needs: Vec<String>,
+    },
     /// "Type yes to erase..."
     ConfirmInstall {
         /// What will be destroyed.
@@ -177,6 +230,10 @@ pub struct Wizard {
     pub install: Option<Install>,
     /// Network state shown on the welcome page.
     pub network: String,
+    /// The user agreed to the private PKGBUILD repository.
+    pub private_ok: bool,
+    /// Terminal width, for grid pickers (set by the run loop).
+    pub width: u16,
     /// The loop should exit.
     pub quit: bool,
     /// For the run loop.
@@ -186,7 +243,9 @@ pub struct Wizard {
 impl Wizard {
     /// A wizard at the welcome page.
     pub fn new(session: Session) -> Self {
-        let selection = session.answers.selection(&session.catalog);
+        let selection = session
+            .catalog
+            .with_requirements(&session.answers.selection(&session.catalog));
         Self {
             session,
             page: Page::Welcome,
@@ -201,6 +260,8 @@ impl Wizard {
             status: None,
             install: None,
             network: String::new(),
+            private_ok: false,
+            width: 80,
             quit: false,
             request: None,
         }
@@ -372,6 +433,13 @@ impl Wizard {
                     e.buffer.split_whitespace().map(str::to_owned).collect();
             }
             EditTarget::SavePath => self.save_answers(&e.buffer),
+            EditTarget::Search => {
+                let q = e.buffer.trim().to_owned();
+                if !q.is_empty() {
+                    self.set_status(format!("searching for {q}..."), false);
+                    self.request = Some(Request::Search(q));
+                }
+            }
             EditTarget::Confirm => {
                 if e.buffer.trim() == "yes" {
                     if let Some(Popup::ConfirmInstall { plan, .. }) = self.popup.take() {
@@ -383,6 +451,77 @@ impl Wizard {
                 }
             }
         }
+    }
+
+    /// Shows what a lookup found about an item's packages.
+    pub fn show_info(
+        &mut self,
+        title: &str,
+        found: Result<Vec<libcachyinstall::query::PackageInfo>, String>,
+    ) {
+        match found {
+            Err(e) => self.set_status(e, true),
+            Ok(v) if v.is_empty() => self.set_status("no such package found", true),
+            Ok(v) => {
+                self.status = None;
+                let mut lines = Vec::new();
+                for p in v {
+                    lines.extend(p.lines());
+                    lines.push(String::new());
+                }
+                self.popup = Some(Popup::Text {
+                    title: format!("{title}: dependencies"),
+                    lines,
+                    scroll: 0,
+                });
+            }
+        }
+    }
+
+    /// Shows search results to pick from; extra packages already picked are ticked.
+    pub fn show_search(
+        &mut self,
+        query: String,
+        found: Result<Vec<libcachyinstall::query::Found>, String>,
+    ) {
+        match found {
+            Err(e) => self.set_status(e, true),
+            Ok(v) if v.is_empty() => self.set_status(format!("nothing found for {query}"), false),
+            Ok(results) => {
+                self.status = None;
+                let p = &self.session.answers.packages;
+                let picked = results
+                    .iter()
+                    .map(|f| if f.aur { &p.extra_aur } else { &p.extra }.contains(&f.name))
+                    .collect();
+                self.popup = Some(Popup::Search {
+                    query,
+                    results,
+                    picked,
+                    index: 0,
+                });
+            }
+        }
+    }
+
+    /// Search picks become extra packages (repository or AUR); unticked ones go.
+    fn apply_search(&mut self, results: &[libcachyinstall::query::Found], picked: &[bool]) {
+        let p = &mut self.session.answers.packages;
+        for (f, on) in results.iter().zip(picked) {
+            let list = if f.aur {
+                &mut p.extra_aur
+            } else {
+                &mut p.extra
+            };
+            let has = list.contains(&f.name);
+            if *on && !has {
+                list.push(f.name.clone());
+            } else if !on && has {
+                list.retain(|x| *x != f.name);
+            }
+        }
+        let n = p.extra.len() + p.extra_aur.len();
+        self.set_status(format!("{n} extra packages"), false);
     }
 
     fn save_answers(&mut self, path: &str) {
@@ -478,7 +617,16 @@ impl Wizard {
     }
 
     fn choose(&mut self, id: FieldId, options: &[String], i: usize) {
-        if id == FieldId::WipeDisk && self.session.hardware.disks.get(i).is_some_and(|d| d.in_use) {
+        let in_use = self.session.hardware.disks.get(i).is_some_and(|d| d.in_use);
+        if id == FieldId::Partition {
+            if in_use {
+                self.set_status("that disk is in use (mounted, or the live system)", true);
+            } else if let Some(d) = self.session.hardware.disks.get(i) {
+                self.request = Some(Request::Partition(d.path.clone()));
+            }
+            return;
+        }
+        if id == FieldId::WipeDisk && in_use {
             self.set_status(
                 "that disk is in use (mounted, or the live system); pick another",
                 true,
@@ -494,6 +642,7 @@ impl Wizard {
         };
         match f.kind {
             Kind::Choice { options, current } => {
+                let grid = options.len() > GRID_FROM;
                 self.popup = Some(Popup::Picker(Picker {
                     field: f.id,
                     title: f.label.clone(),
@@ -501,6 +650,7 @@ impl Wizard {
                     filter: String::new(),
                     index: current,
                     picked: None,
+                    grid,
                 }));
             }
             Kind::Multi { options, picked } => {
@@ -511,6 +661,7 @@ impl Wizard {
                     filter: String::new(),
                     index: 0,
                     picked: Some(picked),
+                    grid: false,
                 }));
             }
             Kind::Text => {
@@ -528,6 +679,24 @@ impl Wizard {
         match id {
             FieldId::Next => self.next_page(true),
             FieldId::Network => self.request = Some(Request::Network),
+            FieldId::Partition => {
+                let options: Vec<String> = self
+                    .session
+                    .hardware
+                    .disks
+                    .iter()
+                    .map(fields::disk_line)
+                    .collect();
+                self.popup = Some(Popup::Picker(Picker {
+                    field: FieldId::Partition,
+                    title: "Partition which disk? (cfdisk)".into(),
+                    options,
+                    filter: String::new(),
+                    index: 0,
+                    picked: None,
+                    grid: false,
+                }));
+            }
             FieldId::SaveAnswers => self.start_edit(
                 EditTarget::SavePath,
                 "cachyinstall-answers.toml".into(),
@@ -592,6 +761,9 @@ impl Wizard {
             if d.format_esp {
                 warnings.push(format!("FORMAT the EFI partition {}", d.esp));
             }
+            if let Some(swap) = &d.swap {
+                warnings.push(format!("FORMAT partition {swap} as swap"));
+            }
         }
         if self.session.demo {
             warnings.push("(demo: nothing is really erased)".into());
@@ -618,6 +790,24 @@ impl Wizard {
         self.page = Page::Install;
         self.status = None;
         self.request = Some(Request::Install(plan));
+    }
+
+    /// The disks after cfdisk ran: the picks of partitions that are gone are dropped.
+    pub fn disks_changed(&mut self, disks: Vec<libcachyinstall::hardware::Disk>) {
+        self.session.hardware.disks = disks;
+        let hw = &self.session.hardware;
+        let exists = |p: &str| hw.partition(p).is_some();
+        let a = &mut self.session.answers;
+        if let Layout::Manual { esp, root, .. } = &mut a.disk {
+            if !exists(esp) {
+                esp.clear();
+            }
+            root.retain(|m| exists(&m.device));
+        }
+        if !exists(&a.swap.partition) {
+            a.swap.partition.clear();
+        }
+        self.set_status("partitions read again", false);
     }
 
     /// Takes an install event.
@@ -689,10 +879,60 @@ impl Wizard {
     fn popup_key(&mut self, k: KeyEvent) {
         let Some(p) = &mut self.popup else { return };
         match p {
+            Popup::Search {
+                results,
+                picked,
+                index,
+                ..
+            } => {
+                let last = results.len().saturating_sub(1);
+                match k.code {
+                    KeyCode::Up | KeyCode::Char('k') => *index = index.saturating_sub(1),
+                    KeyCode::Down | KeyCode::Char('j') => *index = (*index + 1).min(last),
+                    KeyCode::PageUp => *index = index.saturating_sub(15),
+                    KeyCode::PageDown => *index = (*index + 15).min(last),
+                    KeyCode::Home => *index = 0,
+                    KeyCode::End => *index = last,
+                    KeyCode::Char(' ') => {
+                        if let Some(p) = picked.get_mut(*index) {
+                            *p = !*p;
+                        }
+                    }
+                    KeyCode::Enter => {
+                        let (r, p) = (results.clone(), picked.clone());
+                        self.popup = None;
+                        self.apply_search(&r, &p);
+                    }
+                    KeyCode::Esc => self.popup = None,
+                    _ => {}
+                }
+            }
             Popup::ConfirmQuit => match k.code {
                 KeyCode::Char('y') | KeyCode::Enter => self.quit = true,
                 _ => self.popup = None,
             },
+            Popup::ConfirmPrivate { item, .. } => {
+                let item = item.clone();
+                self.popup = None;
+                if matches!(k.code, KeyCode::Char('y') | KeyCode::Enter) {
+                    self.private_ok = true;
+                    // On to the multilib question, if it has one.
+                    self.toggle_item(&item);
+                } else {
+                    self.set_status("not picked", false);
+                }
+            }
+            Popup::ConfirmMultilib { item, .. } => {
+                let item = item.clone();
+                self.popup = None;
+                if matches!(k.code, KeyCode::Char('y') | KeyCode::Enter) {
+                    self.session.answers.multilib = true;
+                    self.flip_item(&item);
+                    self.set_status("multilib turned on (Welcome page)", false);
+                } else {
+                    self.set_status("not picked: multilib stays off", false);
+                }
+            }
             Popup::ConfirmInstall { .. } => {
                 // Typing goes to the confirmation edit; Esc here cancels.
                 if k.code == KeyCode::Esc {
@@ -715,14 +955,23 @@ impl Wizard {
             },
             Popup::Picker(pk) => {
                 let visible = pk.visible();
+                let last = visible.len().saturating_sub(1);
+                // In a grid, Up/Down move a row and Left/Right a cell.
+                let row = if pk.grid {
+                    grid_columns(&pk.options, self.width)
+                } else {
+                    1
+                };
                 match k.code {
                     KeyCode::Esc => self.popup = None,
-                    KeyCode::Up => pk.index = pk.index.saturating_sub(1),
-                    KeyCode::Down => pk.index = (pk.index + 1).min(visible.len().saturating_sub(1)),
-                    KeyCode::PageUp => pk.index = pk.index.saturating_sub(15),
-                    KeyCode::PageDown => {
-                        pk.index = (pk.index + 15).min(visible.len().saturating_sub(1))
-                    }
+                    KeyCode::Up => pk.index = pk.index.saturating_sub(row),
+                    KeyCode::Down => pk.index = (pk.index + row).min(last),
+                    KeyCode::Left if pk.grid => pk.index = pk.index.saturating_sub(1),
+                    KeyCode::Right if pk.grid => pk.index = (pk.index + 1).min(last),
+                    KeyCode::Home => pk.index = 0,
+                    KeyCode::End => pk.index = last,
+                    KeyCode::PageUp => pk.index = pk.index.saturating_sub(15 * row),
+                    KeyCode::PageDown => pk.index = (pk.index + 15 * row).min(last),
                     KeyCode::Char(' ') if pk.picked.is_some() => {
                         if let (Some(picked), Some(&o)) = (&mut pk.picked, visible.get(pk.index)) {
                             picked[o] = !picked[o];
@@ -754,24 +1003,92 @@ impl Wizard {
         }
     }
 
+    /// The categories listed on the packages page, in order: what is always installed,
+    /// then the catalog's.
+    pub fn package_categories(&self) -> Vec<Category> {
+        std::iter::once(self.required_category())
+            .chain(
+                self.session
+                    .catalog
+                    .categories
+                    .iter()
+                    .filter(|c| !c.hidden)
+                    .cloned(),
+            )
+            .collect()
+    }
+
+    /// Every package the installer adds whatever is picked, as a category: the base
+    /// system, kernels, microcode, bootloader and filesystem tools for these answers,
+    /// each with why. Base packages a picked item replaces are listed with no packages.
+    pub fn required_category(&self) -> Category {
+        let a = self.answers();
+        let c = &self.session.catalog;
+        let r = c.resolve(&self.selection).unwrap_or_default();
+        let as_item = |id: String, why: String, packages: Vec<String>| Item {
+            id,
+            description: why,
+            packages: Some(packages),
+            ..Item::default()
+        };
+        let mut items: Vec<Item> = libcachyinstall::pacman::required(
+            &a,
+            &self.session.hardware,
+            &r.replaces,
+            &r.kernel_modules,
+        )
+        .into_iter()
+        .map(|q| as_item(q.package.clone(), q.why, vec![q.package]))
+        .collect();
+        for (p, _) in libcachyinstall::pacman::BASE {
+            if !r.replaces.contains(*p) {
+                continue;
+            }
+            let by: Vec<String> = self
+                .selection
+                .iter()
+                .filter(|s| c.item(s).is_some_and(|i| i.replaces.iter().any(|x| x == p)))
+                .map(ToString::to_string)
+                .collect();
+            items.push(as_item(
+                (*p).to_owned(),
+                format!("Left out: {} replaces it", by.join(", ")),
+                Vec::new(),
+            ));
+        }
+        Category {
+            id: REQUIRED.into(),
+            name: "Always installed".into(),
+            description: "Installed whatever is picked: the base system, the kernels, microcode, the bootloader and filesystem tools for the choices made so far. Items an always-installed package supersedes are drawn under it.".into(),
+            choice: Choice::Many,
+            hidden: false,
+            items,
+        }
+    }
+
     /// Items shown in the right pane of the packages page.
     pub fn visible_items(&self) -> Vec<ItemRef> {
-        let c = &self.session.catalog;
+        let cats = self.package_categories();
         let f = self.packages.filter.to_lowercase();
         if f.is_empty() {
-            return c
-                .categories
-                .get(self.packages.category)
-                .map(|cat| {
-                    cat.items
-                        .iter()
-                        .map(|i| ItemRef::new(&cat.id, &i.id))
-                        .collect()
-                })
-                .unwrap_or_default();
+            let Some(cat) = cats.get(self.packages.category) else {
+                return Vec::new();
+            };
+            let mut v = Vec::new();
+            for i in &cat.items {
+                v.push(ItemRef::new(&cat.id, &i.id));
+                // Under an always-installed package, the items it supersedes.
+                if cat.id == REQUIRED {
+                    for c in &self.session.catalog.categories {
+                        for x in c.items.iter().filter(|x| x.superseded_by.contains(&i.id)) {
+                            v.push(ItemRef::new(&c.id, &x.id));
+                        }
+                    }
+                }
+            }
+            return v;
         }
-        c.categories
-            .iter()
+        cats.iter()
             .flat_map(|cat| cat.items.iter().map(move |i| (cat, i)))
             .filter(|(_, i)| {
                 i.id.contains(&f)
@@ -786,21 +1103,166 @@ impl Wizard {
             .collect()
     }
 
-    /// Toggles an item; in a single-choice category it becomes the choice.
+    /// Toggles an item, asking first when picking it needs the multilib repository and
+    /// that's off.
     pub fn toggle_item(&mut self, r: &ItemRef) {
-        let Some(cat) = self.session.catalog.category(&r.category) else {
+        if r.category == REQUIRED {
+            self.set_status("always installed: it can't be unpicked", false);
+            return;
+        }
+        let c = &self.session.catalog;
+        if c.item(r).is_some_and(|i| i.locked) {
+            self.set_status(
+                "always installed (the base system needs it): it can't be unpicked",
+                false,
+            );
+            return;
+        }
+        if !self.private_ok
+            && !self.selection.contains(r)
+            && let Some(pr) = &c.private_repo
+        {
+            let from_it = c
+                .with_requirements(&BTreeSet::from([r.clone()]))
+                .iter()
+                .filter_map(|x| c.item(x))
+                .any(|i| i.pkgbuilds.iter().any(|p| pr.holds(p)));
+            if from_it {
+                let a = &self.session.answers;
+                let user = if a.user.name.is_empty() {
+                    "<user>"
+                } else {
+                    &a.user.name
+                };
+                self.popup = Some(Popup::ConfirmPrivate {
+                    item: r.clone(),
+                    name: pr.name.clone(),
+                    path: format!(
+                        "/home/{user}/{}/{}/{}",
+                        a.repos_dir(),
+                        libcachyinstall::plan::repo_dir(&pr.repo),
+                        pr.path
+                    ),
+                });
+                return;
+            }
+        }
+        if !self.session.answers.multilib && !self.selection.contains(r) {
+            let needs: Vec<String> = c
+                .with_requirements(&BTreeSet::from([r.clone()]))
+                .iter()
+                .filter(|x| c.item(x).is_some_and(|i| i.multilib))
+                .map(ToString::to_string)
+                .collect();
+            if !needs.is_empty() {
+                self.popup = Some(Popup::ConfirmMultilib {
+                    item: r.clone(),
+                    needs,
+                });
+                return;
+            }
+        }
+        self.flip_item(r);
+    }
+
+    /// Marks an item to be installed as a dependency, or not any more.
+    pub fn toggle_asdeps(&mut self, r: &ItemRef) {
+        let c = &self.session.catalog;
+        let Some(item) = c.item(r).filter(|_| r.category != REQUIRED) else {
+            self.set_status("always installed: pacman decides how", false);
             return;
         };
-        if cat.choice == Choice::One {
-            self.selection.retain(|x| x.category != r.category);
+        if item.locked {
+            self.set_status("already a dependency of the base system", false);
+            return;
+        }
+        if item.repo_packages().is_empty() && item.aur.is_empty() && item.pkgbuilds.is_empty() {
+            self.set_status("this item installs no package of its own", false);
+            return;
+        }
+        let list = &mut self.session.answers.packages.asdeps;
+        let key = r.to_string();
+        if let Some(at) = list.iter().position(|x| *x == key) {
+            list.remove(at);
+            self.set_status("installed explicitly", false);
+        } else {
+            list.push(key);
+            self.set_status(
+                "installed as a dependency (pacman -D --asdeps): pacman -Qdt lists it once nothing needs it",
+                false,
+            );
+        }
+    }
+
+    /// Toggles an item; in a single-choice category it becomes the choice. Picking an
+    /// item picks what it requires; unpicking one unpicks the items that require it.
+    fn flip_item(&mut self, r: &ItemRef) {
+        let catalog = &self.session.catalog;
+        let Some(cat) = catalog.category(&r.category) else {
+            return;
+        };
+        let Some(item) = catalog.item(r) else { return };
+        if cat.is_choice(item) {
+            // The old choice goes, and with it what needed it (its config).
+            let old: Vec<ItemRef> = self
+                .selection
+                .iter()
+                .filter(|x| {
+                    x.category == r.category
+                        && *x != r
+                        && catalog.item(x).is_some_and(|i| cat.is_choice(i))
+                })
+                .cloned()
+                .collect();
+            for o in &old {
+                for d in catalog.dependents(&self.selection, o) {
+                    self.selection.remove(&d);
+                }
+                self.selection.remove(o);
+            }
             self.selection.insert(r.clone());
-        } else if !self.selection.remove(r) {
+        } else if self.selection.contains(r) {
+            let mut gone = catalog.dependents(&self.selection, r);
+            // A meta package's members go with it; a member unpicked unpicks its meta,
+            // which would install it anyway.
+            let related = item
+                .members
+                .iter()
+                .map(|m| ItemRef::new(&cat.id, m))
+                .chain(cat.metas_of(&item.id).map(|m| ItemRef::new(&cat.id, &m.id)));
+            for x in related.filter(|x| self.selection.contains(x)) {
+                gone.extend(catalog.dependents(&self.selection, &x));
+                gone.insert(x);
+            }
+            gone.remove(r);
+            self.selection.remove(r);
+            if !gone.is_empty() {
+                for g in &gone {
+                    self.selection.remove(g);
+                }
+                let msg = if gone.len() > 8 {
+                    format!("also unpicked {} items", gone.len())
+                } else {
+                    let names: Vec<String> = gone.iter().map(ToString::to_string).collect();
+                    format!("also unpicked: {}", names.join(", "))
+                };
+                self.status = Some((msg, false));
+            }
+        } else {
             self.selection.insert(r.clone());
+            for m in &item.members {
+                self.selection.insert(ItemRef::new(&cat.id, m));
+            }
+        }
+        let before = self.selection.len();
+        self.selection = catalog.with_requirements(&self.selection);
+        if self.selection.len() > before {
+            self.status = Some(("picked what it needs too".into(), false));
         }
     }
 
     fn packages_key(&mut self, k: KeyEvent) {
-        let ncat = self.session.catalog.categories.len();
+        let ncat = self.package_categories().len();
         let items = self.visible_items();
         let p = &mut self.packages;
         match k.code {
@@ -840,35 +1302,119 @@ impl Wizard {
                 p.item = 0;
             }
             KeyCode::Char('a') if p.filter.is_empty() => {
-                if let Some(cat) = self.session.catalog.categories.get(p.category).cloned()
+                let at = p.category;
+                if let Some(cat) = self.package_categories().get(at).cloned()
                     && cat.choice == Choice::Many
+                    && cat.id != REQUIRED
                 {
                     let refs: Vec<ItemRef> = cat
                         .items
                         .iter()
+                        .filter(|i| !i.locked)
                         .map(|i| ItemRef::new(&cat.id, &i.id))
                         .collect();
                     let all = refs.iter().all(|r| self.selection.contains(r));
                     for r in refs {
                         if all {
+                            for d in self.session.catalog.dependents(&self.selection, &r) {
+                                self.selection.remove(&d);
+                            }
                             self.selection.remove(&r);
                         } else {
                             self.selection.insert(r);
                         }
                     }
+                    self.selection = self.session.catalog.with_requirements(&self.selection);
                 }
             }
             KeyCode::Char('d') => {
-                self.selection = self.session.catalog.defaults();
+                let c = &self.session.catalog;
+                self.selection = c.with_requirements(&c.defaults());
                 self.set_status("package selection reset to the defaults", false);
             }
             KeyCode::Char('e') => {
                 let v = self.session.answers.packages.extra.join(" ");
                 self.start_edit(EditTarget::Extra, v, false);
             }
+            KeyCode::Char('f') => self.start_edit(EditTarget::Search, String::new(), false),
+            KeyCode::Char('D') => {
+                let Some(r) = items
+                    .get(p.item)
+                    .filter(|_| p.on_items || !p.filter.is_empty())
+                    .cloned()
+                else {
+                    return;
+                };
+                self.toggle_asdeps(&r);
+            }
+            KeyCode::Char('c') | KeyCode::Char('C') => {
+                let Some(r) = items
+                    .get(p.item)
+                    .filter(|_| p.on_items || !p.filter.is_empty())
+                else {
+                    return;
+                };
+                let Some(item) = self
+                    .session
+                    .catalog
+                    .item(r)
+                    .filter(|i| !i.dotfiles.is_empty())
+                else {
+                    self.set_status("this item has no config files", false);
+                    return;
+                };
+                if k.code == KeyCode::Char('c') {
+                    self.request = Some(Request::EditConfig(r.clone()));
+                } else if libcachyinstall::stage::unstage(item, &mut self.session.context) {
+                    self.set_status("edits dropped: the repository's config is installed", false);
+                } else {
+                    self.set_status("not edited", false);
+                }
+            }
+            KeyCode::Char('i') => {
+                if let Some(r) = items
+                    .get(p.item)
+                    .filter(|_| p.on_items || !p.filter.is_empty())
+                {
+                    self.request_info(r);
+                }
+            }
             KeyCode::Char('n') => self.next_page(true),
             _ => {}
         }
+    }
+
+    /// Whether some of `item`'s configs were edited before the install.
+    pub fn config_edited(&self, item: &libcachyinstall::catalog::Item) -> bool {
+        item.dotfiles
+            .iter()
+            .any(|d| self.session.context.staged.contains(d))
+    }
+
+    /// Asks the run loop for the dependencies of an item's packages.
+    fn request_info(&mut self, r: &ItemRef) {
+        let pkgs: Vec<String> = if r.category == REQUIRED {
+            vec![r.item.clone()]
+        } else {
+            match self.session.catalog.item(r) {
+                Some(i) => i
+                    .repo_packages()
+                    .iter()
+                    .map(|s| (*s).to_owned())
+                    .chain(i.aur.iter().cloned())
+                    .collect(),
+                None => Vec::new(),
+            }
+        };
+        if pkgs.is_empty() {
+            self.set_status(
+                "no repository or AUR package here (a config, or built from a PKGBUILD)",
+                false,
+            );
+            return;
+        }
+        self.set_status("looking up dependencies...", false);
+        self.request = Some(Request::Info(r.to_string(), pkgs));
     }
 }
 
@@ -885,6 +1431,8 @@ Keys
 
 Lists
   type              filter
+  arrows            move (long lists are grids: Left/Right too)
+  Home / End        first / last
   Space             pick (multi-select lists)
   Enter             done
 
@@ -894,7 +1442,11 @@ Packages page
   /                 search every category
   a                 all / none in the category
   d                 back to the defaults
-  e                 extra packages (any repository package)
+  D                 install the highlighted item as a dependency (pacman --asdeps), or not
+  e                 extra packages (any repository package, typed)
+  f                 find any package in the repositories and the AUR
+  i                 what the highlighted package depends on
+  c / C             edit the highlighted config before the install / drop the edits
   n                 next page
 
 Text fields

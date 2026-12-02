@@ -2,7 +2,7 @@
 //! Linux console as in a terminal emulator.
 
 use libcachyinstall::answers::{Layout as DiskLayout, RootLogin};
-use libcachyinstall::catalog::Choice;
+use libcachyinstall::catalog::{Choice, ItemRef};
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
@@ -10,7 +10,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Clear, List, ListItem, ListState, Paragraph, Wrap};
 
 use super::fields::{Field, Kind, Page};
-use super::wizard::{EditTarget, Popup, StepState, Wizard};
+use super::wizard::{EditTarget, Picker, Popup, REQUIRED, StepState, Wizard, grid_columns};
 
 const ACCENT: Color = Color::Cyan;
 const WARN: Color = Color::Yellow;
@@ -336,21 +336,25 @@ fn draw_summary(f: &mut Frame, w: &Wizard, area: Rect) {
 fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
     let c = &w.session.catalog;
     let p = &w.packages;
-    let [lists, detail] = Layout::vertical([Constraint::Min(5), Constraint::Length(6)]).areas(area);
+    let [lists, detail] = Layout::vertical([Constraint::Min(5), Constraint::Length(8)]).areas(area);
     let [left, right] =
         Layout::horizontal([Constraint::Length(30), Constraint::Min(20)]).areas(lists);
     let filtering = !p.filter.is_empty();
-    let cats: Vec<ListItem> = c
-        .categories
+    let shown = w.package_categories();
+    let cats: Vec<ListItem> = shown
         .iter()
         .enumerate()
         .map(|(i, cat)| {
             let n = w.selection.iter().filter(|r| r.category == cat.id).count();
-            let text = format!(
-                "{:<22} {n:>2}/{:<2}",
-                truncate(&cat.name, 22),
-                cat.items.len()
-            );
+            let text = if cat.id == REQUIRED {
+                format!("{:<22}   all", truncate(&cat.name, 22))
+            } else {
+                format!(
+                    "{:<22} {n:>2}/{:<2}",
+                    truncate(&cat.name, 22),
+                    cat.items.len()
+                )
+            };
             let style = if i == p.category && !p.on_items && !filtering {
                 hl()
             } else if i == p.category {
@@ -365,19 +369,32 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
     f.render_stateful_widget(List::new(cats).block(block("Categories")), left, &mut cs);
 
     let refs = w.visible_items();
+    // The always-installed category is built for the current answers, not the catalog's.
+    let required = &shown[0];
+    let lookup = |r: &ItemRef| {
+        let cat = if r.category == REQUIRED {
+            Some(required)
+        } else {
+            c.category(&r.category)
+        }?;
+        Some((cat, cat.items.iter().find(|i| i.id == r.item)?))
+    };
+    let in_required = !filtering && shown.get(p.category).is_some_and(|x| x.id == REQUIRED);
     let items: Vec<ListItem> = refs
         .iter()
         .enumerate()
         .map(|(i, r)| {
-            let (Some(cat), Some(item)) = (c.category(&r.category), c.item(r)) else {
+            let Some((cat, item)) = lookup(r) else {
                 return ListItem::new("?");
             };
             let on = w.selection.contains(r);
-            let mark = match (cat.choice, on) {
-                (Choice::One, true) => "(*)",
-                (Choice::One, false) => "( )",
-                (Choice::Many, true) => "[x]",
-                (Choice::Many, false) => "[ ]",
+            let mark = match (cat.id == REQUIRED || item.locked, cat.is_choice(item), on) {
+                (true, ..) if cat.id == REQUIRED && item.repo_packages().is_empty() => "[-]",
+                (true, ..) => "[#]",
+                (false, true, true) => "(*)",
+                (false, true, false) => "( )",
+                (false, false, true) => "[x]",
+                (false, false, false) => "[ ]",
             };
             let mut tags = String::new();
             if !item.aur.is_empty() {
@@ -386,13 +403,40 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
             if !item.pkgbuilds.is_empty() {
                 tags.push_str(" PKGBUILD");
             }
+            if item.multilib {
+                tags.push_str(" multilib");
+            }
+            if let Some(only) = item.only_with() {
+                tags.push_str(&format!(" {only} only"));
+            }
+            if item.gui {
+                tags.push_str(" GUI");
+            }
+            if item.locked {
+                tags.push_str(" always");
+            }
+            if w.session.answers.packages.asdeps.contains(&r.to_string()) {
+                tags.push_str(" asdep");
+            }
+            if w.config_edited(item) {
+                tags.push_str(" edited");
+            }
             let name = if filtering {
                 format!("{}/{}", r.category, item.display_name())
+            } else if in_required && r.category != REQUIRED {
+                // A catalog item an always-installed package supersedes.
+                format!("  └ {} (superseded, {})", item.display_name(), cat.name)
+            } else if cat.is_sub_item(i) {
+                // A config (or other add-on) of the item above it.
+                format!("  └ {}", item.display_name())
             } else {
                 item.display_name().to_owned()
             };
             let style = if i == p.item && (p.on_items || filtering) {
                 hl()
+            } else if item.locked {
+                // Greyed: nothing to change.
+                Style::new().fg(DIM)
             } else {
                 Style::new()
             };
@@ -406,16 +450,14 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
     let title = if filtering {
         format!("Search \"{}\": {} items", p.filter, refs.len())
     } else {
-        c.categories
-            .get(p.category)
-            .map_or_else(String::new, |cat| {
-                let kind = if cat.choice == Choice::One {
-                    "pick one"
-                } else {
-                    "pick any"
-                };
-                format!("{} ({kind})", cat.name)
-            })
+        shown.get(p.category).map_or_else(String::new, |cat| {
+            let kind = if cat.choice == Choice::One {
+                "pick one"
+            } else {
+                "pick any"
+            };
+            format!("{} ({kind})", cat.name)
+        })
     };
     let mut is = ListState::default().with_selected(Some(p.item));
     f.render_stateful_widget(List::new(items).block(block(&title)), right, &mut is);
@@ -426,8 +468,90 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
     } else {
         None
     };
-    if let Some(item) = focused.and_then(|r| c.item(r)) {
-        lines.push(Line::from(item.description.clone()));
+    if let Some((cat, item)) = focused.and_then(lookup) {
+        if cat.id == REQUIRED {
+            let head = if item.repo_packages().is_empty() {
+                ""
+            } else {
+                "Always installed: "
+            };
+            lines.push(Line::from(format!("{head}{}", item.description)));
+        } else {
+            lines.push(Line::from(item.description.clone()));
+            let picked = w
+                .selection
+                .contains(focused.unwrap_or(&ItemRef::new("", "")));
+            if item.locked {
+                lines.push(Line::styled(
+                    "Always installed: the base system depends on it, so it can't be unpicked",
+                    Style::new().fg(DIM),
+                ));
+            } else if !item.why.is_empty() {
+                let on = if item.selected { "On" } else { "Off" };
+                lines.push(Line::styled(
+                    format!("{on} by default: {}", item.why),
+                    Style::new().fg(ACCENT),
+                ));
+            }
+            if !item.superseded_by.is_empty() {
+                let by: Vec<String> = item
+                    .superseded_by
+                    .iter()
+                    .map(|s| match ItemRef::parse(s) {
+                        Some(x) => {
+                            let state = if w.selection.contains(&x) {
+                                "picked"
+                            } else {
+                                "not picked"
+                            };
+                            format!("{s} ({state})")
+                        }
+                        None => format!("{s} (always installed)"),
+                    })
+                    .collect();
+                lines.push(Line::styled(
+                    format!("superseded by: {}", by.join(", ")),
+                    Style::new().fg(DIM),
+                ));
+            }
+            if !item.members.is_empty() {
+                lines.push(Line::styled(
+                    format!(
+                        "Installs {} packages, listed under it: picked, they come as its dependencies",
+                        item.members.len()
+                    ),
+                    Style::new().fg(DIM),
+                ));
+            }
+            for m in cat.metas_of(&item.id) {
+                let state = if w.selection.contains(&ItemRef::new(&cat.id, &m.id)) {
+                    "picked: installed as its dependency"
+                } else {
+                    "not picked: installed on its own"
+                };
+                lines.push(Line::styled(
+                    format!("Part of {} ({state})", m.display_name()),
+                    Style::new().fg(DIM),
+                ));
+            }
+            if item.gui && !picked {
+                lines.push(Line::styled(
+                    "Recommended with a graphical session",
+                    Style::new().fg(DIM),
+                ));
+            }
+            if w.config_edited(item) {
+                lines.push(Line::styled(
+                    "Config edited: the edited copy is installed (C drops it)",
+                    Style::new().fg(ACCENT),
+                ));
+            } else if !item.dotfiles.is_empty() {
+                lines.push(Line::styled(
+                    "c opens its files, fitted to this machine, in an editor",
+                    Style::new().fg(DIM),
+                ));
+            }
+        }
         let mut pk: Vec<String> = item
             .repo_packages()
             .iter()
@@ -454,13 +578,20 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
                 Style::new().fg(DIM),
             ));
         }
-    } else if let Some(cat) = c.categories.get(p.category) {
+    } else if let Some(cat) = shown.get(p.category) {
         lines.push(Line::from(cat.description.clone()));
     }
     let extra = &w.session.answers.packages.extra;
     if !extra.is_empty() {
         lines.push(Line::styled(
             format!("extra packages: {}", extra.join(" ")),
+            Style::new().fg(ACCENT),
+        ));
+    }
+    let extra_aur = &w.session.answers.packages.extra_aur;
+    if !extra_aur.is_empty() {
+        lines.push(Line::styled(
+            format!("extra AUR packages: {}", extra_aur.join(" ")),
             Style::new().fg(ACCENT),
         ));
     }
@@ -544,6 +675,7 @@ fn draw_bottom(f: &mut Frame, w: &Wizard, area: Rect) {
             EditTarget::Extra => "extra packages",
             EditTarget::SavePath => "save answers to",
             EditTarget::Confirm => "type yes",
+            EditTarget::Search => "find package (repositories and AUR)",
         };
         Line::from(vec![
             Span::styled(
@@ -559,11 +691,11 @@ fn draw_bottom(f: &mut Frame, w: &Wizard, area: Rect) {
         )
     } else {
         let help = match w.page {
-            Page::Packages | Page::Install | Page::Summary => "",
+            Page::Packages | Page::Install | Page::Summary => String::new(),
             _ => w
                 .fields()
                 .get(w.cursor[w.page.index()])
-                .map_or("", |x| x.help),
+                .map_or(String::new(), |x| x.help.to_string()),
         };
         Line::styled(format!(" {help}"), Style::new().fg(DIM))
     };
@@ -619,8 +751,41 @@ fn draw_popup(f: &mut Frame, w: &Wizard, p: &Popup) {
             };
             f.render_widget(Paragraph::new(text).block(block("Quit")), r);
         }
+        Popup::ConfirmPrivate { name, path, .. } => {
+            let r = centered(area, 76, 10);
+            f.render_widget(Clear, r);
+            let lines = vec![
+                Line::from(" This is one of the private PKGBUILDs. Picking it clones their"),
+                Line::from(" repository into the new home and, with paru, adds a local"),
+                Line::from(format!(
+                    " [{name}] repository to paru.conf so paru updates them:"
+                )),
+                Line::styled(format!("   {path}"), Style::new().fg(ACCENT)),
+                Line::from(" (the folder is set on the User page)"),
+                Line::from(""),
+                Line::from(" Go ahead? (y/n)"),
+            ];
+            f.render_widget(Paragraph::new(lines).block(block("private PKGBUILDs")), r);
+        }
+        Popup::ConfirmMultilib { needs, .. } => {
+            let r = centered(area, 72, needs.len() as u16 + 8);
+            f.render_widget(Clear, r);
+            let mut lines = vec![
+                Line::from(" You're going to install packages that need the multilib"),
+                Line::from(" repository (32-bit libraries), which is off:"),
+            ];
+            lines.extend(needs.iter().map(|n| {
+                Line::styled(
+                    format!("   {n}"),
+                    Style::new().fg(WARN).add_modifier(Modifier::BOLD),
+                )
+            }));
+            lines.push(Line::from(""));
+            lines.push(Line::from(" Turn multilib on and pick them? (y/n)"));
+            f.render_widget(Paragraph::new(lines).block(block("multilib")), r);
+        }
         Popup::ConfirmInstall { warnings, .. } => {
-            let r = centered(area, 64, warnings.len() as u16 + 6);
+            let r = centered(area, 64, warnings.len() as u16 + 7);
             f.render_widget(Clear, r);
             let mut lines: Vec<Line> = warnings
                 .iter()
@@ -633,6 +798,19 @@ fn draw_popup(f: &mut Frame, w: &Wizard, p: &Popup) {
                 .collect();
             lines.push(Line::from(""));
             lines.push(Line::from(" Type yes and Enter to install; Esc cancels."));
+            // What was typed, in the popup itself: the bottom line is easy to miss.
+            let typed = w
+                .edit
+                .as_ref()
+                .filter(|e| e.target == EditTarget::Confirm)
+                .map_or("", |e| e.buffer.as_str());
+            lines.push(Line::from(vec![
+                Span::raw(" > "),
+                Span::styled(
+                    format!("{typed}_"),
+                    Style::new().fg(ACCENT).add_modifier(Modifier::BOLD),
+                ),
+            ]));
             f.render_widget(Paragraph::new(lines).block(block("Confirm")), r);
         }
         Popup::Text {
@@ -655,6 +833,44 @@ fn draw_popup(f: &mut Frame, w: &Wizard, p: &Popup) {
                 .collect();
             f.render_widget(Paragraph::new(text).block(b), r);
         }
+        Popup::Search {
+            query,
+            results,
+            picked,
+            index,
+        } => {
+            let r = centered(
+                area,
+                area.width.saturating_sub(4),
+                area.height.saturating_sub(2),
+            );
+            f.render_widget(Clear, r);
+            let width = usize::from(r.width.saturating_sub(4));
+            let rows: Vec<ListItem> = results
+                .iter()
+                .zip(picked)
+                .map(|(x, on)| {
+                    let mark = if *on { "[x]" } else { "[ ]" };
+                    let src = if x.aur { " AUR" } else { "" };
+                    let head = format!("{mark} {} {}", x.name, x.version);
+                    let room = width.saturating_sub(head.chars().count() + src.len() + 3);
+                    ListItem::new(Line::from(vec![
+                        Span::raw(head),
+                        Span::styled(src, Style::new().fg(WARN)),
+                        Span::styled(
+                            format!("  {}", truncate(&x.description, room)),
+                            Style::new().fg(DIM),
+                        ),
+                    ]))
+                })
+                .collect();
+            let title = format!("Search \"{query}\": {} found", results.len());
+            let b = block(&title)
+                .title_bottom(" Space pick, Enter done, Esc cancel; AUR ones need an AUR helper ");
+            let mut st = ListState::default().with_selected(Some(*index));
+            f.render_stateful_widget(List::new(rows).block(b).highlight_style(hl()), r, &mut st);
+        }
+        Popup::Picker(pk) if pk.grid => draw_grid(f, pk),
         Popup::Picker(pk) => {
             let visible = pk.visible();
             let h = (visible.len() as u16 + 3).clamp(6, area.height.saturating_sub(4));
@@ -681,5 +897,67 @@ fn draw_popup(f: &mut Frame, w: &Wizard, p: &Popup) {
             let mut s = ListState::default().with_selected(Some(pk.index));
             f.render_stateful_widget(List::new(items).block(block(&title)), r, &mut s);
         }
+    }
+}
+
+/// A long single-choice list in columns, filling the screen: type to narrow it.
+fn draw_grid(f: &mut Frame, pk: &Picker) {
+    let area = f.area();
+    let r = centered(
+        area,
+        area.width.saturating_sub(4),
+        area.height.saturating_sub(2),
+    );
+    f.render_widget(Clear, r);
+    let visible = pk.visible();
+    let cols = grid_columns(&pk.options, area.width);
+    let cell = usize::from(r.width.saturating_sub(2)) / cols;
+    let title = if pk.filter.is_empty() {
+        format!("{} (type to filter; arrows move)", pk.title)
+    } else {
+        format!(
+            "{}  filter: {}_  ({} of {})",
+            pk.title,
+            pk.filter,
+            visible.len(),
+            pk.options.len()
+        )
+    };
+    let b = block(&title).title_bottom(" Enter picks  Esc cancels  Backspace edits the filter ");
+    let inner = b.inner(r);
+    f.render_widget(b, r);
+    let height = usize::from(inner.height).max(1);
+    let sel_row = pk.index / cols;
+    let first = sel_row.saturating_sub(height - 1);
+    let lines: Vec<Line> = visible
+        .chunks(cols)
+        .enumerate()
+        .skip(first)
+        .take(height)
+        .map(|(row, chunk)| {
+            Line::from(
+                chunk
+                    .iter()
+                    .enumerate()
+                    .map(|(c, &o)| {
+                        let text = format!(
+                            " {:<w$}",
+                            truncate(&pk.options[o], cell.saturating_sub(2)),
+                            w = cell.saturating_sub(1)
+                        );
+                        if row * cols + c == pk.index {
+                            Span::styled(text, hl())
+                        } else {
+                            Span::raw(text)
+                        }
+                    })
+                    .collect::<Vec<_>>(),
+            )
+        })
+        .collect();
+    if lines.is_empty() {
+        f.render_widget(Paragraph::new(" nothing matches"), inner);
+    } else {
+        f.render_widget(Paragraph::new(lines), inner);
     }
 }

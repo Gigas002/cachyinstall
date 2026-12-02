@@ -97,6 +97,58 @@ pub struct Hardware {
     pub keymaps: Vec<String>,
     /// Timezones. Empty: anything goes.
     pub timezones: Vec<String>,
+    /// Connected monitors, laptop panel first.
+    pub monitors: Vec<Monitor>,
+}
+
+/// A connected display.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Monitor {
+    /// Connector name, as compositors call it (`DP-3`, `eDP-1`).
+    pub name: String,
+    /// Preferred mode (`2560x1440`); empty when unknown.
+    pub mode: String,
+}
+
+/// Monitors from `/sys/class/drm` entries: `(entry name, status, modes)`, where the
+/// entry is `card<N>-<connector>` and `modes` lists the preferred mode first.
+pub fn parse_drm(entries: &[(String, String, String)]) -> Vec<Monitor> {
+    let mut v: Vec<Monitor> = entries
+        .iter()
+        .filter(|(_, status, _)| status.trim() == "connected")
+        .filter_map(|(entry, _, modes)| {
+            let (card, name) = entry.split_once('-')?;
+            card.strip_prefix("card")?.parse::<u32>().ok()?;
+            Some(Monitor {
+                name: name.to_owned(),
+                mode: modes.lines().next().unwrap_or("").trim().to_owned(),
+            })
+        })
+        .collect();
+    // Laptop panels (eDP, LVDS, DSI) first, then by name.
+    v.sort_by_key(|m| {
+        let internal = ["eDP", "LVDS", "DSI"].iter().any(|p| m.name.starts_with(p));
+        (!internal, m.name.clone())
+    });
+    v.dedup_by(|a, b| a.name == b.name);
+    v
+}
+
+/// Connected monitors, from `/sys/class/drm`; none when it can't be read.
+pub fn probe_monitors() -> Vec<Monitor> {
+    let Ok(dir) = std::fs::read_dir("/sys/class/drm") else {
+        return Vec::new();
+    };
+    let entries: Vec<(String, String, String)> = dir
+        .filter_map(std::result::Result::ok)
+        .filter_map(|e| {
+            let name = e.file_name().to_string_lossy().into_owned();
+            let status = std::fs::read_to_string(e.path().join("status")).ok()?;
+            let modes = std::fs::read_to_string(e.path().join("modes")).unwrap_or_default();
+            Some((name, status, modes))
+        })
+        .collect();
+    parse_drm(&entries)
 }
 
 impl Hardware {
@@ -200,6 +252,16 @@ impl Hardware {
             ]
             .map(String::from)
             .to_vec(),
+            monitors: vec![
+                Monitor {
+                    name: "eDP-1".into(),
+                    mode: "2560x1600".into(),
+                },
+                Monitor {
+                    name: "DP-2".into(),
+                    mode: "3840x2160".into(),
+                },
+            ],
         }
     }
 }
@@ -416,7 +478,7 @@ pub fn probe_lists() -> (Vec<String>, Vec<String>, Vec<String>) {
 
 /// Probes the real machine.
 pub fn probe() -> Result<Hardware> {
-    let disks = parse_lsblk(&run(LSBLK)?)?;
+    let disks = probe_disks()?;
     let cpuinfo = read("/proc/cpuinfo")?;
     let ld = run(&["/lib/ld-linux-x86-64.so.2", "--help"]).unwrap_or_default();
     let (locales, keymaps, timezones) = probe_lists();
@@ -428,7 +490,13 @@ pub fn probe() -> Result<Hardware> {
         locales,
         keymaps,
         timezones,
+        monitors: probe_monitors(),
     })
+}
+
+/// The disks and their partitions, as `lsblk` sees them now (after partitioning).
+pub fn probe_disks() -> Result<Vec<Disk>> {
+    parse_lsblk(&run(LSBLK)?)
 }
 
 #[cfg(test)]

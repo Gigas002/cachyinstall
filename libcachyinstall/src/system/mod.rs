@@ -1,11 +1,13 @@
 //! Contents of the configuration files the installer writes into the new system.
 
 use crate::answers::{Answers, Filesystem};
+use crate::hardware::CpuVendor;
 
-/// Groups the user joins: CachyOS Calamares' `users.conf` `defaultGroups`.
-pub const USER_GROUPS: &[&str] = &[
-    "wheel", "rfkill", "sys", "users", "lp", "video", "network", "storage", "audio",
-];
+/// Groups the user joins. Only `wheel` (sudo): CachyOS Calamares' `users.conf` also adds
+/// rfkill, sys, users, lp, video, network, storage and audio, groups from before
+/// systemd-logind, which now grants the seat's user access to those devices (see the Arch
+/// wiki's "Users and groups", pre-systemd groups).
+pub const USER_GROUPS: &[&str] = &["wheel"];
 
 /// Where the bcachefs module check is installed in the new system.
 pub const BCACHEFS_CHECK_PATH: &str = "/usr/local/lib/cachyinstall/bcachefs-dkms-check";
@@ -36,11 +38,11 @@ Exec = /usr/local/lib/cachyinstall/bcachefs-dkms-check
 /// base system). Catalog items add their own.
 pub const BASE_SERVICES: &[&str] = &["systemd-timesyncd.service", "fstrim.timer"];
 
-/// mkinitcpio HOOKS, by CachyOS's rules: no systemd hook with bcachefs (its hook needs
-/// the udev-based init, and unlocks encrypted roots), no `kms`.
+/// mkinitcpio HOOKS, by CachyOS's rules: no systemd hook with bcachefs or ZFS (their
+/// hooks need the udev-based init; bcachefs's unlocks encrypted roots), no `kms`.
 pub fn mkinitcpio_hooks(fs: Filesystem, plymouth: bool) -> Vec<&'static str> {
     let mut h = match fs {
-        Filesystem::Bcachefs => vec![
+        Filesystem::Bcachefs | Filesystem::Zfs => vec![
             "base",
             "udev",
             "autodetect",
@@ -51,7 +53,7 @@ pub fn mkinitcpio_hooks(fs: Filesystem, plymouth: bool) -> Vec<&'static str> {
             "keymap",
             "consolefont",
         ],
-        Filesystem::Ext4 | Filesystem::Xfs => vec![
+        Filesystem::Ext4 | Filesystem::Xfs | Filesystem::Btrfs => vec![
             "base",
             "systemd",
             "autodetect",
@@ -67,6 +69,11 @@ pub fn mkinitcpio_hooks(fs: Filesystem, plymouth: bool) -> Vec<&'static str> {
     }
     if fs == Filesystem::Bcachefs {
         h.push("bcachefs");
+    }
+    if fs == Filesystem::Zfs {
+        // ZFS imports and mounts the pool itself and has no fsck.
+        h.extend(["zfs", "filesystems"]);
+        return h;
     }
     h.extend(["filesystems", "fsck"]);
     h
@@ -85,11 +92,78 @@ pub fn mkinitcpio_conf(fs: Filesystem, plymouth: bool) -> String {
     s
 }
 
-/// The kernel command line besides `root=` (and `rw`).
-pub fn kernel_params(a: &Answers, plymouth: bool) -> String {
-    let mut p: Vec<&str> = a.boot.cmdline.split_whitespace().collect();
-    if plymouth && !p.contains(&"splash") {
-        p.push("splash");
+/// btrfs subvolumes (CachyOS Calamares' layout) and where they are mounted. No `@tmp`:
+/// /tmp is a tmpfs. `@swap` holds the swap file, when there is one: a swap file can't be
+/// in a subvolume that gets snapshotted.
+pub fn btrfs_subvolumes(swap_file: bool) -> Vec<(&'static str, &'static str)> {
+    let mut v = vec![
+        ("@", "/"),
+        ("@home", "/home"),
+        ("@root", "/root"),
+        ("@srv", "/srv"),
+        ("@cache", "/var/cache"),
+        ("@log", "/var/log"),
+    ];
+    if swap_file {
+        v.push(("@swap", "/swap"));
+    }
+    v
+}
+
+/// The ZFS pool, as CachyOS's Calamares names it.
+pub const ZFS_POOL: &str = "zpcachyos";
+
+/// The ZFS root dataset.
+pub const ZFS_ROOT: &str = "zpcachyos/ROOT/cos/root";
+
+/// ZFS datasets after the root, with their mount points (CachyOS Calamares' layout).
+pub const ZFS_DATASETS: &[(&str, &str)] = &[
+    ("zpcachyos/ROOT/cos/home", "/home"),
+    ("zpcachyos/ROOT/cos/varcache", "/var/cache"),
+    ("zpcachyos/ROOT/cos/varlog", "/var/log"),
+];
+
+/// How the kernel finds the root, for bootloaders whose entries the installer writes
+/// (Limine): the @ subvolume on btrfs, the root dataset on ZFS. sdboot-manage and
+/// grub-mkconfig work it out themselves.
+pub fn root_param(fs: Filesystem, uuid: &str) -> String {
+    match fs {
+        Filesystem::Btrfs => format!("root=UUID={uuid} rootflags=subvol=/@"),
+        Filesystem::Zfs => format!("zfs={ZFS_ROOT}"),
+        _ => format!("root=UUID={uuid}"),
+    }
+}
+
+/// The kernel command line besides `root=` (and `rw`): the typed parameters, splash,
+/// zswap, `amd_pstate` on AMD and `mitigations=off`.
+pub fn kernel_params(a: &Answers, cpu: CpuVendor, plymouth: bool) -> String {
+    let mut p: Vec<String> = a
+        .boot
+        .cmdline
+        .split_whitespace()
+        .map(str::to_owned)
+        .collect();
+    if plymouth && !p.iter().any(|x| x == "splash") {
+        p.push("splash".into());
+    }
+    let mut auto: Vec<String> = a
+        .swap
+        .kernel_params()
+        .split_whitespace()
+        .map(str::to_owned)
+        .collect();
+    if cpu == CpuVendor::Amd && !a.boot.amd_pstate.is_empty() {
+        auto.push(format!("amd_pstate={}", a.boot.amd_pstate));
+    }
+    if a.boot.mitigations_off {
+        auto.push("mitigations=off".into());
+    }
+    // What the user typed wins over the same parameter set here.
+    for z in auto {
+        let key = z.split('=').next().unwrap_or(&z).to_owned();
+        if !p.iter().any(|x| x.split('=').next() == Some(key.as_str())) {
+            p.push(z);
+        }
     }
     p.join(" ")
 }
@@ -156,9 +230,35 @@ pub struct FstabEntry {
     pub pass: u8,
 }
 
-/// The root entry. Multi-device bcachefs uses `OLD_BLKID_UUID=`, so systemd leaves the
-/// device lookup to the bcachefs mount helper (bcachefs-mount(8)).
-pub fn root_entry(fs: Filesystem, uuid: &str, members: usize) -> FstabEntry {
+/// The root entries: `/`, and on btrfs every other subvolume. Multi-device bcachefs uses
+/// `OLD_BLKID_UUID=`, so systemd leaves the device lookup to the bcachefs mount helper
+/// (bcachefs-mount(8)).
+pub fn root_entries(
+    fs: Filesystem,
+    uuid: &str,
+    members: usize,
+    swap_file: bool,
+    btrfs_options: &str,
+) -> Vec<FstabEntry> {
+    match fs {
+        // ZFS mounts its datasets itself.
+        Filesystem::Zfs => return Vec::new(),
+        Filesystem::Btrfs => {}
+        _ => return vec![root_entry(fs, uuid, members)],
+    }
+    btrfs_subvolumes(swap_file)
+        .into_iter()
+        .map(|(sv, at)| FstabEntry {
+            source: format!("UUID={uuid}"),
+            target: at.into(),
+            fstype: "btrfs".into(),
+            options: format!("subvol=/{sv},{btrfs_options}"),
+            pass: 0,
+        })
+        .collect()
+}
+
+fn root_entry(fs: Filesystem, uuid: &str, members: usize) -> FstabEntry {
     let source = if fs == Filesystem::Bcachefs && members > 1 {
         format!("OLD_BLKID_UUID={uuid}")
     } else {
@@ -185,6 +285,32 @@ pub fn esp_entry(uuid: &str) -> FstabEntry {
     }
 }
 
+/// Where the swap file goes (zswap + swap file).
+pub const SWAP_FILE: &str = "/swapfile";
+
+/// The swap file of a btrfs root, in its own subvolume.
+pub const BTRFS_SWAP_FILE: &str = "/swap/swapfile";
+
+/// Where the swap file goes on `fs`.
+pub fn swap_file(fs: Filesystem) -> &'static str {
+    if fs == Filesystem::Btrfs {
+        BTRFS_SWAP_FILE
+    } else {
+        SWAP_FILE
+    }
+}
+
+/// A swap entry: a partition's `UUID=...` or the swap file.
+pub fn swap_entry(source: &str) -> FstabEntry {
+    FstabEntry {
+        source: source.to_owned(),
+        target: "none".into(),
+        fstype: "swap".into(),
+        options: "defaults".into(),
+        pass: 0,
+    }
+}
+
 /// `/etc/fstab`, with `/tmp` on tmpfs (what CachyOS's fstab module does on SSDs).
 pub fn fstab(entries: &[FstabEntry]) -> String {
     let mut s = String::from(
@@ -198,6 +324,38 @@ pub fn fstab(entries: &[FstabEntry]) -> String {
     }
     s.push_str("tmpfs /tmp tmpfs defaults,noatime,mode=1777 0 0\n");
     s
+}
+
+/// Replaces every occurrence of each `from` with its `to`, all in one pass: text a
+/// pair put in is never replaced again, and at one position the first pair wins.
+pub fn replace_all(text: &str, pairs: &[(String, String)]) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    'outer: while i < text.len() {
+        for (from, to) in pairs {
+            if !from.is_empty() && text[i..].starts_with(from.as_str()) {
+                out.push_str(to);
+                i += from.len();
+                continue 'outer;
+            }
+        }
+        let c = text[i..].chars().next().expect("i is on a char boundary");
+        out.push(c);
+        i += c.len_utf8();
+    }
+    out
+}
+
+/// `template` with its `{name}` placeholders filled from `vars`; `None` when one has no
+/// value.
+pub fn fill(template: &str, vars: &[(&str, Option<String>)]) -> Option<String> {
+    let mut s = template.to_owned();
+    for (k, v) in vars {
+        if s.contains(k) {
+            s = s.replace(k, v.as_deref()?);
+        }
+    }
+    Some(s)
 }
 
 /// Sets `KEY="value"` in a shell-style config file, replacing an existing (or
@@ -251,11 +409,11 @@ pub fn limine_conf(machine_id: &str) -> String {
 /// `/etc/default/limine`. `BOOT_ORDER` lists the kernels in the order they were picked:
 /// limine-entry-tool's default (`*`) keeps insertion order, which put the LTS kernel
 /// first.
-pub fn limine_default(root_uuid: &str, params: &str, kernels: &[String]) -> String {
+pub fn limine_default(root: &str, params: &str, kernels: &[String]) -> String {
     let mut order: Vec<&str> = kernels.iter().map(String::as_str).collect();
     order.extend(["*", "*fallback", "Snapshots"]);
     format!(
-        "ESP_PATH=\"/boot\"\nKERNEL_CMDLINE[default]+=\"root=UUID={root_uuid} rw {params}\"\nBOOT_ORDER=\"{}\"\n",
+        "ESP_PATH=\"/boot\"\nKERNEL_CMDLINE[default]+=\"{root} rw {params}\"\nBOOT_ORDER=\"{}\"\n",
         order.join(", ")
     )
 }

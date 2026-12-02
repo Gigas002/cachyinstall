@@ -1,6 +1,7 @@
 [default.extend-words]
 ratatui = "ratatui"
-# osu!lazer
-lazer = "lazer"
+# GNOME package names and descriptions
+thumbnailers = "thumbnailers"
+Pn = "Pn"
 [files]
 extend-exclude = [ "target/", ]

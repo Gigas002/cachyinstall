@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use libcachyinstall::answers::{Answers, Layout};
 use libcachyinstall::catalog::{Catalog, ItemRef};
 use libcachyinstall::hardware::Hardware;
@@ -9,7 +11,7 @@ use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use super::fields::{FieldId, Page};
 use super::render;
-use super::wizard::{Popup, Request, StepState, Wizard};
+use super::wizard::{Popup, REQUIRED, Request, StepState, Wizard};
 use crate::app::Session;
 
 const EXAMPLE: &str = include_str!("../../../examples/answers.toml");
@@ -24,6 +26,7 @@ fn session(answers: Answers) -> Session {
             machine_id: "0".repeat(32),
             root_uuid: "00000000-0000-4000-8000-000000000000".into(),
             run_dir: "/run/cachyinstall".into(),
+            staged: Vec::new(),
         },
         demo: true,
         dry_run: false,
@@ -65,6 +68,11 @@ fn value(w: &Wizard, id: FieldId) -> String {
         .find(|f| f.id == id)
         .expect("field")
         .value
+}
+
+/// Where the item with this id is in the right pane.
+fn item_at(w: &Wizard, id: &str) -> usize {
+    w.visible_items().iter().position(|r| r.item == id).unwrap()
 }
 
 fn screen(w: &Wizard, width: u16, height: u16) -> String {
@@ -223,6 +231,12 @@ fn encryption_shows_passphrases_and_checks_they_match() {
 #[test]
 fn bcachefs_choices_use_default_for_unset() {
     let mut w = ready();
+    // siphash by default.
+    assert_eq!(
+        w.session.answers.bcachefs.str_hash.as_deref(),
+        Some("siphash")
+    );
+    w.session.answers.bcachefs.str_hash = None;
     w.go(Page::Filesystem);
     focus(&mut w, FieldId::BcStrHash);
     assert_eq!(value(&w, FieldId::BcStrHash), "default");
@@ -280,19 +294,44 @@ fn passwords_must_match() {
 fn single_choice_categories_keep_one_pick() {
     let mut w = blank();
     w.go(Page::Packages);
-    // AUR helper is the first category; paru is its second item.
-    press(&mut w, KeyCode::Right);
+    let dm = w
+        .package_categories()
+        .iter()
+        .position(|c| c.id == "display-manager")
+        .unwrap();
+    w.packages.category = dm;
+    w.packages.on_items = true;
+    // tuigreet is the second item.
     press(&mut w, KeyCode::Down);
     press(&mut w, KeyCode::Char(' '));
-    let helpers: Vec<&ItemRef> = w
+    let picked: Vec<&ItemRef> = w
         .selection
         .iter()
-        .filter(|r| r.category == "aur-helper")
+        .filter(|r| r.category == "display-manager")
         .collect();
-    assert_eq!(helpers, [&ItemRef::new("aur-helper", "paru")]);
+    assert_eq!(picked, [&ItemRef::new("display-manager", "tuigreet")]);
     // Toggling it again keeps it (a single choice can't be empty).
     press(&mut w, KeyCode::Char(' '));
+    assert!(
+        w.selection
+            .contains(&ItemRef::new("display-manager", "tuigreet"))
+    );
+    // Its config is a checkbox next to it, not a choice.
+    assert!(screen(&w, 100, 30).contains("[ ]   └ tuigreet config"));
+}
+
+#[test]
+fn aur_helpers_are_checkboxes_and_paru_is_preferred() {
+    let mut w = blank();
+    // paru is picked by default.
     assert!(w.selection.contains(&ItemRef::new("aur-helper", "paru")));
+    w.toggle_item(&ItemRef::new("aur-helper", "yay"));
+    let r = w.session.catalog.resolve(&w.selection).unwrap();
+    assert_eq!(
+        r.aur_helper,
+        Some(libcachyinstall::catalog::AurHelper::Paru)
+    );
+    assert!(r.packages.contains("yay") && r.packages.contains("paru"));
 }
 
 #[test]
@@ -300,22 +339,26 @@ fn all_none_and_defaults() {
     let mut w = blank();
     w.go(Page::Packages);
     let apps = w
-        .session
-        .catalog
-        .categories
+        .package_categories()
         .iter()
-        .position(|c| c.id == "apps")
+        .position(|c| c.id == "disk-usage")
         .unwrap();
     w.packages.category = apps;
-    let n = w.session.catalog.categories[apps].items.len();
+    let n = w.package_categories()[apps].items.len();
     press(&mut w, KeyCode::Char('a'));
     assert_eq!(
-        w.selection.iter().filter(|r| r.category == "apps").count(),
+        w.selection
+            .iter()
+            .filter(|r| r.category == "disk-usage")
+            .count(),
         n
     );
     press(&mut w, KeyCode::Char('a'));
     assert_eq!(
-        w.selection.iter().filter(|r| r.category == "apps").count(),
+        w.selection
+            .iter()
+            .filter(|r| r.category == "disk-usage")
+            .count(),
         0
     );
     press(&mut w, KeyCode::Char('d'));
@@ -327,11 +370,11 @@ fn search_spans_categories_and_esc_clears_it() {
     let mut w = blank();
     w.go(Page::Packages);
     press(&mut w, KeyCode::Char('/'));
-    typing(&mut w, "steam");
+    typing(&mut w, "fish");
     press(&mut w, KeyCode::Enter);
     let found = w.visible_items();
-    assert!(found.iter().any(|r| r.category == "g-gaming"));
-    assert!(found.iter().any(|r| r.category == "g-tools"));
+    assert!(found.iter().any(|r| r.category == "shells"));
+    assert!(found.iter().any(|r| r.category == "shell"));
     press(&mut w, KeyCode::Char(' '));
     assert!(w.selection.contains(&found[0]));
     press(&mut w, KeyCode::Esc);
@@ -382,6 +425,16 @@ fn install_needs_yes_typed() {
             .any(|x| x == "ERASE the whole disk /dev/sda")
     );
     typing(&mut w, "no");
+    // The typed word shows in the popup, not only on the bottom line.
+    let popup_rows: Vec<String> = screen(&w, 100, 30)
+        .lines()
+        .filter(|l| l.contains(" > "))
+        .map(str::to_owned)
+        .collect();
+    assert!(
+        popup_rows.iter().any(|l| l.contains(" > no_")),
+        "{popup_rows:?}"
+    );
     press(&mut w, KeyCode::Enter);
     assert!(w.popup.is_none() && w.install.is_none());
 
@@ -561,10 +614,45 @@ fn ext4_and_xfs_take_their_own_extra_mkfs_arguments() {
 }
 
 #[test]
+fn every_filesystem_has_its_format_menu() {
+    use libcachyinstall::answers::Filesystem;
+    let mut w = ready();
+    w.go(Page::Filesystem);
+    w.session.answers.filesystem = Filesystem::Ext4;
+    focus(&mut w, FieldId::Ext4BlockSize);
+    press(&mut w, KeyCode::Right);
+    assert_eq!(w.session.answers.ext4.block_size.as_deref(), Some("1024"));
+    focus(&mut w, FieldId::Ext4Journal);
+    press(&mut w, KeyCode::Enter);
+    assert!(!w.session.answers.ext4.journal);
+    w.session.answers.filesystem = Filesystem::Xfs;
+    focus(&mut w, FieldId::XfsReflink);
+    press(&mut w, KeyCode::Enter);
+    assert!(!w.session.answers.xfs.reflink);
+    w.session.answers.filesystem = Filesystem::Btrfs;
+    assert_eq!(value(&w, FieldId::BtrfsCompress), "zstd");
+    focus(&mut w, FieldId::BtrfsCompress);
+    press(&mut w, KeyCode::Left);
+    assert_eq!(w.session.answers.btrfs.compression, "none");
+    focus(&mut w, FieldId::BtrfsCsum);
+    press(&mut w, KeyCode::Right);
+    assert_eq!(w.session.answers.btrfs.checksum.as_deref(), Some("crc32c"));
+    // ZFS: pool properties, no mkfs arguments.
+    w.session.answers.filesystem = Filesystem::Zfs;
+    assert!(w.fields().iter().all(|f| f.id != FieldId::MkfsExtra));
+    focus(&mut w, FieldId::ZfsAshift);
+    press(&mut w, KeyCode::Right);
+    assert_eq!(w.session.answers.zfs.ashift, "13");
+    focus(&mut w, FieldId::ZfsAtime);
+    press(&mut w, KeyCode::Right);
+    assert_eq!(w.session.answers.zfs.atime, "on");
+}
+
+#[test]
 fn home_folders_are_named_on_the_user_page() {
     let mut w = ready();
     w.go(Page::User);
-    assert_eq!(value(&w, FieldId::HomeDir(1)), "Downloads");
+    assert_eq!(value(&w, FieldId::HomeDir(1)), "downloads");
     focus(&mut w, FieldId::HomeDir(5));
     press(&mut w, KeyCode::Enter);
     typing(&mut w, "Muzyka");
@@ -577,4 +665,654 @@ fn home_folders_are_named_on_the_user_page() {
             .iter()
             .all(|f| !matches!(f.id, FieldId::HomeDir(_)))
     );
+}
+
+#[test]
+fn picking_follows_requirements_both_ways() {
+    let text = r#"
+[[category]]
+id = "editors"
+name = "Editors"
+
+[[category.item]]
+id = "helix"
+
+[[category.item]]
+id = "helix-config"
+packages = []
+requires = ["editors/helix"]
+"#;
+    let mut s = session(Answers::default());
+    s.catalog = Catalog::parse(text, "test").unwrap();
+    let mut w = Wizard::new(s);
+    let helix = ItemRef::new("editors", "helix");
+    let config = ItemRef::new("editors", "helix-config");
+    w.toggle_item(&config);
+    assert!(w.selection.contains(&helix) && w.selection.contains(&config));
+    // Unpicking the program unpicks its config.
+    w.toggle_item(&helix);
+    assert!(w.selection.is_empty(), "{:?}", w.selection);
+    assert!(
+        w.status
+            .as_ref()
+            .is_some_and(|(m, _)| m.contains("editors/helix-config"))
+    );
+    // The config alone can go.
+    w.toggle_item(&config);
+    w.toggle_item(&config);
+    assert_eq!(w.selection, BTreeSet::from([helix]));
+    // Drawn under the program it belongs to.
+    w.go(Page::Packages);
+    w.packages.category = 1;
+    assert!(screen(&w, 100, 30).contains("[ ]   └ helix-config"));
+}
+
+#[test]
+fn a_config_follows_its_single_choice_program() {
+    let mut w = blank();
+    let tuigreet = ItemRef::new("display-manager", "tuigreet");
+    let config = ItemRef::new("display-manager", "tuigreet-config");
+    // Picking tuigreet's config makes tuigreet the login screen.
+    w.toggle_item(&config);
+    assert!(w.selection.contains(&tuigreet) && w.selection.contains(&config));
+    assert!(
+        !w.selection
+            .contains(&ItemRef::new("display-manager", "none"))
+    );
+    // The config alone can go, keeping the choice.
+    w.toggle_item(&config);
+    assert!(w.selection.contains(&tuigreet) && !w.selection.contains(&config));
+    w.toggle_item(&config);
+    // Another choice: tuigreet's config goes with tuigreet.
+    w.toggle_item(&ItemRef::new("display-manager", "regreet"));
+    assert!(!w.selection.contains(&tuigreet) && !w.selection.contains(&config));
+    assert!(w.session.catalog.resolve(&w.selection).is_ok());
+}
+
+#[test]
+fn kernels_are_checkboxes_with_module_packages_and_source_builds() {
+    let mut w = blank();
+    w.go(Page::Boot);
+    focus(&mut w, FieldId::Kernel(1));
+    press(&mut w, KeyCode::Char(' '));
+    focus(&mut w, FieldId::Kernel(0));
+    press(&mut w, KeyCode::Enter);
+    // Unpicking the default leaves the LTS kernel only; the order is the pick order.
+    assert_eq!(w.session.answers.boot.kernels, ["linux-cachyos-lts"]);
+    focus(&mut w, FieldId::Kernel(0));
+    press(&mut w, KeyCode::Char(' '));
+    assert_eq!(
+        w.session.answers.boot.kernels,
+        ["linux-cachyos-lts", "linux-cachyos"]
+    );
+    focus(&mut w, FieldId::KernelModule(0));
+    press(&mut w, KeyCode::Char(' '));
+    assert_eq!(w.session.answers.boot.modules, ["nvidia-open"]);
+    focus(&mut w, FieldId::SourceKernel(0));
+    press(&mut w, KeyCode::Char(' '));
+    // A private PKGBUILD: asked once.
+    assert!(matches!(w.popup, Some(Popup::ConfirmPrivate { .. })));
+    press(&mut w, KeyCode::Char('y'));
+    assert!(
+        w.selection
+            .contains(&ItemRef::new("kernel-source", "linux-cachyos-bcachefs"))
+    );
+    let s = screen(&w, 120, 60);
+    assert!(s.contains("linux-cachyos-lts") && s.contains("[x]"), "{s}");
+    assert!(s.contains("built from source"), "{s}");
+}
+
+#[test]
+fn swap_fields_follow_the_kind() {
+    let mut w = blank();
+    w.go(Page::Filesystem);
+    assert_eq!(value(&w, FieldId::ZramSize), "ram");
+    focus(&mut w, FieldId::SwapKind);
+    press(&mut w, KeyCode::Right);
+    assert_eq!(value(&w, FieldId::SwapKind), "zswap + swap partition");
+    assert_eq!(value(&w, FieldId::SwapSize), "8192");
+    focus(&mut w, FieldId::SwapSize);
+    press(&mut w, KeyCode::Enter);
+    press_ctrl_u_and_type(&mut w, "x");
+    assert!(
+        w.status
+            .as_ref()
+            .is_some_and(|(m, err)| *err && m.contains("MiB"))
+    );
+    // Existing partitions: pick the swap partition instead of a size.
+    w.session.answers.disk = Layout::Manual {
+        esp: String::new(),
+        format_esp: false,
+        root: vec![],
+    };
+    assert!(!w.fields().iter().any(|f| f.id == FieldId::SwapSize));
+    assert_eq!(value(&w, FieldId::SwapPartition), "(pick)");
+}
+
+fn press_ctrl_u_and_type(w: &mut Wizard, s: &str) {
+    w.key(KeyEvent::new(KeyCode::Char('u'), KeyModifiers::CONTROL));
+    typing(w, s);
+    press(w, KeyCode::Enter);
+}
+
+#[test]
+fn long_choices_open_as_a_filterable_grid() {
+    let mut s = session(Answers::default());
+    s.hardware.timezones = (0..300).map(|i| format!("Zone/City{i:03}")).collect();
+    s.hardware.timezones.push("UTC".into());
+    let mut w = Wizard::new(s);
+    w.width = 100;
+    w.go(Page::Locale);
+    focus(&mut w, FieldId::Timezone);
+    press(&mut w, KeyCode::Enter);
+    let Some(Popup::Picker(pk)) = &w.popup else {
+        panic!("{:?}", w.popup)
+    };
+    assert!(pk.grid);
+    let cols = super::wizard::grid_columns(&pk.options, 100);
+    assert!(cols >= 5, "{cols} columns");
+    let start = pk.index;
+    press(&mut w, KeyCode::Down);
+    press(&mut w, KeyCode::Right);
+    let Some(Popup::Picker(pk)) = &w.popup else {
+        panic!()
+    };
+    assert_eq!(pk.index, (start + cols + 1).min(300));
+    // Typing narrows it; the screen shows how many are left.
+    w.popup = None;
+    press(&mut w, KeyCode::Enter);
+    typing(&mut w, "city12");
+    let sc = screen(&w, 100, 30);
+    assert!(sc.contains("filter: city12_  (10 of 301)"), "{sc}");
+    assert!(
+        sc.contains("Zone/City120") && sc.contains("Zone/City129"),
+        "{sc}"
+    );
+    press(&mut w, KeyCode::Right);
+    press(&mut w, KeyCode::Enter);
+    assert_eq!(w.session.answers.locale.timezone, "Zone/City121");
+    // Short lists stay plain lists.
+    focus(&mut w, FieldId::Keymap);
+    press(&mut w, KeyCode::Enter);
+    assert!(matches!(&w.popup, Some(Popup::Picker(pk)) if !pk.grid));
+}
+
+#[test]
+fn environment_variables_are_added_edited_and_removed() {
+    let mut w = blank();
+    w.session.answers.environment.truncate(1);
+    w.go(Page::User);
+    assert_eq!(value(&w, FieldId::EnvVar(0)), "PATH=$HOME/.local/bin:$PATH");
+    focus(&mut w, FieldId::EnvVar(1));
+    press(&mut w, KeyCode::Enter);
+    typing(&mut w, "EDITOR=helix");
+    press(&mut w, KeyCode::Enter);
+    assert_eq!(w.session.answers.environment[1], "EDITOR=helix");
+    focus(&mut w, FieldId::EnvVar(2));
+    press(&mut w, KeyCode::Enter);
+    typing(&mut w, "bad line");
+    press(&mut w, KeyCode::Enter);
+    assert!(
+        w.status
+            .as_ref()
+            .is_some_and(|(m, err)| *err && m.contains("KEY=value"))
+    );
+    assert_eq!(w.session.answers.environment.len(), 2);
+    focus(&mut w, FieldId::EnvVar(0));
+    press(&mut w, KeyCode::Enter);
+    press_ctrl_u_and_type(&mut w, "");
+    assert_eq!(w.session.answers.environment, ["EDITOR=helix"]);
+}
+
+#[test]
+fn multilib_items_ask_before_turning_it_on() {
+    let mut w = blank();
+    let steam = ItemRef::new("gaming", "steam");
+    w.toggle_item(&steam);
+    assert!(
+        matches!(&w.popup, Some(Popup::ConfirmMultilib { needs, .. }) if needs == &["gaming/steam"])
+    );
+    assert!(screen(&w, 100, 30).contains("Turn multilib on and pick them? (y/n)"));
+    press(&mut w, KeyCode::Char('n'));
+    assert!(!w.selection.contains(&steam) && !w.session.answers.multilib);
+    w.toggle_item(&steam);
+    press(&mut w, KeyCode::Char('y'));
+    assert!(w.selection.contains(&steam) && w.session.answers.multilib);
+    // On now: no more questions.
+    w.toggle_item(&steam);
+    w.toggle_item(&steam);
+    assert!(w.popup.is_none() && w.selection.contains(&steam));
+}
+
+#[test]
+fn private_pkgbuilds_ask_once_and_show_where_they_go() {
+    let mut w = blank();
+    w.session.answers.user.name = "gigas".into();
+    let tgrs = ItemRef::new("social", "tgrs-git");
+    w.toggle_item(&tgrs);
+    let Some(Popup::ConfirmPrivate { path, name, .. }) = &w.popup else {
+        panic!("{:?}", w.popup)
+    };
+    assert_eq!(name, "private");
+    assert_eq!(
+        path,
+        "/home/gigas/documents/repos/software-and-services/PKGBUILDs/private"
+    );
+    press(&mut w, KeyCode::Char('n'));
+    assert!(!w.selection.contains(&tgrs));
+    w.toggle_item(&tgrs);
+    press(&mut w, KeyCode::Char('y'));
+    assert!(w.selection.contains(&tgrs));
+    // Not asked again.
+    let concord = ItemRef::new("social", "concord-client");
+    w.toggle_item(&concord);
+    assert!(w.popup.is_none() && w.selection.contains(&concord));
+    // The folder is on the User page, and follows the documents folder by default.
+    w.go(Page::User);
+    assert_eq!(value(&w, FieldId::ReposDir), "~/documents/repos");
+    w.session.answers.home_dirs.documents = "docs".into();
+    assert_eq!(value(&w, FieldId::ReposDir), "~/docs/repos");
+    focus(&mut w, FieldId::ReposDir);
+    press(&mut w, KeyCode::Enter);
+    press_ctrl_u_and_type(&mut w, "~/src/");
+    assert_eq!(w.session.answers.repos_dir, "src");
+}
+
+#[test]
+fn cfdisk_runs_on_a_picked_disk_and_partitions_are_read_again() {
+    let mut w = blank();
+    w.go(Page::Disk);
+    focus(&mut w, FieldId::DiskMode);
+    press(&mut w, KeyCode::Right);
+    focus(&mut w, FieldId::Partition);
+    press(&mut w, KeyCode::Enter);
+    assert!(matches!(&w.popup, Some(Popup::Picker(pk)) if pk.field == FieldId::Partition));
+    // The live USB (/dev/sdc, last) is refused.
+    press(&mut w, KeyCode::End);
+    press(&mut w, KeyCode::Enter);
+    assert!(w.request.is_none());
+    assert!(w.status.as_ref().is_some_and(|(_, err)| *err));
+    press(&mut w, KeyCode::Enter);
+    typing(&mut w, "sda");
+    press(&mut w, KeyCode::Enter);
+    assert_eq!(w.request, Some(Request::Partition("/dev/sda".into())));
+    // Picks of partitions that are gone are dropped.
+    w.session.answers.disk = Layout::Manual {
+        esp: "/dev/nvme0n1p1".into(),
+        format_esp: false,
+        root: vec![
+            libcachyinstall::answers::Member::new("/dev/nvme0n1p4"),
+            libcachyinstall::answers::Member::new("/dev/sda1"),
+        ],
+    };
+    let mut disks = w.session.hardware.disks.clone();
+    disks[0].partitions.pop();
+    w.disks_changed(disks);
+    let Layout::Manual { esp, root, .. } = &w.session.answers.disk else {
+        panic!()
+    };
+    assert_eq!(esp, "/dev/nvme0n1p1");
+    assert!(root.is_empty(), "{root:?}");
+}
+
+#[test]
+fn source_kernels_are_only_on_the_boot_page() {
+    let mut w = blank();
+    w.go(Page::Packages);
+    assert!(
+        w.package_categories()
+            .iter()
+            .all(|c| c.id != "kernel-source")
+    );
+    w.packages.filter = "bcachefs".into();
+    assert!(
+        w.visible_items()
+            .iter()
+            .all(|r| r.category != "kernel-source")
+    );
+    w.go(Page::Boot);
+    assert!(screen(&w, 100, 40).contains("linux-cachyos-bcachefs"));
+}
+
+#[test]
+fn always_installed_packages_come_first_with_what_they_supersede() {
+    let text = r#"
+[[category]]
+id = "hardware"
+name = "Hardware"
+
+[[category.item]]
+id = "hwinfo"
+why = "chwd does its job"
+superseded_by = ["chwd"]
+"#;
+    let mut s = session(Answers::default());
+    s.catalog = Catalog::parse(text, "test").unwrap();
+    let mut w = Wizard::new(s);
+    w.go(Page::Packages);
+    let cats = w.package_categories();
+    assert_eq!(cats[0].id, REQUIRED);
+    let refs = w.visible_items();
+    let chwd = refs.iter().position(|r| r.item == "chwd").unwrap();
+    assert_eq!(refs[chwd + 1], ItemRef::new("hardware", "hwinfo"));
+    let shown = screen(&w, 120, 60);
+    assert!(shown.contains("[#] base"), "{shown}");
+    assert!(shown.contains("└ hwinfo (superseded, Hardware)"), "{shown}");
+    // Can't be unpicked; 'a' leaves the selection alone.
+    w.toggle_item(&ItemRef::new(REQUIRED, "base"));
+    press(&mut w, KeyCode::Char('a'));
+    assert!(w.selection.is_empty());
+    // The superseded item can still be picked from there.
+    w.packages.on_items = true;
+    w.packages.item = chwd + 1;
+    press(&mut w, KeyCode::Char(' '));
+    assert!(w.selection.contains(&ItemRef::new("hardware", "hwinfo")));
+    let shown = screen(&w, 120, 60);
+    assert!(
+        shown.contains("Off by default: chwd does its job"),
+        "{shown}"
+    );
+    assert!(
+        shown.contains("superseded by: chwd (always installed)"),
+        "{shown}"
+    );
+}
+
+#[test]
+fn replaced_base_packages_are_listed_as_left_out() {
+    let mut w = blank();
+    w.go(Page::Packages);
+    let req = w.required_category();
+    let sudo = req.items.iter().find(|i| i.id == "sudo").unwrap();
+    assert!(sudo.repo_packages().is_empty());
+    assert!(
+        sudo.description.contains("sudo/sudo-rs replaces it"),
+        "{}",
+        sudo.description
+    );
+    assert!(screen(&w, 120, 60).contains("[-] sudo"));
+}
+
+#[test]
+fn search_any_package_and_pick_repo_and_aur_results() {
+    let mut w = blank();
+    w.session.demo = true;
+    w.toggle_item(&ItemRef::new("aur-helper", "paru"));
+    w.go(Page::Packages);
+    press(&mut w, KeyCode::Char('f'));
+    typing(&mut w, "abc");
+    press(&mut w, KeyCode::Enter);
+    assert_eq!(w.request.take(), Some(Request::Search("abc".into())));
+    let found = w.session.package_search("abc");
+    w.show_search("abc".into(), found);
+    assert!(screen(&w, 120, 40).contains("Search \"abc\": 3 found"));
+    press(&mut w, KeyCode::Char(' '));
+    press(&mut w, KeyCode::Down);
+    press(&mut w, KeyCode::Char(' '));
+    press(&mut w, KeyCode::Enter);
+    let p = &w.session.answers.packages;
+    assert_eq!(p.extra, ["abc"]);
+    assert_eq!(p.extra_aur, ["abc-git"]);
+    // AUR picks need a helper; searching again shows them ticked, unticking removes them.
+    assert!(
+        w.problems()
+            .iter()
+            .any(|m| m.contains("AUR packages need an AUR helper"))
+    );
+    let found = w.session.package_search("abc");
+    w.show_search("abc".into(), found);
+    press(&mut w, KeyCode::Char(' '));
+    press(&mut w, KeyCode::Enter);
+    assert!(w.session.answers.packages.extra.is_empty());
+    assert_eq!(w.session.answers.packages.extra_aur, ["abc-git"]);
+}
+
+#[test]
+fn info_shows_what_a_package_depends_on() {
+    let mut w = blank();
+    w.session.demo = true;
+    w.go(Page::Packages);
+    w.packages.on_items = true;
+    press(&mut w, KeyCode::Char('i'));
+    let Some(Request::Info(title, pkgs)) = w.request.take() else {
+        panic!("no info request");
+    };
+    assert_eq!(
+        (title.as_str(), pkgs.as_slice()),
+        ("required/base", ["base".to_owned()].as_slice())
+    );
+    let found = w.session.package_info(&pkgs);
+    w.show_info(&title, found);
+    let shown = screen(&w, 100, 30);
+    assert!(
+        shown.contains("required/base: dependencies") && shown.contains("depends on:"),
+        "{shown}"
+    );
+    // A config has no package of its own.
+    w.popup = None;
+    w.packages.category = w
+        .package_categories()
+        .iter()
+        .position(|c| c.id == "aur-helper")
+        .unwrap();
+    w.packages.item = item_at(&w, "paru-config");
+    press(&mut w, KeyCode::Char('i'));
+    assert!(w.request.is_none());
+    assert!(
+        w.status
+            .as_ref()
+            .is_some_and(|(m, _)| m.contains("no repository or AUR package"))
+    );
+}
+
+#[test]
+fn config_items_open_in_an_editor_and_edits_can_be_dropped() {
+    let mut w = blank();
+    w.go(Page::Packages);
+    w.packages.on_items = true;
+    w.packages.category = w
+        .package_categories()
+        .iter()
+        .position(|c| c.id == "aur-helper")
+        .unwrap();
+    // paru, then its config.
+    w.packages.item = item_at(&w, "paru");
+    press(&mut w, KeyCode::Char('c'));
+    assert!(w.request.is_none());
+    assert!(
+        w.status
+            .as_ref()
+            .is_some_and(|(m, _)| m.contains("no config files"))
+    );
+    w.packages.item = item_at(&w, "paru-config");
+    assert!(screen(&w, 120, 40).contains("c opens its files"));
+    press(&mut w, KeyCode::Char('c'));
+    assert_eq!(
+        w.request.take(),
+        Some(Request::EditConfig(ItemRef::new(
+            "aur-helper",
+            "paru-config"
+        )))
+    );
+    // As if it had been edited: marked, and C forgets it.
+    let run = tempfile::tempdir().unwrap();
+    w.session.context.run_dir = run.path().display().to_string();
+    w.session.context.staged.push("HOME/.config/paru".into());
+    let shown = screen(&w, 120, 40);
+    assert!(
+        shown.contains("edited") && shown.contains("Config edited"),
+        "{shown}"
+    );
+    press(&mut w, KeyCode::Char('C'));
+    assert!(w.session.context.staged.is_empty());
+    press(&mut w, KeyCode::Char('C'));
+    assert!(w.status.as_ref().is_some_and(|(m, _)| m == "not edited"));
+}
+
+#[test]
+fn a_meta_package_ticks_its_members_and_a_member_unticks_it() {
+    let mut w = blank();
+    let meta = ItemRef::new("plasma", "plasma-meta");
+    let kwin = ItemRef::new("plasma", "kwin");
+    w.toggle_item(&meta);
+    let members = w.session.catalog.item(&meta).unwrap().members.len();
+    assert!(members > 20);
+    assert_eq!(
+        w.selection
+            .iter()
+            .filter(|r| r.category == "plasma")
+            .count(),
+        members + 1
+    );
+    // Only the meta package is installed: the rest come as its dependencies.
+    let r = w.session.catalog.resolve(&w.selection).unwrap();
+    assert!(r.packages.contains("plasma-meta") && !r.packages.contains("kwin"));
+    // Unpicking a member unpicks the meta; the other members stay, as packages.
+    w.toggle_item(&kwin);
+    assert!(!w.selection.contains(&meta) && !w.selection.contains(&kwin));
+    assert_eq!(
+        w.selection
+            .iter()
+            .filter(|r| r.category == "plasma")
+            .count(),
+        members - 1
+    );
+    let r = w.session.catalog.resolve(&w.selection).unwrap();
+    assert!(r.packages.contains("plasma-desktop") && !r.packages.contains("plasma-meta"));
+    // Unpicking the meta unpicks every member.
+    w.toggle_item(&meta);
+    w.toggle_item(&meta);
+    assert_eq!(
+        w.selection
+            .iter()
+            .filter(|r| r.category == "plasma")
+            .count(),
+        0
+    );
+}
+
+#[test]
+fn locked_items_stay_picked() {
+    let mut w = blank();
+    let bash = ItemRef::new("shells", "bash");
+    assert!(w.selection.contains(&bash));
+    w.toggle_item(&bash);
+    assert!(w.selection.contains(&bash));
+    assert!(
+        w.status
+            .as_ref()
+            .is_some_and(|(m, _)| m.contains("can't be unpicked"))
+    );
+    // All/none leaves it alone.
+    w.go(Page::Packages);
+    w.packages.category = w
+        .package_categories()
+        .iter()
+        .position(|c| c.id == "shells")
+        .unwrap();
+    press(&mut w, KeyCode::Char('a'));
+    press(&mut w, KeyCode::Char('a'));
+    assert!(w.selection.contains(&bash));
+    w.packages.on_items = true;
+    w.packages.item = item_at(&w, "bash");
+    assert!(screen(&w, 120, 40).contains("[#] bash always"));
+}
+
+#[test]
+fn d_marks_an_item_to_be_installed_as_a_dependency() {
+    let mut w = blank();
+    w.go(Page::Packages);
+    w.packages.on_items = true;
+    w.packages.category = w
+        .package_categories()
+        .iter()
+        .position(|c| c.id == "search")
+        .unwrap();
+    w.packages.item = item_at(&w, "jq");
+    press(&mut w, KeyCode::Char('D'));
+    assert_eq!(w.session.answers.packages.asdeps, ["search/jq"]);
+    assert!(screen(&w, 120, 40).contains("jq asdep"));
+    press(&mut w, KeyCode::Char('D'));
+    assert!(w.session.answers.packages.asdeps.is_empty());
+    // Configs install no package of their own; locked items are dependencies already.
+    w.toggle_asdeps(&ItemRef::new("editors", "helix-config"));
+    w.toggle_asdeps(&ItemRef::new("shells", "bash"));
+    assert!(w.session.answers.packages.asdeps.is_empty());
+}
+
+#[test]
+fn scheduler_and_priorities_are_chosen_on_the_boot_page() {
+    let mut w = blank();
+    w.go(Page::Packages);
+    assert!(
+        w.package_categories()
+            .iter()
+            .all(|c| c.id != "scheduler" && c.id != "ananicy")
+    );
+    w.go(Page::Boot);
+    let shown = screen(&w, 120, 60);
+    assert!(
+        shown.contains("CPU scheduler") && shown.contains("scx_lavd"),
+        "{shown}"
+    );
+    assert!(shown.contains("Process priorities"), "{shown}");
+    let f = w
+        .fields()
+        .into_iter()
+        .find(|f| f.label == "CPU scheduler")
+        .unwrap();
+    let crate::ui::fields::Kind::Choice { options, .. } = &f.kind else {
+        panic!("not a choice");
+    };
+    let bpfland = options.iter().position(|o| o == "scx_bpfland").unwrap();
+    crate::ui::fields::set_choice(&mut w, f.id, options, bpfland);
+    assert!(
+        w.selection
+            .contains(&ItemRef::new("scheduler", "scx_bpfland"))
+    );
+    assert!(!w.selection.contains(&ItemRef::new("scheduler", "scx_lavd")));
+}
+
+#[test]
+fn editor_prefers_editor_over_visual() {
+    use std::ffi::OsString;
+    let env = |pairs: &'static [(&'static str, &'static str)]| {
+        move |k: &str| {
+            pairs
+                .iter()
+                .find(|(n, _)| *n == k)
+                .map(|(_, v)| OsString::from(*v))
+        }
+    };
+    let both = env(&[("EDITOR", "hx -c x"), ("VISUAL", "zeditor")]);
+    assert_eq!(super::pick_editor(both).unwrap(), ["hx", "-c", "x"]);
+    let visual = env(&[("EDITOR", " "), ("VISUAL", "zeditor")]);
+    assert_eq!(super::pick_editor(visual).unwrap(), ["zeditor"]);
+    assert_eq!(super::pick_editor(env(&[])), None);
+}
+
+#[test]
+fn boot_page_tunes_the_kernel_and_the_journal() {
+    let mut w = blank();
+    w.go(Page::Boot);
+    let shown = screen(&w, 160, 70);
+    for s in [
+        "AMD P-State",
+        "guided",
+        "No CPU mitigations",
+        "Split lock slowdown",
+        "500M",
+    ] {
+        assert!(shown.contains(s), "{s}: {shown}");
+    }
+    let field =
+        |w: &Wizard, label: &str| w.fields().into_iter().find(|f| f.label == label).unwrap();
+    let f = field(&w, "AMD P-State");
+    let crate::ui::fields::Kind::Choice { options, .. } = &f.kind else {
+        panic!("not a choice");
+    };
+    crate::ui::fields::set_choice(&mut w, f.id, options, 0);
+    assert_eq!(w.session.answers.boot.amd_pstate, "");
+    crate::ui::fields::set_choice(&mut w, f.id, options, 2);
+    assert_eq!(w.session.answers.boot.amd_pstate, "active");
 }

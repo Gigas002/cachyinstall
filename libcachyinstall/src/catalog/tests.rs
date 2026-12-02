@@ -68,8 +68,8 @@ fn builtin_catalog_is_valid() {
     // The defaults resolve without problems: the installer starts from them.
     let r = c.resolve(&c.defaults()).unwrap();
     assert!(r.packages.contains("networkmanager"));
-    assert_eq!(r.login_shell.as_deref(), Some("/bin/bash"));
-    assert_eq!(r.aur_helper, None);
+    assert_eq!(r.login_shell.as_deref(), Some("/usr/bin/nu"));
+    assert_eq!(r.aur_helper, Some(AurHelper::Paru));
 }
 
 #[test]
@@ -248,4 +248,383 @@ fn control_characters_in_shown_text_are_refused() {
         "[[category]]\nid = \"x\"\nname = \"X\\u001b[31m\"\n[[category.item]]\nid = \"htop\"\n";
     let e = Catalog::parse(toml, "catalog").unwrap_err().to_string();
     assert!(e.contains("category `x`"), "{e}");
+}
+
+const REQUIRES: &str = r#"
+[[category]]
+id = "login"
+name = "Login shell"
+choice = "one"
+
+[[category.item]]
+id = "bash"
+packages = []
+selected = true
+
+[[category.item]]
+id = "fish"
+packages = []
+login_shell = "/bin/fish"
+requires = ["shells/fish"]
+
+[[category]]
+id = "shells"
+name = "Shells"
+
+[[category.item]]
+id = "fish"
+
+[[category]]
+id = "editors"
+name = "Editors"
+
+[[category.item]]
+id = "helix"
+
+[[category.item]]
+id = "helix-config"
+packages = []
+requires = ["editors/helix", "login/fish"]
+"#;
+
+#[test]
+fn requirements_are_added_and_dependents_found() {
+    let c = Catalog::parse(REQUIRES, "test").unwrap();
+    // A requirement in a single-choice category becomes its choice.
+    let all = c.with_requirements(&sel(&["login/bash", "editors/helix-config"]));
+    assert!(all.contains(&ItemRef::new("login", "fish")));
+    assert!(!all.contains(&ItemRef::new("login", "bash")));
+    let text = REQUIRES.replace(r#", "login/fish"]"#, "]");
+    let c = Catalog::parse(&text, "test").unwrap();
+    let picked = sel(&["login/fish", "editors/helix-config"]);
+    let all = c.with_requirements(&picked);
+    assert!(all.contains(&ItemRef::new("shells", "fish")));
+    assert!(all.contains(&ItemRef::new("editors", "helix")));
+    let r = c.resolve(&picked).unwrap();
+    assert!(r.packages.contains("fish") && r.packages.contains("helix"));
+    assert_eq!(r.login_shell.as_deref(), Some("/bin/fish"));
+    let deps = c.dependents(&all, &ItemRef::new("shells", "fish"));
+    assert_eq!(deps, sel(&["login/fish"]));
+    let deps = c.dependents(&all, &ItemRef::new("editors", "helix"));
+    assert_eq!(deps, sel(&["editors/helix-config"]));
+}
+
+#[test]
+fn broken_requirements_are_refused() {
+    for (req, msg) in [
+        ("nope/x", "not in the catalog"),
+        ("editors/helix-config", "requires itself"),
+        ("bad", "not in the catalog"),
+    ] {
+        let text = REQUIRES.replace(
+            r#"["editors/helix", "login/fish"]"#,
+            &format!("[\"{req}\"]"),
+        );
+        let e = Catalog::parse(&text, "test").unwrap_err().to_string();
+        assert!(e.contains(msg), "{req}: {e}");
+    }
+}
+
+#[test]
+fn dotfiles_need_a_repo_and_safe_paths() {
+    let base = r#"
+dotfiles_repo = "https://example.org/dots.git"
+dotfiles_root = "dotfiles"
+
+[[category]]
+id = "editors"
+name = "Editors"
+
+[[category.item]]
+id = "helix"
+
+[[category.item]]
+id = "helix-config"
+requires = ["editors/helix"]
+dotfiles = ["HOME/.config/helix", "etc/helix"]
+"#;
+    let c = Catalog::parse(base, "test").unwrap();
+    let item = c.item(&ItemRef::new("editors", "helix-config")).unwrap();
+    // Dotfiles alone install no package named after the item.
+    assert!(item.repo_packages().is_empty());
+    let r = c.resolve(&sel(&["editors/helix-config"])).unwrap();
+    assert_eq!(r.dotfiles, ["HOME/.config/helix", "etc/helix"]);
+    assert_eq!(
+        r.dotfiles_source,
+        Some(("https://example.org/dots.git".into(), "dotfiles".into()))
+    );
+    assert!(r.packages.contains("helix"));
+    // Nothing picked with dotfiles: no source.
+    assert_eq!(
+        c.resolve(&sel(&["editors/helix"])).unwrap().dotfiles_source,
+        None
+    );
+    for (from, to, msg) in [
+        ("HOME/.config/helix\"", "../x\"", "relative path inside"),
+        ("HOME/.config/helix\"", "/etc/x\"", "relative path inside"),
+        ("HOME/.config/helix\"", "HOME\"", "relative path inside"),
+        ("https://example.org", "http://example.org", "https://"),
+        (
+            "dotfiles_root = \"dotfiles\"",
+            "dotfiles_root = \"../x\"",
+            "dotfiles_root",
+        ),
+        (
+            "dotfiles_repo = \"https://example.org/dots.git\"",
+            "",
+            "no dotfiles_repo",
+        ),
+    ] {
+        let e = Catalog::parse(&base.replace(from, to), "test")
+            .unwrap_err()
+            .to_string();
+        assert!(e.contains(msg), "{to}: {e}");
+    }
+}
+
+#[test]
+fn private_repo_is_found_from_picked_pkgbuilds() {
+    let text = r#"
+[private_repo]
+name = "private"
+repo = "https://example.org/r.git"
+path = "PKGBUILDs/private"
+
+[[category]]
+id = "x"
+name = "X"
+
+[[category.item]]
+id = "mine"
+pkgbuilds = [{ repo = "https://example.org/r.git", path = "PKGBUILDs/private/mine" }]
+
+[[category.item]]
+id = "public"
+pkgbuilds = [{ repo = "https://example.org/r.git", path = "PKGBUILDs/public" }]
+"#;
+    let c = Catalog::parse(text, "test").unwrap();
+    assert!(c.resolve(&sel(&["x/mine"])).unwrap().private_repo.is_some());
+    assert!(
+        c.resolve(&sel(&["x/public"]))
+            .unwrap()
+            .private_repo
+            .is_none()
+    );
+    let e = Catalog::parse(
+        &text.replace("name = \"private\"", "name = \"Pri vate\""),
+        "t",
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(e.contains("private_repo name"), "{e}");
+    let e = Catalog::parse(
+        &text.replace("path = \"PKGBUILDs/private\"", "path = \"../x\""),
+        "t",
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(e.contains("private_repo needs"), "{e}");
+}
+
+#[test]
+fn sub_items_nest_under_the_item_they_require() {
+    let c = Catalog::parse(
+        r#"
+[[category]]
+id = "s"
+name = "S"
+[[category.item]]
+id = "nu"
+[[category.item]]
+id = "nu-config"
+requires = ["s/nu"]
+[[category.item]]
+id = "nu-scripts"
+requires = ["s/nu"]
+[[category.item]]
+id = "other"
+[[category.item]]
+id = "late"
+requires = ["s/nu"]
+"#,
+        "t",
+    )
+    .unwrap();
+    let cat = &c.categories[0];
+    let subs: Vec<bool> = (0..cat.items.len()).map(|i| cat.is_sub_item(i)).collect();
+    assert_eq!(subs, [false, true, true, false, false]);
+    let nu = Catalog::builtin();
+    let shells = nu.category("shells").unwrap();
+    let i = shells
+        .items
+        .iter()
+        .position(|i| i.id == "nushell-scripts")
+        .unwrap();
+    assert!(shells.is_sub_item(i));
+}
+
+#[test]
+fn every_builtin_item_says_why_it_is_on_or_off() {
+    let c = Catalog::builtin();
+    let missing: Vec<String> = c
+        .categories
+        .iter()
+        .flat_map(|cat| cat.items.iter().map(move |i| (cat, i)))
+        .filter(|(_, i)| i.why.is_empty() || i.description.is_empty())
+        .map(|(cat, i)| format!("{}/{}", cat.id, i.id))
+        .collect();
+    assert!(missing.is_empty(), "{missing:?}");
+    // What supersedes an item in its own category sits right above it (or its add-ons).
+    for cat in &c.categories {
+        for (i, item) in cat.items.iter().enumerate() {
+            if item
+                .superseded_by
+                .iter()
+                .any(|s| s.starts_with(&format!("{}/", cat.id)))
+            {
+                assert!(
+                    cat.is_sub_item(i),
+                    "{}/{} isn't under what supersedes it",
+                    cat.id,
+                    item.id
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn rewrites_stay_inside_their_dotfiles_and_use_known_placeholders() {
+    let base = r#"
+dotfiles_repo = "https://example.org/dots.git"
+dotfiles_home = "/home/me"
+
+[[category]]
+id = "wm"
+name = "WM"
+
+[[category.item]]
+id = "sway-config"
+dotfiles = ["HOME/.config/sway"]
+rewrite = [{ file = "HOME/.config/sway/outputs", from = "eDP-1", to = "{monitor}" }]
+"#;
+    let c = Catalog::parse(base, "test").unwrap();
+    let r = c.resolve(&sel(&["wm/sway-config"])).unwrap();
+    assert_eq!(r.rewrites.len(), 1);
+    assert_eq!(r.dotfiles_home, "/home/me");
+    for (from, to, msg) in [
+        (
+            "{monitor}",
+            "{monitor3}",
+            "unknown placeholder `{monitor3}`",
+        ),
+        ("{monitor}", "{monitor", "unknown placeholder `{monitor`"),
+        (
+            "HOME/.config/sway/outputs",
+            "HOME/.config/swayfx",
+            "isn't inside",
+        ),
+        ("from = \"eDP-1\"", "from = \"\"", "empty `from`"),
+    ] {
+        let e = invalid(&base.replace(from, to));
+        assert!(e.contains(msg), "{to}: {e}");
+    }
+}
+
+#[test]
+fn no_builtin_item_installs_an_always_installed_package() {
+    let c = Catalog::builtin();
+    let base: Vec<&str> = crate::pacman::BASE.iter().map(|(p, _)| *p).collect();
+    let dupes: Vec<String> = c
+        .categories
+        .iter()
+        .flat_map(|cat| cat.items.iter().map(move |i| (cat, i)))
+        .filter(|(_, i)| {
+            i.repo_packages().iter().any(|p| base.contains(p)) || i.superseded_by.contains(&i.id)
+        })
+        .map(|(cat, i)| format!("{}/{}", cat.id, i.id))
+        .collect();
+    assert!(dupes.is_empty(), "{dupes:?}");
+}
+
+#[test]
+fn a_picked_meta_package_installs_its_members_as_dependencies() {
+    let c = Catalog::parse(
+        r#"
+[[category]]
+id = "de"
+name = "DE"
+
+[[category.item]]
+id = "de-meta"
+members = ["shell", "files"]
+
+[[category.item]]
+id = "shell"
+services = ["shell.service"]
+
+[[category.item]]
+id = "files"
+"#,
+        "test",
+    )
+    .unwrap();
+    let de = c.category("de").unwrap();
+    assert!(de.is_sub_item(1) && de.is_sub_item(2));
+    let r = c
+        .resolve(&sel(&["de/de-meta", "de/shell", "de/files"]))
+        .unwrap();
+    assert_eq!(r.packages, BTreeSet::from(["de-meta".to_owned()]));
+    assert_eq!(r.services, ["shell.service"]);
+    // Without the meta, members are packages of their own.
+    let r = c.resolve(&sel(&["de/shell"])).unwrap();
+    assert_eq!(r.packages, BTreeSet::from(["shell".to_owned()]));
+    // Members must be other items of the category.
+    let bad = r#"
+[[category]]
+id = "de"
+name = "DE"
+
+[[category.item]]
+id = "de-meta"
+members = ["nope"]
+"#;
+    let e = Catalog::parse(bad, "test").unwrap_err().to_string();
+    assert!(
+        e.contains("member `nope` isn't another item of `de`"),
+        "{e}"
+    );
+}
+
+#[test]
+fn builtin_items_are_sorted_by_name() {
+    // In pick-any categories: meta packages first, then by name; sub-items stay under
+    // their item. Pick-one categories keep their order (the default first).
+    let c = Catalog::builtin();
+    for cat in c.categories.iter().filter(|c| c.choice == Choice::Many) {
+        let top: Vec<(bool, String)> = cat
+            .items
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| !cat.is_sub_item(*i))
+            .map(|(_, it)| (it.members.is_empty(), it.display_name().to_lowercase()))
+            .collect();
+        let mut sorted = top.clone();
+        sorted.sort();
+        assert_eq!(top, sorted, "{}", cat.id);
+    }
+}
+
+#[test]
+fn tuigreet_starts_the_login_shell_without_a_desktop() {
+    // Without --cmd, and no session files (no desktop), tuigreet says "No command
+    // configured" and nobody can log in. '$SHELL' stays literal for the greeter's own sh,
+    // so greetd expands it to the user's shell.
+    let c = Catalog::builtin();
+    let item = c
+        .item(&ItemRef::new("display-manager", "tuigreet"))
+        .unwrap();
+    let cmd = item.commands[0].last().unwrap();
+    assert!(cmd.starts_with("tuigreet "), "{cmd}");
+    assert!(cmd.contains("--cmd '$SHELL'"), "{cmd}");
 }

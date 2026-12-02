@@ -32,6 +32,10 @@ pub enum Error {
         detail: String,
     },
 
+    /// A package lookup (pacman, the AUR) failed.
+    #[error("package lookup: {0}")]
+    Lookup(String),
+
     /// A file could not be read or written.
     #[error("{action} {path}: {source}")]
     Io {

@@ -130,6 +130,12 @@ fails loudly if the module is still missing. The same two fixes are in
 cachyos-bcachefs-iso's `customize_airootfs.sh`; new breakages are added to both. The
 alternative, a kernel with bcachefs built in, isn't in the repositories.
 
+2026-12-01, third breakage (VM install with linux-cachyos 7.3.6-3): when the target's rustc
+doesn't match the kernel's, bcachefs builds its vendored Rust stack (a patched 7.1
+`rust/`), whose `helpers/task.c` calls `task_euid()`, removed in 7.3. The check now
+rewrites that call to `task_cred_xxx(task, euid)` (what the macro expanded to) when the
+kernel's `cred.h` has no `task_euid`. Not yet in cachyos-bcachefs-iso.
+
 ## 2026-11-28 Default packages: reviewed one by one
 
 **Context**: the base list and pre-selected items came from CachyOS's Calamares online
@@ -153,3 +159,158 @@ from uutils. CachyOS marks the package experimental; the user's own bcachefs mac
 on it. **Rejected**: links in /usr/local/bin to Arch's `uu-*` commands, which would
 shadow GNU without replacing it and need a hook to stay in sync.
 
+
+## 2026-12-01 Per-program configs are catalog items
+
+**Context**: the user wants their software-and-services configs installed per program, only
+when picked, legacy ones left out. **Decision** (user, from three layouts): each config is
+its own item right under its program (`helix` then `└ helix config`), requiring it; the
+catalog names one dotfiles repository, and items list paths in it. The old item that
+copied the whole `dotfiles/HOME` tree is gone. Configs replace what's there (the user
+picked them); they're copied as the user into the home and as root elsewhere, all from
+one clone. Not offered: `legacy/` and `experimental/` (gaki, sruman: not where the
+programs read them), `user-dirs.dirs` (the installer names the home folders),
+`electron-flags.conf`, `mimeapps.list`, `gtk-*`, `xsettingsd`, `wireplumber` until their
+programs are in the catalog. **Rejected**: a second checkbox per row (a new key and a new
+answers field) and one separate "configs" category (far from the program).
+
+## 2026-12-01 Kernel module packages and source-built kernels
+
+**Context**: the user wants kernels as checkboxes, with nvidia, zfs and bcachefs kernels.
+**Decision** (user): nvidia-open and zfs are module add-ons (`[boot] modules`) installed
+as `<kernel>-<module>` for every picked kernel that has one (rt-bore has no zfs package).
+The user's linux-cachyos-bcachefs (bcachefs built in) is a PKGBUILD in the catalog
+category `kernel-source`, shown on the Boot page too; it builds after the base install,
+so a packaged kernel stays required to boot when the build fails. The closed `nvidia`
+modules exist only for `-rc` and aren't offered. **Rejected**: listing module packages
+as kernels (they aren't), and building the bcachefs kernel before the bootloader (an
+hour inside pacstrap with nothing to fall back on).
+
+## 2026-12-01 Swap choices
+
+**Context**: the user wants swap configurable (zram, zswap...). **Decision** (user): one
+choice of zram (default), zswap + swap partition, zswap + swap file, swap partition, none.
+zram keeps cachyos-settings' `zram-generator.conf` untouched unless its size or algorithm
+change; any other mode writes an empty `/etc/systemd/zram-generator.conf` (zram off),
+which also keeps CachyOS's udev rule from turning zswap off. zswap is
+`zswap.enabled=1 zswap.compressor=zstd` on the kernel command line; a plain partition gets
+`zswap.enabled=0`. On an erased disk the swap partition is the last one, so the root
+stays partition 2. The fstab entry uses the swap's UUID, read with blkid like the ESP's.
+Swap files only on btrfs/ext4/XFS: bcachefs has none (btrfs: `/swap/swapfile` in an
+`@swap` subvolume, made with `btrfs filesystem mkswapfile`, so snapshots of `@` work). **Not done**: hibernation (resume=),
+which the user didn't pick.
+
+## 2026-12-01 Environment variables in environment.d (superseded 2026-12-02)
+
+**Context**: the user wants system-wide variables such as `~/.local/bin` on `PATH`.
+**Decision** (user, over pam_env and profile.d): `/etc/environment.d/50-cachyinstall.conf`,
+which systemd's user manager reads, so greetd sessions and compositors get it, and `$HOME`
+expands per user. Known gap the user accepted: a shell on a text console started by
+`login` doesn't read environment.d. `PATH=$HOME/.local/bin:$PATH` is the default line.
+
+## 2026-12-01 No multilib, no X11 by default
+
+**Context**: the user wants multilib off by default, a warning before packages that need
+it, and nothing X11-related except Xwayland. **Decision**: `[multilib]` is commented out
+in the new pacman.conf unless turned on; catalog items carry `multilib = true` and picking
+one asks to turn it on; answers files must set `multilib = true` themselves. chwd drops
+`lib32-*` from its profiles when multilib is off (its own check), but still installs
+xf86-video-amdgpu/-vesa, xf86-input-vmmouse and the X11 virtualbox-guest-utils: right after
+chwd they are removed (with the X server they pulled) and the VirtualBox tools swapped for
+`-nox`. X11 client libraries (libx11) stay: Wayland programs link them. **Rejected**:
+`IgnorePkg` (pacman --noconfirm installs ignored targets anyway) and leaving chwd off.
+
+## 2026-12-01 Private PKGBUILDs as a paru repository
+
+**Context**: picking the user's private PKGBUILDs should leave paru with a local
+repository of them (the todo's default path: `XDG_DOCUMENTS/repos/pkgbuilds/private`).
+**Decision** (user): clone software-and-services itself, as a real checkout, to
+`~/<documents>/repos/software-and-services` and point a `[private]` paru.conf section
+(`Path`, `Depth = 2` as in the user's own paru.conf) at its `PKGBUILDs/private`. All
+PKGBUILD and config clones moved there from `~/.cache/cachyinstall`, so there's one
+checkout to `git pull`. The folder is an answer (`repos_dir`), following the documents
+folder's name by default. The TUI asks once before the first private item. The section
+goes to the user's paru.conf when their paru config is picked (paru reads only one file).
+**Rejected**: copying `PKGBUILDs/private` out of the clone (no git history to pull) and a
+separate pkgbuilds repository (doesn't exist).
+
+## 2026-12-01 Strictly typed catalog categories
+
+**Context**: the catalog had generic categories (`apps`, and the user's `g-*` groups by
+origin) that mixed editors, bars and games. **Decision**: every item sits in a category
+naming what it is (editors, bars, terminals, launchers, polkit agents...), one per
+desktop for desktop-specific pieces, with shared Wayland pieces and graphics drivers
+apart. The user's own programs and PKGBUILDs go where they belong (abar in Bars, tgrs
+in Social), each config right under its program; configs of one-choice categories
+(greeters) sit in a `<category>-config` category after it, since a one-choice category
+can't hold a second pick. Picks are per category, so answers files that name old ids
+(`g-cli/helix`) fail validation and say which item is unknown. **Rejected**: aliases
+for the old ids: answers files from older versions need their `selected` ids updated.
+
+## 2026-12-01 btrfs root
+
+The user picked CachyOS Calamares' layout: subvolumes `@` `/`, `@home`, `@root`, `@srv`,
+`@cache` (/var/cache), `@log` (/var/log), mounted `noatime,compress=zstd`, with every
+bootloader. No `@tmp`: /tmp is a tmpfs here. The kernel gets `rootflags=subvol=/@`
+(GRUB's own detection adds the same). Single device only; multi-device stays bcachefs's.
+Initramfs: the systemd hooks, as for ext4/XFS.
+
+## 2026-12-01 ZFS root
+
+The user picked CachyOS Calamares' layout: pool `zpcachyos` (ashift=12, autotrim,
+posixacl, xattr=sa, relatime, zstd), `ROOT` and `ROOT/cos` unmounted, `ROOT/cos/root` as
+/ (canmount=noauto, the pool's bootfs), `home`, `varcache`, `varlog`. The zfs module
+package is installed for every kernel (kernels without one are refused), with the
+udev-based `zfs` hook (no fsck). Boots with systemd-boot (sdboot-manage writes `zfs=`
+itself) or Limine (`zfs=` written by the installer); GRUB is refused, its ZFS support
+lags OpenZFS's pool features. No ZFS encryption and no swap file (swap on a zvol can
+deadlock). The live system's host id is generated before the pool is made and copied
+with zpool.cache, so the new system imports the pool as its own; the pool is exported at
+the end.
+
+## 2026-12-01 Package lookups
+
+`i` (dependencies) and `f` (find any package) run `pacman -Si` / `pacman -Ss` and the
+AUR's RPC v5 through `curl`, which the live ISO has: no HTTP crate for two GET requests.
+Runs block the TUI for the second they take (a status line says so). The live system
+has no sync databases until something syncs them, so the first lookup runs `pacman -Sy`.
+AUR searches show the 100 most popular results. Picks go to `packages.extra` and the new
+`packages.extra_aur` (which needs an AUR helper item).
+
+## 2026-12-01 Fitting copied configs
+
+Configs from software-and-services name the author's monitors, home and identity. Rules
+in the catalog (literal `from` -> `to` with placeholders) rather than a templating step in
+the dotfiles repository: the repository stays usable as-is on the author's machine, and
+the catalog knows which files it copies. All rules of a file apply in one pass so swapped
+monitor names don't collide. Monitors come from `/sys/class/drm` (connected connectors,
+first listed mode is the preferred one); a rule needing a monitor that isn't there is
+skipped, leaving a rule for a missing output, which compositors ignore. Identity rules
+only apply to another user: the owner keeps their name and e-mail. Whatever rules can't
+fit, the user edits before the install (`c` on the packages page).
+
+## 2026-12-02 Environment variables in pam_env too
+
+**Context**: with nushell as the default login shell and tuigreet starting a shell, the
+environment.d-only setup left logins without `~/.local/bin` on `PATH` (only systemd user
+units read environment.d); nushell doesn't read `/etc/profile.d` either.
+**Decision** (user, replacing the environment.d-only decision): each variable is also
+appended to `/etc/security/pam_env.conf` as `KEY DEFAULT="value"`, which every PAM login
+applies whatever the shell. `$HOME` becomes `@{HOME}`; `$PATH` becomes Arch's default path,
+since the login's own PATH isn't set when pam_env runs (expanding it would leave PATH
+without `/usr/bin`). environment.d keeps the same lines for systemd user units. Arch's
+`/etc/profile` only appends missing paths, so bash and zsh login shells keep `~/.local/bin`
+(verified in a VM, as was nushell through tuigreet). Defaults add `GDK_DEBUG=portals` (GTK 4) and
+`GTK_USE_PORTAL=1` (GTK 3, Firefox); legacy ones that are defaults now (MOZ_ENABLE_WAYLAND,
+QT_QPA_PLATFORM, ELECTRON_OZONE_PLATFORM_HINT, SDL_VIDEODRIVER) are not set.
+
+## 2026-12-02 Format menus for every filesystem
+
+**Context**: ext4, XFS and btrfs only took free-form `mkfs` arguments; ZFS took nothing.
+**Decision** (user: menus for all four, like bcachefs's): a `mkfs` module with typed
+options per filesystem, each offered value checked against a list the real tools accept
+(verified with `mkfs.*` on an image file). Unset options keep the tool's default; extra
+arguments stay for anything else. XFS's `reflink`, `bigtime` and `rmapbt` are passed
+explicitly (on), so the result doesn't depend on the xfsprogs version. btrfs compression
+is a mount option, so it lives with the format options; ZFS keeps CachyOS's pool layout
+and only its properties (ashift, compression, recordsize, atime) are editable.

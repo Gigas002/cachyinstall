@@ -1,4 +1,5 @@
 use super::*;
+use crate::answers::SwapMode;
 
 #[test]
 fn bcachefs_hooks_use_udev_and_the_bcachefs_hook() {
@@ -17,10 +18,39 @@ fn bcachefs_hooks_use_udev_and_the_bcachefs_hook() {
 #[test]
 fn kernel_params_add_splash_once() {
     let mut a = Answers::default();
-    assert_eq!(kernel_params(&a, false), "nowatchdog quiet");
-    assert_eq!(kernel_params(&a, true), "nowatchdog quiet splash");
+    a.swap.mode = SwapMode::None;
+    let intel = CpuVendor::Intel;
+    assert_eq!(
+        kernel_params(&a, intel, false),
+        "nowatchdog quiet pcie_aspm=off"
+    );
+    assert_eq!(
+        kernel_params(&a, intel, true),
+        "nowatchdog quiet pcie_aspm=off splash"
+    );
     a.boot.cmdline = " quiet  splash ".into();
-    assert_eq!(kernel_params(&a, true), "quiet splash");
+    assert_eq!(kernel_params(&a, intel, true), "quiet splash");
+}
+
+#[test]
+fn kernel_params_for_amd_mitigations_and_zram() {
+    let mut a = Answers::default();
+    // zram (the default swap) turns zswap off; AMD CPUs get amd_pstate=guided.
+    assert_eq!(
+        kernel_params(&a, CpuVendor::Amd, false),
+        "nowatchdog quiet pcie_aspm=off zswap.enabled=0 amd_pstate=guided"
+    );
+    assert!(!kernel_params(&a, CpuVendor::Intel, false).contains("amd_pstate"));
+    a.boot.mitigations_off = true;
+    a.boot.amd_pstate.clear();
+    assert!(kernel_params(&a, CpuVendor::Amd, false).ends_with("zswap.enabled=0 mitigations=off"));
+    // A typed parameter wins.
+    a.boot.amd_pstate = "guided".into();
+    a.boot.cmdline = "amd_pstate=active".into();
+    assert_eq!(
+        kernel_params(&a, CpuVendor::Amd, false),
+        "amd_pstate=active zswap.enabled=0 mitigations=off"
+    );
 }
 
 #[test]
@@ -89,11 +119,56 @@ fn limine_files() {
     assert!(limine_conf("abc").ends_with("comment: machine-id=abc\n/+CachyOS\n"));
     assert_eq!(
         limine_default(
-            "u",
+            &root_param(Filesystem::Ext4, "u"),
             "quiet",
             &["linux-cachyos".into(), "linux-cachyos-lts".into()]
         ),
         "ESP_PATH=\"/boot\"\nKERNEL_CMDLINE[default]+=\"root=UUID=u rw quiet\"\n\
          BOOT_ORDER=\"linux-cachyos, linux-cachyos-lts, *, *fallback, Snapshots\"\n"
     );
+}
+
+#[test]
+fn bcachefs_check_knows_the_task_euid_removal() {
+    // bcachefs 1.39.7's vendored Rust helpers call task_euid(), gone in 7.3 kernels.
+    let c = BCACHEFS_CHECK;
+    assert!(c.contains("grep -q 'return task_euid(task);'"), "{c}");
+    assert!(c.contains("! grep -q 'define task_euid' \"$build/include/linux/cred.h\""));
+    assert!(c.contains("'s/return task_euid(task);/return task_cred_xxx(task, euid);/'"));
+}
+
+#[test]
+fn root_params() {
+    assert_eq!(
+        root_param(Filesystem::Btrfs, "u"),
+        "root=UUID=u rootflags=subvol=/@"
+    );
+    assert_eq!(
+        root_param(Filesystem::Zfs, "u"),
+        "zfs=zpcachyos/ROOT/cos/root"
+    );
+}
+
+#[test]
+fn replace_all_is_one_pass() {
+    let p = |a: &str, b: &str| (a.to_owned(), b.to_owned());
+    // Swapping two monitors: what one pair puts in isn't replaced by the other.
+    let pairs = [p("DP-3", "HDMI-A-1"), p("HDMI-A-1", "DP-3")];
+    assert_eq!(
+        replace_all("a DP-3 b HDMI-A-1 é", &pairs),
+        "a HDMI-A-1 b DP-3 é"
+    );
+    assert_eq!(replace_all("", &pairs), "");
+    assert_eq!(replace_all("x", &[p("", "y")]), "x");
+}
+
+#[test]
+fn fill_needs_every_placeholder() {
+    let vars = [
+        ("{monitor2}", None),
+        ("{monitor}", Some("eDP-1".to_owned())),
+    ];
+    assert_eq!(fill("out {monitor}", &vars).as_deref(), Some("out eDP-1"));
+    assert_eq!(fill("out {monitor2}", &vars), None);
+    assert_eq!(fill("plain", &vars).as_deref(), Some("plain"));
 }

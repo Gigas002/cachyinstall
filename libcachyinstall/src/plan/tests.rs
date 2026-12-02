@@ -10,6 +10,7 @@ fn ctx() -> Context {
         machine_id: "0123456789abcdef0123456789abcdef".into(),
         root_uuid: "11111111-2222-3333-4444-555555555555".into(),
         run_dir: "/run/cachyinstall".into(),
+        staged: Vec::new(),
     }
 }
 
@@ -29,10 +30,16 @@ fn select(a: &mut Answers, refs: &[&str]) {
     let c = Catalog::builtin();
     let mut s = c.defaults();
     for r in refs {
+        // `-<category>/<item>`: unpick a default.
+        if let Some(off) = r.strip_prefix('-') {
+            s.remove(&ItemRef::parse(off).unwrap());
+            continue;
+        }
         let r = ItemRef::parse(r).unwrap();
-        // Single-choice categories: replace the default.
-        if c.category(&r.category).unwrap().choice == crate::catalog::Choice::One {
-            s.retain(|x| x.category != r.category);
+        // Single-choice categories: replace the default choice.
+        let cat = c.category(&r.category).unwrap();
+        if cat.is_choice(c.item(&r).unwrap()) {
+            s.retain(|x| x.category != r.category || !cat.is_choice(c.item(x).unwrap()));
         }
         s.insert(r);
     }
@@ -115,22 +122,29 @@ fn default_plan_follows_the_calamares_sequence() {
     has_line(&p, "arch-chroot /mnt chwd --autoconfigure");
     has_line(
         &p,
-        "useradd --create-home --groups wheel,rfkill,sys,users,lp,video,network,storage,audio --shell /bin/bash",
+        "useradd --create-home --groups wheel --shell /usr/bin/nu",
     );
     has_line(&p, "arch-chroot /mnt passwd --lock root");
     has_line(
         &p,
-        "arch-chroot /mnt systemctl enable systemd-timesyncd.service fstrim.timer NetworkManager ufw bluetooth",
+        "arch-chroot /mnt systemctl enable systemd-timesyncd.service fstrim.timer scx_loader.service NetworkManager ufw bluetooth greetd",
     );
     has_line(
         &p,
-        "set LINUX_OPTIONS=\"nowatchdog quiet\" in /mnt/etc/sdboot-manage.conf",
+        "set LINUX_OPTIONS=\"nowatchdog quiet pcie_aspm=off zswap.enabled=0 amd_pstate=guided\" in /mnt/etc/sdboot-manage.conf",
     );
+    has_line(
+        &p,
+        "write /mnt/etc/systemd/journald.conf.d/50-cachyinstall.conf",
+    );
+    has_line(&p, "write /mnt/etc/sysctl.d/99-cachyinstall.conf");
     has_line(&p, "arch-chroot /mnt sdboot-manage gen");
     // ufw's setup commands from the catalog.
     has_line(&p, "arch-chroot /mnt ufw default deny incoming");
-    no_line(&p, "paru");
+    // paru comes from the repositories: nothing to build.
     no_line(&p, "sudoers.d/99-cachyinstall-build");
+    // openssh is installed, its server isn't enabled.
+    no_line(&p, "sshd");
 }
 
 #[test]
@@ -235,7 +249,7 @@ fn multi_device_bcachefs() {
             _ => None,
         })
         .unwrap();
-    assert!(fstab.0.source.starts_with("OLD_BLKID_UUID="));
+    assert!(fstab.0[0].source.starts_with("OLD_BLKID_UUID="));
     assert_eq!(fstab.1, "/dev/nvme0n1p1");
 }
 
@@ -303,7 +317,7 @@ fn limine_gets_machine_id_and_root_uuid() {
     assert!(get("/mnt/boot/limine.conf").contains("machine-id=0123456789abcdef0123456789abcdef"));
     assert!(
         get("/mnt/etc/default/limine")
-            .contains("root=UUID=11111111-2222-3333-4444-555555555555 rw nowatchdog quiet splash")
+            .contains("root=UUID=11111111-2222-3333-4444-555555555555 rw nowatchdog quiet pcie_aspm=off splash zswap.enabled=0 amd_pstate=guided")
     );
     assert!(get("/mnt/etc/mkinitcpio.conf.d/20-cachyinstall.conf").contains(" plymouth bcachefs "));
     assert_eq!(
@@ -321,17 +335,18 @@ fn aur_and_pkgbuilds_with_paru() {
         &mut a,
         &[
             "aur-helper/paru",
-            "g-tools/abar-git",
-            "g-tools/tgrs-git",
-            "g-tools/concord-client",
+            "bars/abar-git",
+            "social/tgrs-git",
+            "social/concord-client",
             "shell/fish",
         ],
     );
     let p = plan(&a);
     has_line(
         &p,
-        "useradd --create-home --groups wheel,rfkill,sys,users,lp,video,network,storage,audio --shell /bin/fish",
+        "useradd --create-home --groups wheel --shell /usr/bin/fish",
     );
+    has_line(&p, "/etc/shells' sh /usr/bin/fish");
     let pkgs = has_line(&p, "pacman -Syu");
     for pkg in ["paru", "fish", "cachyos-fish-config", "git"] {
         assert!(pkgs.split(' ').any(|w| w == pkg), "{pkg} not in {pkgs}");
@@ -346,10 +361,10 @@ fn aur_and_pkgbuilds_with_paru() {
         .filter(|l| l.contains("git clone"))
         .collect();
     assert_eq!(clones.len(), 1, "one clone per repository: {clones:?}");
-    assert!(clones[0].ends_with("https://github.com/Gigas002/software-and-services.git /home/gigas/.cache/cachyinstall/software-and-services"));
+    assert!(clones[0].ends_with("https://github.com/Gigas002/software-and-services.git /home/gigas/documents/repos/software-and-services"));
     has_line(
         &p,
-        "paru -Bi --noconfirm --skipreview /home/gigas/.cache/cachyinstall/software-and-services/PKGBUILDs/private/tgrs-git",
+        "paru -Bi --noconfirm --skipreview /home/gigas/documents/repos/software-and-services/PKGBUILDs/private/tgrs-git",
     );
     has_line(&p, "rm -f /mnt/etc/sudoers.d/99-cachyinstall-build");
 }
@@ -357,22 +372,114 @@ fn aur_and_pkgbuilds_with_paru() {
 #[test]
 fn pkgbuilds_without_a_capable_helper_use_makepkg() {
     let mut a = answers();
-    select(&mut a, &["aur-helper/aura", "g-tools/tgrs-git"]);
+    select(
+        &mut a,
+        &["-aur-helper/paru", "aur-helper/aura", "social/tgrs-git"],
+    );
     let p = plan(&a);
     has_line(
         &p,
-        "env -C /home/gigas/.cache/cachyinstall/software-and-services/PKGBUILDs/private/tgrs-git makepkg --syncdeps --install --noconfirm",
+        "env -C /home/gigas/documents/repos/software-and-services/PKGBUILDs/private/tgrs-git makepkg --syncdeps --install --noconfirm",
     );
 }
 
 #[test]
 fn user_commands_run_in_the_home() {
+    let c = Catalog::parse(
+        r#"
+[[category]]
+id = "x"
+name = "X"
+
+[[category.item]]
+id = "y"
+packages = []
+user_commands = [["touch", "here"]]
+"#,
+        "test",
+    )
+    .unwrap();
     let mut a = answers();
-    select(&mut a, &["g-dotfiles/dotfiles"]);
-    let p = plan(&a);
+    a.packages.selected = Some(vec!["x/y".into()]);
+    let p = build(&a, &c, &Hardware::demo(), &ctx()).unwrap();
     has_line(
         &p,
-        "arch-chroot -u gigas /mnt env -C /home/gigas HOME=/home/gigas USER=gigas LOGNAME=gigas cp -rn .cache/cachyinstall/software-and-services/dotfiles/HOME/. .",
+        "arch-chroot -u gigas /mnt env -C /home/gigas HOME=/home/gigas USER=gigas LOGNAME=gigas touch here",
+    );
+}
+
+#[test]
+fn configs_are_copied_from_one_clone() {
+    let mut a = answers();
+    select(
+        &mut a,
+        &[
+            "aur-helper/paru",
+            "editors/helix-config",
+            "notifications/notred-config",
+        ],
+    );
+    let p = plan(&a);
+    let step = p.steps.iter().find(|s| s.title == "Copy configs").unwrap();
+    let l: Vec<String> = step.actions.iter().map(|x| x.describe("/mnt")).collect();
+    assert!(l[0].ends_with(
+        "git clone --depth 1 https://github.com/Gigas002/software-and-services.git /home/gigas/documents/repos/software-and-services"
+    ), "{l:?}");
+    let src = "/home/gigas/documents/repos/software-and-services/dotfiles";
+    let helix = l
+        .iter()
+        .find(|x| {
+            x.ends_with(&format!(
+                "sh {src}/HOME/.config/helix /home/gigas/.config/helix"
+            ))
+        })
+        .unwrap_or_else(|| panic!("{l:?}"));
+    assert!(helix.starts_with("arch-chroot -u gigas"), "{helix}");
+    assert!(l.iter().any(|x| x.contains(&format!("{src}/HOME/.config/systemd/user/notred.service /home/gigas/.config/systemd/user/notred.service"))));
+    // The program comes with its config, and git for the clone.
+    let pkgs = has_line(&p, "pacman -Syu");
+    for pkg in ["helix", "git"] {
+        assert!(pkgs.split(' ').any(|w| w == pkg), "{pkg} not in {pkgs}");
+    }
+    // A config failing to copy doesn't stop the install.
+    assert!(
+        step.actions
+            .iter()
+            .all(|x| matches!(x, Action::Chroot { optional: true, .. }))
+    );
+}
+
+#[test]
+fn configs_reuse_the_pkgbuild_clone_and_go_to_etc_as_root() {
+    let c = Catalog::parse(
+        r#"
+dotfiles_repo = "https://example.org/dots.git"
+
+[[category]]
+id = "x"
+name = "X"
+
+[[category.item]]
+id = "pkg"
+pkgbuilds = [{ repo = "https://example.org/dots.git", path = "PKGBUILDs/pkg" }]
+
+[[category.item]]
+id = "greetd"
+dotfiles = ["etc/greetd"]
+"#,
+        "test",
+    )
+    .unwrap();
+    let mut a = answers();
+    a.packages.selected = Some(vec!["x/pkg".into(), "x/greetd".into()]);
+    let p = build(&a, &c, &Hardware::demo(), &ctx()).unwrap();
+    let step = p.steps.iter().find(|s| s.title == "Copy configs").unwrap();
+    assert_eq!(step.actions.len(), 1, "cloned once, by the AUR step");
+    let l = step.actions[0].describe("/mnt");
+    assert!(l.starts_with("arch-chroot /mnt sh -c"), "{l}");
+    assert!(
+        l.ends_with("sh /home/gigas/documents/repos/dots/etc/greetd /etc/greetd"),
+        "{l}"
     );
 }
 
@@ -415,7 +522,7 @@ fn manual_layout_keeps_disks() {
 #[test]
 fn options_turn_steps_off() {
     let mut a = answers();
-    a.drivers = false;
+    select(&mut a, &["graphics/manual"]);
     a.rank_mirrors = false;
     let p = plan(&a);
     no_line(&p, "chwd --autoconfigure");
@@ -526,7 +633,7 @@ fn failed_aur_builds_still_remove_the_build_sudoers() {
     let mut a = answers();
     select(
         &mut a,
-        &["aur-helper/paru", "g-tools/abar-git", "g-tools/tgrs-git"],
+        &["aur-helper/paru", "bars/abar-git", "social/tgrs-git"],
     );
     let p = plan(&a);
     let mut r = FailBuilds(Vec::new());
@@ -609,4 +716,455 @@ fn home_dirs_follow_the_answers_when_xdg_user_dirs_is_selected() {
     a.set_selection(&sel);
     let p = plan(&a);
     no_line(&p, "user-dirs");
+}
+
+#[test]
+fn swap_partition_at_the_end_with_zswap() {
+    let mut a = answers();
+    a.swap.mode = crate::answers::SwapMode::ZswapPartition;
+    a.swap.size_mib = 4096;
+    let p = plan(&a);
+    has_line(&p, "--new=2:0:-4096M --typecode=2:8304");
+    has_line(
+        &p,
+        "--new=3:0:0 --typecode=3:8200 --change-name=3:swap /dev/sda",
+    );
+    has_line(&p, "mkswap --label swap /dev/sda3");
+    has_line(&p, "write /mnt/etc/systemd/zram-generator.conf");
+    let sd = has_line(&p, "set LINUX_OPTIONS=");
+    assert!(sd.contains("zswap.enabled=1 zswap.compressor=zstd"), "{sd}");
+    let script = p.to_script("/mnt");
+    assert!(
+        script.contains("UUID=$(blkid -s UUID -o value /dev/sda3) none swap defaults 0 0"),
+        "{script}"
+    );
+}
+
+#[test]
+fn swap_file_and_default_zram() {
+    let mut a = answers();
+    // CachyOS's zram: nothing to do.
+    let p = plan(&a);
+    no_line(&p, "zram-generator.conf");
+    no_line(&p, "mkswap");
+    assert!(!p.steps.iter().any(|s| s.title.starts_with("Set up swap")));
+    a.filesystem = Filesystem::Ext4;
+    a.swap.mode = crate::answers::SwapMode::ZswapFile;
+    let p = plan(&a);
+    has_line(&p, "arch-chroot /mnt mkswap --file /swapfile --size 8192M");
+    // No swap partition: the root takes the whole disk.
+    has_line(&p, "--new=2:0:0 --typecode=2:8304");
+    assert!(
+        p.to_script("/mnt")
+            .contains("/swapfile none swap defaults 0 0")
+    );
+}
+
+#[test]
+fn ntfs_driver_choice_sets_udisks() {
+    let mut a = answers();
+    select(&mut a, &["ntfs/ntfs3"]);
+    let p = plan(&a);
+    let pkgs = has_line(&p, "pacman -Syu");
+    assert!(pkgs.split(' ').any(|w| w == "ntfsprogs-plus"), "{pkgs}");
+    assert!(!pkgs.split(' ').any(|w| w == "ntfs-3g"), "{pkgs}");
+    has_line(&p, "ntfs_drivers=ntfs3");
+    // The new driver by default; none: nothing.
+    has_line(&plan(&answers()), "ntfs_drivers=ntfs\\n");
+    let mut a = answers();
+    select(&mut a, &["ntfs/none"]);
+    no_line(&plan(&a), "ntfs_drivers");
+}
+
+#[test]
+fn environment_goes_to_environment_d() {
+    let p = plan(&answers());
+    has_line(
+        &p,
+        "write /mnt/etc/environment.d/50-cachyinstall.conf (644)",
+    );
+    let mut a = answers();
+    a.environment.clear();
+    no_line(&plan(&a), "environment.d");
+}
+
+#[test]
+fn multilib_off_by_default_and_no_x11_drivers() {
+    let p = plan(&answers());
+    has_line(&p, "with znver4 repositories, multilib off");
+    let x = has_line(&p, "xf86-(video|input)-");
+    assert!(x.starts_with("arch-chroot /mnt sh -c"), "{x}");
+    assert!(x.contains("virtualbox-guest-utils-nox"), "{x}");
+    let mut a = answers();
+    a.multilib = true;
+    has_line(&plan(&a), "multilib on");
+}
+
+#[test]
+fn private_pkgbuilds_become_a_paru_repository() {
+    let mut a = answers();
+    select(&mut a, &["aur-helper/paru", "social/tgrs-git"]);
+    let p = plan(&a);
+    let l = has_line(&p, "[$2]");
+    assert!(l.starts_with("arch-chroot /mnt sh -c"), "{l}");
+    assert!(l.ends_with("sh /etc/paru.conf private /home/gigas/documents/repos/software-and-services/PKGBUILDs/private"), "{l}");
+    // With their own paru config, it goes there, as the user.
+    let mut a = answers();
+    select(
+        &mut a,
+        &[
+            "aur-helper/paru",
+            "social/tgrs-git",
+            "aur-helper/paru-config",
+        ],
+    );
+    let l = has_line(&plan(&a), "[$2]");
+    assert!(l.starts_with("arch-chroot -u gigas"), "{l}");
+    assert!(
+        l.contains("sh /home/gigas/.config/paru/paru.conf private"),
+        "{l}"
+    );
+    // Its config may already list the same directory under another name ([gigas]):
+    // no second repository.
+    assert!(l.contains(r#"grep -qxF "Path = $3" "$1""#), "{l}");
+    has_line(
+        &plan(&a),
+        r#""/home/gigas/documents/repos/" -> "/home/gigas/documents/repos/""#,
+    );
+    // yay has no local repositories; AUR-only picks have nothing to add.
+    let mut a = answers();
+    select(
+        &mut a,
+        &["-aur-helper/paru", "aur-helper/yay", "social/tgrs-git"],
+    );
+    no_line(&plan(&a), "[$2]");
+    let mut a = answers();
+    select(&mut a, &["aur-helper/paru", "bars/abar-git"]);
+    no_line(&plan(&a), "[$2]");
+    // Another repositories folder.
+    let mut a = answers();
+    a.repos_dir = "src".into();
+    select(&mut a, &["aur-helper/paru", "social/tgrs-git"]);
+    has_line(
+        &plan(&a),
+        "git clone --depth 1 https://github.com/Gigas002/software-and-services.git /home/gigas/src/software-and-services",
+    );
+}
+
+#[test]
+fn greetd_greeters_write_its_config() {
+    let mut a = answers();
+    select(&mut a, &["display-manager/regreet"]);
+    let p = plan(&a);
+    has_line(&p, "systemctl enable");
+    let l = has_line(&p, "/etc/greetd/config.toml");
+    assert!(l.ends_with("sh 'cage -s -mlast -- regreet'"), "{l}");
+    let mut a = answers();
+    select(&mut a, &["display-manager/gdm"]);
+    no_line(&plan(&a), "/etc/greetd/config.toml");
+}
+
+#[test]
+fn scheduler_and_ananicy_defaults() {
+    let p = plan(&answers());
+    has_line(&p, "scx-scheds");
+    has_line(&p, "scx_loader.service");
+    has_line(&p, "/etc/scx_loader/config.toml' sh scx_lavd");
+    has_line(&p, "systemctl disable ananicy-cpp.service");
+    let mut a = answers();
+    select(&mut a, &["scheduler/none", "ananicy/ananicy-cpp"]);
+    let p = plan(&a);
+    no_line(&p, "scx-scheds");
+    no_line(&p, "scx_loader");
+    has_line(&p, "ananicy-cpp.service");
+    no_line(&p, "disable ananicy-cpp");
+}
+
+#[test]
+fn manual_drivers_skip_chwd_and_add_kernel_modules() {
+    let mut a = answers();
+    a.boot.kernels = vec!["linux-cachyos".into(), "linux-cachyos-lts".into()];
+    has_line(&plan(&a), "chwd --autoconfigure");
+    select(
+        &mut a,
+        &["graphics/manual", "graphics/nvidia-open", "graphics/amd"],
+    );
+    let p = plan(&a);
+    no_line(&p, "chwd --autoconfigure");
+    let base = has_line(&p, "pacstrap");
+    assert!(base.contains("linux-cachyos-nvidia-open linux-cachyos-lts linux-cachyos-lts-headers linux-cachyos-lts-nvidia-open"), "{base}");
+    let pk = has_line(&p, "vulkan-radeon");
+    assert!(pk.contains("nvidia-utils"), "{pk}");
+}
+
+#[test]
+fn btrfs_gets_cachyos_subvolumes() {
+    let mut a = answers();
+    a.filesystem = Filesystem::Btrfs;
+    a.btrfs.extra_args = vec!["--csum".into(), "xxhash".into()];
+    a.swap.mode = SwapMode::ZswapFile;
+    a.swap.size_mib = 4096;
+    let p = plan(&a);
+    has_line(
+        &p,
+        "mkfs.btrfs -f -L cachyos -U 11111111-2222-3333-4444-555555555555 --csum xxhash /dev/sda2",
+    );
+    has_line(&p, "btrfs subvolume create /mnt/@home");
+    has_line(&p, "btrfs subvolume create /mnt/@swap");
+    has_line(
+        &p,
+        "mount --mkdir -t btrfs -o subvol=/@,noatime,compress=zstd /dev/sda2 /mnt",
+    );
+    has_line(
+        &p,
+        "mount --mkdir -t btrfs -o subvol=/@log,noatime,compress=zstd /dev/sda2 /mnt/var/log",
+    );
+    has_line(
+        &p,
+        "btrfs filesystem mkswapfile --size 4096M /swap/swapfile",
+    );
+    let fstab = p.to_script("/mnt");
+    assert!(fstab.contains("UUID=11111111-2222-3333-4444-555555555555 /home btrfs subvol=/@home,noatime,compress=zstd 0 0"), "{fstab}");
+    assert!(fstab.contains("/swap/swapfile none swap"), "{fstab}");
+    has_line(&p, "btrfs-progs");
+    // Limine's entries get the subvolume; sdboot-manage finds it itself.
+    no_line(&p, "rootflags");
+    a.boot.loader = Bootloader::Limine;
+    assert!(
+        plan(&a)
+            .to_script("/mnt")
+            .contains("root=UUID=11111111-2222-3333-4444-555555555555 rootflags=subvol=/@ rw")
+    );
+    // bcachefs's module check and hook are not there.
+    no_line(&p, "bcachefs");
+}
+
+#[test]
+fn snapper_on_btrfs_with_its_boot_entries() {
+    let mut a = answers();
+    a.filesystem = Filesystem::Btrfs;
+    a.boot.loader = Bootloader::Limine;
+    select(&mut a, &["filesystem/limine-snapper-sync"]);
+    let p = plan(&a);
+    has_line(&p, "snapper --no-dbus -c root create-config /");
+    has_line(&p, "limine-snapper-sync.service");
+    let pk = has_line(&p, "snap-pac");
+    assert!(pk.contains("limine-snapper-sync"), "{pk}");
+    // Not on another filesystem or bootloader.
+    a.boot.loader = Bootloader::Grub;
+    let e = build(&a, &Catalog::builtin(), &Hardware::demo(), &ctx()).unwrap_err();
+    assert!(
+        e.to_string()
+            .contains("`filesystem/limine-snapper-sync` needs Limine as the bootloader"),
+        "{e}"
+    );
+    a.boot.loader = Bootloader::Limine;
+    a.filesystem = Filesystem::Ext4;
+    let e = build(&a, &Catalog::builtin(), &Hardware::demo(), &ctx()).unwrap_err();
+    assert!(
+        e.to_string()
+            .contains("`filesystem/snapper` needs a btrfs root"),
+        "{e}"
+    );
+}
+
+#[test]
+fn zfs_gets_cachyos_pool_and_module_per_kernel() {
+    let mut a = answers();
+    a.filesystem = Filesystem::Zfs;
+    a.boot.loader = Bootloader::Limine;
+    a.boot.kernels = vec!["linux-cachyos".into(), "linux-cachyos-lts".into()];
+    let p = plan(&a);
+    let create = has_line(&p, "zpool create");
+    assert!(create.ends_with("-R /mnt zpcachyos /dev/sda2"), "{create}");
+    has_line(
+        &p,
+        "zfs create -o mountpoint=/ -o canmount=noauto zpcachyos/ROOT/cos/root",
+    );
+    has_line(&p, "zfs create -o mountpoint=/home zpcachyos/ROOT/cos/home");
+    has_line(&p, "zpool set bootfs=zpcachyos/ROOT/cos/root zpcachyos");
+    let base = has_line(&p, "pacstrap");
+    assert!(
+        base.contains("linux-cachyos-zfs")
+            && base.contains("linux-cachyos-lts-zfs")
+            && base.contains("zfs-utils"),
+        "{base}"
+    );
+    has_line(&p, "cp /etc/hostid /mnt/etc/hostid");
+    has_line(&p, "zfs-import-cache.service");
+    // Exported at the end too, not only when a former run left it imported.
+    let finish = p.steps.last().unwrap();
+    assert_eq!(finish.title, "Finish");
+    assert!(
+        finish
+            .actions
+            .last()
+            .unwrap()
+            .describe("/mnt")
+            .contains("zpool export zpcachyos"),
+        "{:?}",
+        finish.actions
+    );
+    no_line(&p, "mkfs.btrfs");
+    no_line(&p, "mkfs.ext4");
+    let script = p.to_script("/mnt");
+    assert!(
+        script.contains("zfs=zpcachyos/ROOT/cos/root rw"),
+        "limine entry"
+    );
+    assert!(script.contains("HOOKS=(base udev autodetect microcode modconf block keyboard keymap consolefont zfs filesystems)"));
+    assert!(
+        !script.contains(" / ext4") && !script.contains(" / zfs"),
+        "no root in fstab"
+    );
+    // GRUB, swap files and kernels without a zfs package are refused.
+    a.boot.loader = Bootloader::Grub;
+    a.swap.mode = SwapMode::ZswapFile;
+    a.boot.kernels = vec!["linux-cachyos-rt-bore".into()];
+    let e = build(&a, &Catalog::builtin(), &Hardware::demo(), &ctx())
+        .unwrap_err()
+        .to_string();
+    for m in [
+        "not GRUB",
+        "zfs can't hold a swap file",
+        "linux-cachyos-rt-bore has no zfs module",
+    ] {
+        assert!(e.contains(m), "{m}: {e}");
+    }
+}
+
+#[test]
+fn extra_aur_packages_go_to_the_helper() {
+    let mut a = answers();
+    select(&mut a, &["-aur-helper/paru"]);
+    a.packages.extra_aur = vec!["yay-bin".into()];
+    let e = build(&a, &Catalog::builtin(), &Hardware::demo(), &ctx())
+        .unwrap_err()
+        .to_string();
+    assert!(
+        e.contains("AUR packages need an AUR helper: yay-bin"),
+        "{e}"
+    );
+    select(&mut a, &["aur-helper/paru"]);
+    has_line(&plan(&a), "--skipreview yay-bin");
+}
+
+#[test]
+fn configs_are_fitted_to_the_machine_and_user() {
+    let mut a = answers();
+    a.user.name = "alice".into();
+    a.user.full_name = "Alice Liddell".into();
+    select(
+        &mut a,
+        &[
+            "hyprland/hyprland",
+            "hyprland/hyprland-config",
+            "devtools/git",
+            "devtools/git-config",
+        ],
+    );
+    let p = plan(&a);
+    // Demo monitors: eDP-1 then DP-2.
+    let l = has_line(&p, "/mnt/home/alice/.config/hypr/monitors.lua:");
+    assert!(
+        l.contains(r#""output = \"DP-3\"" -> "output = \"eDP-1\"""#)
+            && l.contains(r#""output = \"HDMI-A-1\"" -> "output = \"DP-2\"""#),
+        "{l}"
+    );
+    has_line(
+        &p,
+        r#"in /mnt/home/alice/.config/hypr: "/home/gigas/" -> "/home/alice/""#,
+    );
+    has_line(&p, r#""name = gigas002" -> "name = Alice Liddell""#);
+    // The owner keeps their identity, and their home needs no rewrite.
+    a.user.name = "gigas".into();
+    let p = plan(&a);
+    no_line(&p, "name = gigas002");
+    no_line(&p, r#""/home/gigas/" -> "/home/gigas/""#);
+    has_line(&p, "monitors.lua:");
+}
+
+#[test]
+fn rewrites_without_a_value_are_skipped() {
+    let mut a = answers();
+    select(&mut a, &["hyprland/hyprland", "hyprland/hyprland-config"]);
+    let mut hw = Hardware::demo();
+    hw.monitors.truncate(1);
+    let p = build(&a, &Catalog::builtin(), &hw, &ctx()).unwrap();
+    let l = has_line(&p, "monitors.lua:");
+    assert!(l.contains("eDP-1") && !l.contains("HDMI-A-1"), "{l}");
+}
+
+#[test]
+fn edited_configs_replace_the_repository_copies() {
+    let mut a = answers();
+    select(&mut a, &["hyprland/hyprland", "hyprland/hyprland-config"]);
+    let mut c = ctx();
+    c.staged = vec!["HOME/.config/hypr".into()];
+    let p = build(&a, &Catalog::builtin(), &Hardware::demo(), &c).unwrap();
+    let s = p.to_script("/mnt");
+    assert!(
+        s.contains("/run/cachyinstall/configs/HOME/.config/hypr /mnt/var/tmp/cachyinstall-configs/HOME/.config/hypr"),
+        "{s}"
+    );
+    no_line(&p, "monitors.lua:");
+    has_line(&p, "rm -rf /var/tmp/cachyinstall-configs");
+    // The other dotfiles of the item still come from the repository.
+    has_line(&p, "hyprland-session.target");
+}
+
+#[test]
+fn asdeps_items_are_marked_as_dependencies_at_the_end() {
+    let mut a = answers();
+    a.packages.asdeps = vec!["search/jq".into(), "search/fd".into(), "media/mpv".into()];
+    let p = plan(&a);
+    // mpv isn't picked: nothing to mark for it.
+    let l = has_line(&p, "pacman -D --asdeps");
+    assert!(l.ends_with("sh fd jq"), "{l}");
+    let titles: Vec<&str> = p.steps.iter().map(|s| s.title.as_str()).collect();
+    assert_eq!(titles[titles.len() - 2], "Mark packages as dependencies");
+    no_line(&plan(&answers()), "--asdeps");
+    // Unknown items are refused.
+    a.packages.asdeps = vec!["nope/x".into()];
+    let e = build(&a, &Catalog::builtin(), &Hardware::demo(), &ctx())
+        .unwrap_err()
+        .to_string();
+    assert!(
+        e.contains("`nope/x` in asdeps is not a catalog item"),
+        "{e}"
+    );
+}
+
+#[test]
+fn environment_goes_to_pam_env_too() {
+    let p = plan(&answers());
+    has_line(&p, "append to /mnt/etc/security/pam_env.conf");
+    let mut a = answers();
+    a.environment.clear();
+    no_line(&plan(&a), "pam_env");
+}
+
+#[test]
+fn filesystem_options_reach_mkfs_zpool_and_fstab() {
+    use crate::answers::Filesystem;
+    let mut a = answers();
+    a.filesystem = Filesystem::Xfs;
+    a.xfs.reflink = false;
+    has_line(&plan(&a), "reflink=0,bigtime=1,rmapbt=1");
+    a.filesystem = Filesystem::Btrfs;
+    a.btrfs.compression = "zstd:3".into();
+    a.btrfs.checksum = Some("xxhash".into());
+    let p = plan(&a);
+    has_line(&p, "--csum xxhash");
+    has_line(&p, "compress=zstd:3");
+    no_line(&p, "compress=zstd,");
+    a.filesystem = Filesystem::Zfs;
+    a.zfs.ashift = "13".into();
+    a.zfs.atime = "off".into();
+    let line = has_line(&plan(&a), "zpool create");
+    assert!(
+        line.contains("ashift=13") && line.contains("atime=off"),
+        "{line}"
+    );
+    assert!(!line.contains("relatime"), "{line}");
 }

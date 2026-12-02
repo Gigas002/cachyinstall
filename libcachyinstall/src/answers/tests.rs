@@ -157,16 +157,18 @@ fn manual_problems() {
 fn boot_and_package_problems() {
     let mut a = valid();
     a.boot.kernels = vec!["linux-zen".into()];
+    a.boot.modules = vec!["nvidia".into()];
     a.boot.cmdline = "quiet\"".into();
     a.packages.selected = Some(vec![
-        "g-tools/abar-git".into(),
+        "bars/abar-git".into(),
         "shell/bash".into(),
-        "aur-helper/none".into(),
+        "display-manager/none".into(),
         "bogus".into(),
     ]);
     a.packages.extra = vec!["Bad Name".into()];
     let p = problems(&a);
     has(&p, "unknown kernel `linux-zen`");
+    has(&p, "unknown kernel module package `nvidia`");
     has(&p, "can't contain quotes");
     has(&p, "AUR packages need an AUR helper: abar-git");
     has(&p, "`bogus` must look like `category/item`");
@@ -295,24 +297,179 @@ fn home_dirs() {
     assert_eq!(
         d.defaults_file().lines().skip(1).collect::<Vec<_>>(),
         [
-            "DESKTOP=Desktop",
-            "DOWNLOAD=Downloads",
-            "DOCUMENTS=Documents",
-            "PICTURES=Pictures"
+            "DESKTOP=desktop",
+            "DOWNLOAD=downloads",
+            "DOCUMENTS=documents",
+            "PICTURES=images",
+            "VIDEOS=videos"
         ]
     );
     let mut a = valid();
     a.home_dirs.music = "dl/music".into();
-    a.home_dirs.videos = "Downloads".into();
+    a.home_dirs.videos = "downloads".into();
     let p = problems(&a);
     has(
         &p,
         "home folder `dl/music` (Music) must be a plain folder name",
     );
-    has(&p, "home folder `Downloads` is used twice");
+    has(&p, "home folder `downloads` is used twice");
     // Only checked when xdg-user-dirs is selected.
     let mut sel = Catalog::builtin().defaults();
     sel.retain(|r| r.item != "xdg-user-dirs");
     a.set_selection(&sel);
     assert_eq!(problems(&a), Vec::<String>::new());
+}
+
+#[test]
+fn swap_problems() {
+    let mut a = valid();
+    a.swap.mode = SwapMode::ZswapFile;
+    has(&problems(&a), "bcachefs can't hold a swap file");
+    a.filesystem = Filesystem::Ext4;
+    assert_eq!(problems(&a), Vec::<String>::new());
+    a.swap.size_mib = 10;
+    has(&problems(&a), "swap size must be 256 MiB to 1 TiB");
+    a.swap = Swap::default();
+    a.swap.zram_algorithm = "gzip".into();
+    a.swap.zram_size = "ram; rm".into();
+    let p = problems(&a);
+    has(&p, "unknown zram algorithm `gzip`");
+    has(&p, "zram size `ram; rm`");
+    // The swap partition takes room from the root disk: /dev/sda is 500 GiB.
+    a.swap = Swap {
+        mode: SwapMode::Partition,
+        size_mib: 495 << 10,
+        ..Swap::default()
+    };
+    has(&problems(&a), "`/dev/sda` is too small");
+    // Existing partitions: one must be picked, and not twice.
+    a.disk = Layout::Manual {
+        esp: "/dev/nvme0n1p1".into(),
+        format_esp: false,
+        root: vec![Member::new("/dev/nvme0n1p4")],
+    };
+    has(&problems(&a), "pick the swap partition");
+    a.swap.partition = "/dev/nvme0n1p4".into();
+    has(&problems(&a), "can't be both swap and another partition");
+    a.swap.partition = "/dev/nvme0n1p2".into();
+    assert_eq!(problems(&a), Vec::<String>::new());
+}
+
+#[test]
+fn zram_conf_and_zswap_params() {
+    let mut s = Swap::default();
+    // CachyOS's own file stays.
+    assert_eq!(s.zram_conf(), None);
+    assert_eq!(s.kernel_params(), "zswap.enabled=0");
+    s.zram_size = "min(ram, 8192)".into();
+    s.zram_algorithm = "lz4".into();
+    let c = s.zram_conf().unwrap();
+    assert!(
+        c.contains("[zram0]\ncompression-algorithm = lz4\nzram-size = min(ram, 8192)\n"),
+        "{c}"
+    );
+    s.mode = SwapMode::ZswapPartition;
+    assert!(!s.zram_conf().unwrap().contains("[zram0]"));
+    assert_eq!(s.kernel_params(), "zswap.enabled=1 zswap.compressor=zstd");
+    s.mode = SwapMode::Partition;
+    assert_eq!(s.kernel_params(), "zswap.enabled=0");
+    let t = toml::to_string(&Answers { swap: s, ..valid() }).unwrap();
+    assert!(t.contains("mode = \"partition\""), "{t}");
+}
+
+#[test]
+fn environment_lines() {
+    let mut a = valid();
+    // ~/.local/bin on PATH by default.
+    assert_eq!(
+        a.environment_file().unwrap(),
+        "# Written by cachyinstall: every user's session environment.\nPATH=$HOME/.local/bin:$PATH\nGDK_DEBUG=portals\nGTK_USE_PORTAL=1\n"
+    );
+    assert_eq!(
+        a.pam_env_text().unwrap(),
+        "\n# Added by cachyinstall: every login's environment (also in /etc/environment.d).\nPATH DEFAULT=\"@{HOME}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/bin\"\nGDK_DEBUG DEFAULT=\"portals\"\nGTK_USE_PORTAL DEFAULT=\"1\"\n"
+    );
+    a.environment = vec![
+        "EDITOR=helix".into(),
+        "1X=y".into(),
+        "A B=c".into(),
+        "NOEQ".into(),
+        "X=a\nb".into(),
+    ];
+    let p = problems(&a);
+    assert_eq!(p.len(), 4, "{p:#?}");
+    has(&p, "`1X=y` must look like KEY=value");
+    a.environment.clear();
+    assert_eq!(a.environment_file(), None);
+    assert_eq!(a.pam_env_text(), None);
+}
+
+#[test]
+fn pam_env_lines_expand_like_environment_d() {
+    let l = |s: &str| pam_env_line(s).unwrap();
+    assert_eq!(l("A=${HOME}/x"), r#"A DEFAULT="@{HOME}/x""#);
+    assert_eq!(l("A=$XDG_DATA_HOME:b"), r#"A DEFAULT="${XDG_DATA_HOME}:b""#);
+    assert_eq!(
+        l(r#"A=say "hi" \ me@x $"#),
+        r#"A DEFAULT="say \"hi\" \\ me\@x \$""#
+    );
+    assert_eq!(l("A=${unclosed"), r#"A DEFAULT="\${unclosed""#);
+    assert_eq!(pam_env_line("nokey"), None);
+}
+
+#[test]
+fn multilib_items_need_multilib() {
+    let mut a = valid();
+    assert!(!a.multilib);
+    let c = Catalog::builtin();
+    let mut sel = c.defaults();
+    sel.insert(ItemRef::new("gaming", "steam"));
+    a.set_selection(&sel);
+    has(&problems(&a), "gaming/steam need the multilib repository");
+    a.multilib = true;
+    assert_eq!(problems(&a), Vec::<String>::new());
+}
+
+#[test]
+fn repos_dir_defaults_to_documents_and_stays_in_the_home() {
+    let mut a = valid();
+    assert_eq!(a.repos_dir(), "documents/repos");
+    a.home_dirs.documents = String::new();
+    assert_eq!(a.repos_dir(), "documents/repos");
+    for bad in ["/opt/x", "../x", "a b"] {
+        a.repos_dir = bad.into();
+        has(&problems(&a), "repositories folder");
+    }
+    a.repos_dir = "src/".into();
+    assert_eq!(a.repos_dir(), "src");
+    assert_eq!(problems(&a), Vec::<String>::new());
+}
+
+#[test]
+fn journal_size_and_split_lock_files() {
+    let mut a = Answers::default();
+    assert!(
+        a.journald_file()
+            .unwrap()
+            .ends_with("[Journal]\nSystemMaxUse=500M\n")
+    );
+    assert!(
+        a.sysctl_file()
+            .unwrap()
+            .contains("kernel.split_lock_mitigate = 0")
+    );
+    a.journal_max_use.clear();
+    a.boot.split_lock_mitigate = true;
+    assert_eq!((a.journald_file(), a.sysctl_file()), (None, None));
+    for ok in ["", "500M", "2G", "10%", "1024"] {
+        assert!(journal_size_ok(ok), "{ok}");
+    }
+    for bad in ["M", "5 M", "500MB", "-1", "1\n[x]"] {
+        assert!(!journal_size_ok(bad), "{bad}");
+    }
+    a.journal_max_use = "lots".into();
+    a.boot.amd_pstate = "fast".into();
+    let p = a.problems(&Catalog::builtin(), &Hardware::demo());
+    assert!(p.iter().any(|m| m.contains("journal size `lots`")), "{p:?}");
+    assert!(p.iter().any(|m| m.contains("amd_pstate `fast`")), "{p:?}");
 }

@@ -13,6 +13,7 @@ use crate::bcachefs::BcachefsOptions;
 use crate::catalog::{Catalog, ItemRef, is_package_name};
 use crate::error::{Error, Result};
 use crate::hardware::Hardware;
+use crate::mkfs::{BtrfsOptions, Ext4Options, XfsOptions, ZfsOptions};
 
 /// Kernels the installer offers. Each is installed with its `-headers` package, which the
 /// bcachefs DKMS module needs.
@@ -25,8 +26,31 @@ pub const KERNELS: &[&str] = &[
     "linux-cachyos-rt-bore",
     "linux-cachyos-server",
     "linux-cachyos-hardened",
+    "linux-cachyos-gcc",
     "linux-cachyos-rc",
 ];
+
+/// Module packages built for the CachyOS kernels (`<kernel>-<module>`), with a line about
+/// each. They are installed for every picked kernel that has one.
+pub const KERNEL_MODULES: &[(&str, &str)] = &[
+    (
+        "nvidia-open",
+        "NVIDIA's open kernel modules, prebuilt per kernel (Turing / GTX 16xx and newer)",
+    ),
+    (
+        "nvidia-580xx",
+        "NVIDIA's 580 legacy modules, prebuilt per kernel (Maxwell, Pascal, Volta)",
+    ),
+    ("zfs", "OpenZFS, prebuilt per kernel"),
+];
+
+/// Kernels without a module package (`<kernel>-<module>` isn't in the repositories).
+const MISSING_MODULES: &[(&str, &str)] = &[("linux-cachyos-rt-bore", "zfs")];
+
+/// The module package of `module` for `kernel`, when the repositories have one.
+pub fn module_package(kernel: &str, module: &str) -> Option<String> {
+    (!MISSING_MODULES.contains(&(kernel, module))).then(|| format!("{kernel}-{module}"))
+}
 
 /// Smallest root filesystem (MiB): the base system, two kernels with headers, and room.
 pub const MIN_ROOT_MIB: u64 = 8 * 1024;
@@ -108,54 +132,356 @@ pub struct Answers {
     /// bcachefs options (used when `filesystem = "bcachefs"`).
     pub bcachefs: BcachefsOptions,
     /// ext4 options (used when `filesystem = "ext4"`).
-    pub ext4: MkfsOptions,
+    pub ext4: Ext4Options,
     /// XFS options (used when `filesystem = "xfs"`).
-    pub xfs: MkfsOptions,
+    pub xfs: XfsOptions,
+    /// btrfs options (used when `filesystem = "btrfs"`).
+    pub btrfs: BtrfsOptions,
+    /// ZFS pool options (used when `filesystem = "zfs"`).
+    pub zfs: ZfsOptions,
+    /// Swap.
+    pub swap: Swap,
+    /// Environment variables for every user's session, `KEY=value` lines of
+    /// `/etc/environment.d/50-cachyinstall.conf` (`$HOME` and `$PATH` expand).
+    pub environment: Vec<String>,
     /// Home folders xdg-user-dirs creates (used when it is selected).
     pub home_dirs: HomeDirs,
+    /// Where git repositories (PKGBUILDs, configs) are cloned, relative to the home.
+    /// Empty: `repos` in the documents folder.
+    pub repos_dir: String,
     /// Bootloader and kernels.
     pub boot: Boot,
     /// Optional software.
     pub packages: Packages,
+    /// journald's `SystemMaxUse` (`500M`); empty keeps cachyos-settings' 50M.
+    pub journal_max_use: String,
     /// Rank mirrors before installing (`cachyos-rate-mirrors`), as CachyOS does.
     pub rank_mirrors: bool,
-    /// Install drivers with `chwd --autoconfigure`, as CachyOS does.
-    pub drivers: bool,
+    /// Turn on the `[multilib]` repository (32-bit libraries). Off by default; catalog
+    /// items marked `multilib` need it.
+    pub multilib: bool,
 }
 
-/// Options for `mkfs.ext4` / `mkfs.xfs`: arguments passed as they are, since the tools
-/// change faster than a form would. The installer sets the label and UUID itself.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+/// Whether `s` is a journald size: digits with an optional K/M/G/T suffix or `%`, or
+/// empty.
+pub fn journal_size_ok(s: &str) -> bool {
+    let digits = s.trim_end_matches(['K', 'M', 'G', 'T', '%']);
+    s.is_empty()
+        || (!digits.is_empty()
+            && digits.bytes().all(|b| b.is_ascii_digit())
+            && s.len() - digits.len() <= 1)
+}
+
+/// journald's drop-in, when a size is set.
+pub const JOURNALD_FILE: &str = "/etc/systemd/journald.conf.d/50-cachyinstall.conf";
+
+/// The sysctl drop-in for [`Boot::split_lock_mitigate`].
+pub const SYSCTL_FILE: &str = "/etc/sysctl.d/99-cachyinstall.conf";
+
+/// Where [`Answers::environment`] goes for PAM logins (consoles, greetd, ssh): appended to
+/// pam_env's file, which every login reads whatever the shell.
+pub const PAM_ENV_FILE: &str = "/etc/security/pam_env.conf";
+
+/// What `$PATH` stands for in pam_env, where the login's own PATH isn't set yet: Arch's.
+pub const DEFAULT_PATH: &str = "/usr/local/sbin:/usr/local/bin:/usr/bin";
+
+/// One `KEY=value` line in pam_env.conf's syntax: `KEY DEFAULT="value"`, `$HOME` as
+/// `@{HOME}`, `$PATH` as [`DEFAULT_PATH`], other `$VAR`s as `${VAR}`, quotes and
+/// backslashes escaped.
+pub fn pam_env_line(line: &str) -> Option<String> {
+    let (k, v) = line.split_once('=')?;
+    let mut out = String::new();
+    let mut rest = v;
+    while let Some(c) = rest.chars().next() {
+        if c == '$' {
+            let after = &rest[1..];
+            let (name, len) = if let Some(inner) = after.strip_prefix('{') {
+                match inner.find('}') {
+                    Some(e) => (&inner[..e], e + 3),
+                    None => ("", 1),
+                }
+            } else {
+                let e = after
+                    .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+                    .unwrap_or(after.len());
+                (&after[..e], e + 1)
+            };
+            match name {
+                "" => out.push_str("\\$"),
+                "HOME" => out.push_str("@{HOME}"),
+                "PATH" => out.push_str(DEFAULT_PATH),
+                n => out.push_str(&format!("${{{n}}}")),
+            }
+            rest = &rest[if name.is_empty() { 1 } else { len }..];
+            continue;
+        }
+        match c {
+            '"' | '\\' => {
+                out.push('\\');
+                out.push(c);
+            }
+            '@' => out.push_str("\\@"),
+            _ => out.push(c),
+        }
+        rest = &rest[c.len_utf8()..];
+    }
+    Some(format!("{k} DEFAULT=\"{out}\""))
+}
+
+/// Where [`Answers::environment`] goes for systemd user sessions and units.
+pub const ENVIRONMENT_FILE: &str = "/etc/environment.d/50-cachyinstall.conf";
+
+/// `KEY=value` as environment.d takes it: a name of letters, digits and `_` not starting
+/// with a digit, and no control characters.
+pub fn is_env_line(s: &str) -> bool {
+    let Some((k, v)) = s.split_once('=') else {
+        return false;
+    };
+    !k.is_empty()
+        && !k.starts_with(|c: char| c.is_ascii_digit())
+        && k.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+        && !v.chars().any(char::is_control)
+}
+
+impl Answers {
+    /// Where git repositories are cloned, relative to the home: `repos_dir`, or `repos`
+    /// in the documents folder (`documents/repos`).
+    pub fn repos_dir(&self) -> String {
+        if self.repos_dir.is_empty() {
+            self.repos_dir_default()
+        } else {
+            self.repos_dir.trim_end_matches('/').to_owned()
+        }
+    }
+
+    /// `repos` in the documents folder.
+    pub fn repos_dir_default(&self) -> String {
+        let docs = if self.home_dirs.documents.is_empty() {
+            "documents"
+        } else {
+            &self.home_dirs.documents
+        };
+        format!("{docs}/repos")
+    }
+
+    /// journald's drop-in, when a size is set: after cachyos-settings' `00-` file.
+    pub fn journald_file(&self) -> Option<String> {
+        (!self.journal_max_use.is_empty()).then(|| {
+            format!(
+                "# Written by cachyinstall.\n[Journal]\nSystemMaxUse={}\n",
+                self.journal_max_use
+            )
+        })
+    }
+
+    /// The sysctl drop-in, when the split lock mitigation is turned off.
+    pub fn sysctl_file(&self) -> Option<String> {
+        (!self.boot.split_lock_mitigate).then(|| {
+            "# Written by cachyinstall: no slowdown on purpose for programs doing split locks.\nkernel.split_lock_mitigate = 0\n".into()
+        })
+    }
+
+    /// The lines appended to pam_env.conf, when there are variables.
+    pub fn pam_env_text(&self) -> Option<String> {
+        (!self.environment.is_empty()).then(|| {
+            let mut s = String::from(
+                "\n# Added by cachyinstall: every login's environment (also in /etc/environment.d).\n",
+            );
+            for l in self.environment.iter().filter_map(|e| pam_env_line(e)) {
+                s.push_str(&l);
+                s.push('\n');
+            }
+            s
+        })
+    }
+
+    /// The environment.d file, when there are variables.
+    pub fn environment_file(&self) -> Option<String> {
+        (!self.environment.is_empty()).then(|| {
+            let mut s =
+                String::from("# Written by cachyinstall: every user's session environment.\n");
+            for e in &self.environment {
+                s.push_str(e);
+                s.push('\n');
+            }
+            s
+        })
+    }
+}
+
+/// Compression algorithms the zram kernel module offers.
+pub const ZRAM_ALGORITHMS: &[&str] = &["zstd", "lz4", "lz4hc", "lzo-rle", "lzo", "842"];
+
+/// Swap: compressed RAM, compressed cache in front of a swap partition or file, a plain
+/// swap partition, or nothing.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields, default)]
-pub struct MkfsOptions {
-    /// More arguments, before the device: `["-O", "^has_journal"]`, `["-i", "sparse=1"]`.
-    pub extra_args: Vec<String>,
+pub struct Swap {
+    /// What kind.
+    pub mode: SwapMode,
+    /// Size of the new swap partition (erase-disk layouts) or swap file, in MiB.
+    pub size_mib: u64,
+    /// The existing partition to format as swap (use-existing-partitions layouts).
+    pub partition: String,
+    /// zram-generator's `zram-size`: an expression of `ram` (MiB).
+    pub zram_size: String,
+    /// zram's compression algorithm.
+    pub zram_algorithm: String,
 }
 
-impl MkfsOptions {
-    /// Problems with these arguments for `fs`.
-    pub fn problems(&self, fs: Filesystem) -> Vec<String> {
-        let mut p = Vec::new();
-        let tool = format!("mkfs.{}", fs.name());
-        for a in &self.extra_args {
-            if a.is_empty() || a.chars().any(|c| c.is_whitespace() || c.is_control()) {
-                p.push(format!(
-                    "extra {tool} argument `{}` can't be empty or contain spaces",
-                    a.escape_debug()
-                ));
-            } else if a.starts_with("/dev/") {
-                // mkfs takes the first non-option argument as the device to format.
-                p.push(format!("extra {tool} argument `{a}` looks like a device"));
-            } else if a.starts_with("-L")
-                || (fs == Filesystem::Ext4 && a.starts_with("-U"))
-                || (fs == Filesystem::Xfs && a.contains("uuid="))
+/// Kinds of swap.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum SwapMode {
+    /// Compressed swap in RAM (zram-generator), CachyOS's default.
+    #[default]
+    Zram,
+    /// zswap (compressed cache) in front of a swap partition.
+    ZswapPartition,
+    /// zswap in front of a swap file (ext4 and XFS: bcachefs has no swap files).
+    ZswapFile,
+    /// A plain swap partition.
+    Partition,
+    /// No swap.
+    None,
+}
+
+impl SwapMode {
+    /// All, in display order.
+    pub const ALL: [Self; 5] = [
+        Self::Zram,
+        Self::ZswapPartition,
+        Self::ZswapFile,
+        Self::Partition,
+        Self::None,
+    ];
+
+    /// Display name.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Zram => "zram",
+            Self::ZswapPartition => "zswap + swap partition",
+            Self::ZswapFile => "zswap + swap file",
+            Self::Partition => "swap partition",
+            Self::None => "none",
+        }
+    }
+
+    /// Whether it swaps to a partition.
+    pub fn partition(self) -> bool {
+        matches!(self, Self::ZswapPartition | Self::Partition)
+    }
+
+    /// Whether zswap is turned on.
+    pub fn zswap(self) -> bool {
+        matches!(self, Self::ZswapPartition | Self::ZswapFile)
+    }
+}
+
+impl Default for Swap {
+    fn default() -> Self {
+        Self {
+            mode: SwapMode::Zram,
+            size_mib: 8192,
+            partition: String::new(),
+            // What cachyos-settings' zram-generator.conf sets.
+            zram_size: "ram".into(),
+            zram_algorithm: "zstd".into(),
+        }
+    }
+}
+
+impl Swap {
+    /// MiB a new swap partition takes from the ESP disk (erase-disk layouts).
+    pub fn partition_mib(&self, layout: &Layout) -> u64 {
+        match layout {
+            Layout::Wipe { .. } if self.mode.partition() => self.size_mib,
+            _ => 0,
+        }
+    }
+
+    /// `/etc/systemd/zram-generator.conf`, when it differs from cachyos-settings' file
+    /// (which it replaces): CachyOS's own settings write nothing, other modes turn zram off.
+    pub fn zram_conf(&self) -> Option<String> {
+        let d = Self::default();
+        match self.mode {
+            SwapMode::Zram
+                if self.zram_size == d.zram_size && self.zram_algorithm == d.zram_algorithm =>
+            {
+                None
+            }
+            SwapMode::Zram => Some(format!(
+                "# Written by cachyinstall.\n[zram0]\ncompression-algorithm = {}\nzram-size = {}\nswap-priority = 100\nfs-type = swap\n",
+                self.zram_algorithm, self.zram_size
+            )),
+            _ => Some("# Written by cachyinstall: no zram (another swap was chosen).\n".into()),
+        }
+    }
+
+    /// Kernel parameters for zswap: on with zstd, or off (with zram, and a plain swap
+    /// partition).
+    pub fn kernel_params(&self) -> &'static str {
+        match self.mode {
+            m if m.zswap() => "zswap.enabled=1 zswap.compressor=zstd",
+            // zram and zswap would compress the same pages twice.
+            SwapMode::Partition | SwapMode::Zram => "zswap.enabled=0",
+            _ => "",
+        }
+    }
+
+    fn problems(&self, fs: Filesystem, layout: &Layout, hw: &Hardware, p: &mut Vec<String>) {
+        if self.mode == SwapMode::ZswapFile && matches!(fs, Filesystem::Bcachefs | Filesystem::Zfs)
+        {
+            p.push(format!(
+                "{} can't hold a swap file: pick zswap + swap partition, or btrfs/ext4/XFS",
+                fs.name()
+            ));
+        }
+        let sized = self.mode == SwapMode::ZswapFile
+            || (self.mode.partition() && matches!(layout, Layout::Wipe { .. }));
+        if sized && !(256..=1 << 20).contains(&self.size_mib) {
+            p.push("swap size must be 256 MiB to 1 TiB".into());
+        }
+        if self.mode == SwapMode::Zram {
+            if !ZRAM_ALGORITHMS.contains(&self.zram_algorithm.as_str()) {
+                p.push(format!("unknown zram algorithm `{}`", self.zram_algorithm));
+            }
+            let z = &self.zram_size;
+            if z.trim().is_empty()
+                || !z
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || " .,()+-*/_".contains(c))
             {
                 p.push(format!(
-                    "extra {tool} argument `{a}`: the installer sets the label and UUID itself"
+                    "zram size `{}` must be an expression like `ram`, `ram / 2`, `min(ram, 8192)`",
+                    z.escape_debug()
                 ));
             }
         }
-        p
+        if let Layout::Manual { esp, root, .. } = layout
+            && self.mode.partition()
+        {
+            match hw.partition(&self.partition) {
+                None if self.partition.is_empty() => p.push("pick the swap partition".into()),
+                None => p.push(format!(
+                    "`{}` is not a partition on this machine (swap)",
+                    self.partition
+                )),
+                Some((_, part)) if part.mounted => {
+                    p.push(format!(
+                        "`{}` is mounted; unmount it first (swap)",
+                        self.partition
+                    ));
+                }
+                Some(_) => {}
+            }
+            if self.partition == *esp || root.iter().any(|m| m.device == self.partition) {
+                p.push(format!(
+                    "`{}` can't be both swap and another partition",
+                    self.partition
+                ));
+            }
+        }
     }
 }
 
@@ -185,14 +511,14 @@ pub struct HomeDirs {
 impl Default for HomeDirs {
     fn default() -> Self {
         Self {
-            desktop: "Desktop".into(),
-            download: "Downloads".into(),
+            desktop: "desktop".into(),
+            download: "downloads".into(),
             templates: String::new(),
             publicshare: String::new(),
-            documents: "Documents".into(),
+            documents: "documents".into(),
             music: String::new(),
-            pictures: "Pictures".into(),
-            videos: String::new(),
+            pictures: "images".into(),
+            videos: "videos".into(),
         }
     }
 }
@@ -381,11 +707,21 @@ pub enum Filesystem {
     Ext4,
     /// XFS.
     Xfs,
+    /// btrfs with CachyOS's subvolumes, zstd compressed.
+    Btrfs,
+    /// OpenZFS: CachyOS's pool and datasets, the zfs module of every kernel.
+    Zfs,
 }
 
 impl Filesystem {
     /// All, in display order.
-    pub const ALL: [Self; 3] = [Self::Bcachefs, Self::Ext4, Self::Xfs];
+    pub const ALL: [Self; 5] = [
+        Self::Bcachefs,
+        Self::Btrfs,
+        Self::Zfs,
+        Self::Ext4,
+        Self::Xfs,
+    ];
 
     /// The name `mount -t` and fstab use.
     pub fn name(self) -> &'static str {
@@ -393,6 +729,8 @@ impl Filesystem {
             Self::Bcachefs => "bcachefs",
             Self::Ext4 => "ext4",
             Self::Xfs => "xfs",
+            Self::Btrfs => "btrfs",
+            Self::Zfs => "zfs",
         }
     }
 }
@@ -432,9 +770,24 @@ pub struct Boot {
     pub loader: Bootloader,
     /// Kernels, from [`KERNELS`].
     pub kernels: Vec<String>,
+    /// Kernel module packages for every kernel, from [`KERNEL_MODULES`].
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub modules: Vec<String>,
     /// Kernel parameters besides `root=` (and `splash` with plymouth).
     pub cmdline: String,
+    /// `amd_pstate=` on AMD CPUs ([`AMD_PSTATE`]); empty leaves the kernel's default.
+    /// CPUs without CPPC ignore it.
+    pub amd_pstate: String,
+    /// `mitigations=off`: no CPU vulnerability mitigations (faster, less safe).
+    pub mitigations_off: bool,
+    /// Keep the kernel's split lock mitigation, which slows down programs that do split
+    /// locks (some games) on purpose. Off: `kernel.split_lock_mitigate = 0`.
+    pub split_lock_mitigate: bool,
 }
+
+/// `amd_pstate=` modes: guided (the kernel picks the frequency within limits the
+/// governor sets), active (EPP: the CPU picks), passive.
+pub const AMD_PSTATE: &[&str] = &["guided", "active", "passive"];
 
 /// Optional software.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
@@ -445,6 +798,13 @@ pub struct Packages {
     /// More repository packages.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub extra: Vec<String>,
+    /// More AUR packages (need an AUR helper).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub extra_aur: Vec<String>,
+    /// Picked items whose packages are installed as dependencies (`pacman -D --asdeps`),
+    /// `<category>/<item>`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub asdeps: Vec<String>,
 }
 
 impl Default for Answers {
@@ -460,13 +820,25 @@ impl Default for Answers {
             },
             filesystem: Filesystem::default(),
             bcachefs: BcachefsOptions::default(),
-            ext4: MkfsOptions::default(),
-            xfs: MkfsOptions::default(),
+            ext4: Ext4Options::default(),
+            xfs: XfsOptions::default(),
+            btrfs: BtrfsOptions::default(),
+            zfs: ZfsOptions::default(),
+            swap: Swap::default(),
+            environment: vec![
+                "PATH=$HOME/.local/bin:$PATH".into(),
+                // GTK programs open the portal's file chooser (GTK 4; GTK 3 and Firefox
+                // still read GTK_USE_PORTAL).
+                "GDK_DEBUG=portals".into(),
+                "GTK_USE_PORTAL=1".into(),
+            ],
             home_dirs: HomeDirs::default(),
+            repos_dir: String::new(),
             boot: Boot::default(),
             packages: Packages::default(),
+            journal_max_use: "500M".into(),
             rank_mirrors: true,
-            drivers: true,
+            multilib: false,
         }
     }
 }
@@ -502,7 +874,11 @@ impl Default for Boot {
             loader: Bootloader::default(),
             // What CachyOS installs.
             kernels: vec!["linux-cachyos".into()],
-            cmdline: "nowatchdog quiet".into(),
+            modules: Vec::new(),
+            cmdline: "nowatchdog quiet pcie_aspm=off".into(),
+            amd_pstate: "guided".into(),
+            mitigations_off: false,
+            split_lock_mitigate: false,
         }
     }
 }
@@ -531,6 +907,15 @@ impl Answers {
         }
     }
 
+    /// The items to install as dependencies.
+    pub fn asdeps(&self) -> BTreeSet<ItemRef> {
+        self.packages
+            .asdeps
+            .iter()
+            .filter_map(|s| ItemRef::parse(s))
+            .collect()
+    }
+
     /// Stores a selection.
     pub fn set_selection(&mut self, selection: &BTreeSet<ItemRef>) {
         self.packages.selected = Some(selection.iter().map(ToString::to_string).collect());
@@ -553,8 +938,33 @@ impl Answers {
         self.check_boot(&mut p);
         match self.filesystem {
             Filesystem::Bcachefs => p.extend(self.bcachefs.problems(&self.members())),
-            Filesystem::Ext4 => p.extend(self.ext4.problems(Filesystem::Ext4)),
-            Filesystem::Xfs => p.extend(self.xfs.problems(Filesystem::Xfs)),
+            Filesystem::Ext4 => p.extend(self.ext4.problems()),
+            Filesystem::Xfs => p.extend(self.xfs.problems()),
+            Filesystem::Btrfs => p.extend(self.btrfs.problems()),
+            Filesystem::Zfs => {
+                p.extend(self.zfs.problems());
+                self.check_zfs(&mut p);
+            }
+        }
+        self.swap.problems(self.filesystem, &self.disk, hw, &mut p);
+        let r = &self.repos_dir;
+        if !r.is_empty()
+            && (r.starts_with('/')
+                || r.split('/').any(|s| s == "..")
+                || r.chars().any(|c| c.is_control() || c.is_whitespace()))
+        {
+            p.push(format!(
+                "repositories folder `{}` must be a folder inside the home, without spaces",
+                r.escape_debug()
+            ));
+        }
+        for e in &self.environment {
+            if !is_env_line(e) {
+                p.push(format!(
+                    "environment variable `{}` must look like KEY=value (letters, digits, _ in KEY)",
+                    e.escape_debug()
+                ));
+            }
         }
         self.check_packages(catalog, &mut p);
         if !hw.uefi {
@@ -665,6 +1075,9 @@ impl Answers {
                             // The ESP size comes from the user: no overflow.
                             let need = esp_size_mib
                                 .checked_add(MIN_ROOT_MIB)
+                                .and_then(|mib| {
+                                    mib.checked_add(self.swap.partition_mib(&self.disk))
+                                })
                                 .and_then(|mib| mib.checked_mul(1 << 20));
                             if m.device == disk.device && need.is_none_or(|n| d.size < n) {
                                 p.push(format!(
@@ -763,8 +1176,41 @@ impl Answers {
                 p.push(format!("unknown kernel `{k}`"));
             }
         }
+        for m in &self.boot.modules {
+            if !KERNEL_MODULES.iter().any(|(k, _)| k == m) {
+                p.push(format!("unknown kernel module package `{m}`"));
+            }
+        }
+        let ap = &self.boot.amd_pstate;
+        if !ap.is_empty() && !AMD_PSTATE.contains(&ap.as_str()) {
+            p.push(format!(
+                "amd_pstate `{ap}` must be one of {} (or empty)",
+                AMD_PSTATE.join(", ")
+            ));
+        }
+        if !journal_size_ok(&self.journal_max_use) {
+            p.push(format!(
+                "journal size `{}` must be like 500M, 2G or 10% (or empty)",
+                self.journal_max_use.escape_debug()
+            ));
+        }
         if self.boot.cmdline.contains(['\n', '"', '\'', '\\']) {
             p.push("kernel parameters can't contain quotes, backslashes or line breaks".into());
+        }
+    }
+
+    /// ZFS: booted by systemd-boot or Limine (GRUB's ZFS support lags OpenZFS), and every
+    /// kernel needs its zfs module package.
+    fn check_zfs(&self, p: &mut Vec<String>) {
+        if self.boot.loader == Bootloader::Grub {
+            p.push("a ZFS root boots with systemd-boot or Limine, not GRUB".into());
+        }
+        for k in &self.boot.kernels {
+            if module_package(k, "zfs").is_none() {
+                p.push(format!(
+                    "{k} has no zfs module package: pick another kernel for a ZFS root"
+                ));
+            }
         }
     }
 
@@ -778,12 +1224,47 @@ impl Answers {
                 }
             }
         }
+        for s in &self.packages.asdeps {
+            match ItemRef::parse(s) {
+                Some(r) if catalog.item(&r).is_some() => {}
+                _ => p.push(format!("`{s}` in asdeps is not a catalog item")),
+            }
+        }
+        for r in catalog.with_requirements(&self.selection(catalog)) {
+            let Some(i) = catalog.item(&r) else { continue };
+            if !i.filesystems.is_empty() && !i.filesystems.contains(&self.filesystem) {
+                let names: Vec<&str> = i.filesystems.iter().map(|f| f.name()).collect();
+                p.push(format!("`{r}` needs a {} root", names.join(" or ")));
+            }
+            if !i.bootloaders.is_empty() && !i.bootloaders.contains(&self.boot.loader) {
+                let names: Vec<&str> = i.bootloaders.iter().map(|b| b.name()).collect();
+                p.push(format!(
+                    "`{r}` needs {} as the bootloader",
+                    names.join(" or ")
+                ));
+            }
+        }
         match catalog.resolve(&self.selection(catalog)) {
-            Ok(r) if r.packages.contains(XDG_USER_DIRS) => p.extend(self.home_dirs.problems()),
-            Ok(_) => {}
+            Ok(r) => {
+                if r.packages.contains(XDG_USER_DIRS) {
+                    p.extend(self.home_dirs.problems());
+                }
+                if !self.packages.extra_aur.is_empty() && r.aur_helper.is_none() {
+                    p.push(format!(
+                        "AUR packages need an AUR helper: {}",
+                        self.packages.extra_aur.join(", ")
+                    ));
+                }
+                if !self.multilib && !r.multilib.is_empty() {
+                    p.push(format!(
+                        "{} need the multilib repository (32-bit libraries): turn it on (`multilib = true`) or unpick them",
+                        r.multilib.join(", ")
+                    ));
+                }
+            }
             Err(e) => p.extend(e),
         }
-        for x in &self.packages.extra {
+        for x in self.packages.extra.iter().chain(&self.packages.extra_aur) {
             if !is_package_name(x) {
                 p.push(format!("`{x}` is not a valid package name"));
             }

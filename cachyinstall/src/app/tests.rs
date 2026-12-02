@@ -55,3 +55,42 @@ fn closed_stdout_is_not_an_error() {
     }
     assert!(write_out(&mut Closed, "x").is_ok());
 }
+
+#[test]
+fn multilib_items_are_checked_only_with_a_multilib_database() {
+    let c = Catalog::parse(
+        r#"
+[[category]]
+id = "g"
+name = "G"
+
+[[category.item]]
+id = "steam"
+multilib = true
+
+[[category.item]]
+id = "gamemode"
+"#,
+        "test",
+    )
+    .unwrap();
+    assert_eq!(
+        packages_to_check(&c, true),
+        (vec!["gamemode", "steam"], 0, 0)
+    );
+    assert_eq!(packages_to_check(&c, false), (vec!["gamemode"], 0, 1));
+}
+
+#[test]
+fn the_demo_works_in_a_directory_the_user_can_write() {
+    let tmp = std::path::Path::new("/tmp");
+    assert_eq!(
+        demo_run_dir(Some("/run/user/1000".into()), tmp),
+        "/run/user/1000/cachyinstall-demo"
+    );
+    assert_eq!(demo_run_dir(None, tmp), "/tmp/cachyinstall-demo");
+    assert_eq!(
+        demo_run_dir(Some("rel".into()), tmp),
+        "/tmp/cachyinstall-demo"
+    );
+}

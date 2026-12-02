@@ -129,19 +129,18 @@ fn set_var_creates_or_edits() {
 fn pacman_conf_gets_repositories() {
     let dir = tempfile::tempdir().unwrap();
     let src = dir.path().join("pacman-more.conf");
-    fs::write(&src, "[cachyos]\nInclude = x\n").unwrap();
+    fs::write(&src, "[cachyos]\nInclude = x\n\n[multilib]\nInclude = y\n").unwrap();
     let dest = dir.path().join("t/etc/pacman.conf");
     let a = Action::PacmanConf {
         source: src.to_string_lossy().into_owned(),
         dest: dest.to_string_lossy().into_owned(),
         isa: IsaLevel::V3,
+        multilib: false,
     };
     collect(&mut system(), &a).0.unwrap();
-    assert!(
-        fs::read_to_string(&dest)
-            .unwrap()
-            .starts_with("[cachyos-v3]\n")
-    );
+    let conf = fs::read_to_string(&dest).unwrap();
+    assert!(conf.starts_with("[cachyos-v3]\n"), "{conf}");
+    assert!(conf.ends_with("#[multilib]\n#Include = y\n"), "{conf}");
 }
 
 #[test]
@@ -296,4 +295,31 @@ fn demo_runner_touches_nothing() {
     );
     let (_, lines) = collect(&mut r, &run_action(&["rm", "-rf", "/"]));
     assert_eq!(lines, ["(demo) nothing was run"]);
+}
+
+#[test]
+fn replace_rewrites_text_files_only() {
+    let dir = tempfile::tempdir().unwrap();
+    let d = dir.path();
+    std::fs::create_dir_all(d.join("a/b")).unwrap();
+    std::fs::write(d.join("a/b/conf"), "path=/home/me/x\n").unwrap();
+    std::fs::write(d.join("a/bin"), b"\xff/home/me/\x00").unwrap();
+    std::os::unix::fs::symlink(d.join("a/b/conf"), d.join("a/link")).unwrap();
+    let pairs = vec![("/home/me/".to_owned(), "/home/you/".to_owned())];
+    replace_in(&d.join("a"), &pairs).unwrap();
+    assert_eq!(
+        std::fs::read_to_string(d.join("a/b/conf")).unwrap(),
+        "path=/home/you/x\n"
+    );
+    assert_eq!(
+        std::fs::read(d.join("a/bin")).unwrap(),
+        b"\xff/home/me/\x00"
+    );
+    assert!(
+        std::fs::symlink_metadata(d.join("a/link"))
+            .unwrap()
+            .is_symlink()
+    );
+    // A copy that failed earlier leaves nothing to rewrite.
+    replace_in(&d.join("missing"), &pairs).unwrap();
 }

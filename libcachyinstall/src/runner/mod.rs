@@ -128,6 +128,7 @@ impl Runner for SystemRunner {
                 f.write_all(text.as_bytes())
                     .map_err(|e| Error::io("cannot write", path, e))
             }
+            Action::Replace { path, pairs } => replace_in(Path::new(path), pairs),
             Action::SetVar { path, key, value } => {
                 let old = read_lossy(Path::new(path)).or_else(|e| match e {
                     Error::Io { source, .. } if source.kind() == std::io::ErrorKind::NotFound => {
@@ -141,38 +142,37 @@ impl Runner for SystemRunner {
                     0o644,
                 )
             }
-            Action::PacmanConf { source, dest, isa } => {
+            Action::PacmanConf {
+                source,
+                dest,
+                isa,
+                multilib,
+            } => {
                 let conf = pacman::insert_repos(&read_lossy(Path::new(source))?, *isa)?;
+                let conf = pacman::set_multilib(&conf, *multilib);
                 write_file(Path::new(dest), conf.as_bytes(), 0o644)
             }
-            Action::Fstab { dest, root, esp } => {
-                let mut uuid = String::new();
-                run_command(
-                    &[
-                        "blkid".into(),
-                        "-s".into(),
-                        "UUID".into(),
-                        "-o".into(),
-                        "value".into(),
-                        esp.clone(),
-                    ],
-                    None,
-                    &mut |l| {
-                        if uuid.is_empty() {
-                            uuid = l;
-                        }
-                    },
-                )?;
-                if uuid.is_empty() {
-                    return Err(Error::Probe {
-                        what: format!("blkid {esp}"),
-                        detail: "no filesystem UUID".into(),
-                    });
+            Action::Fstab {
+                dest,
+                root,
+                esp,
+                swap,
+            } => {
+                let uuid = blkid_uuid(esp)?;
+                let mut entries = root.clone();
+                entries.push(system::esp_entry(&uuid));
+                match swap {
+                    Some(d) if d.starts_with("/dev/") => {
+                        entries.push(system::swap_entry(&format!("UUID={}", blkid_uuid(d)?)));
+                    }
+                    Some(f) => entries.push(system::swap_entry(f)),
+                    None => {}
                 }
-                let text = system::fstab(&[root.clone(), system::esp_entry(&uuid)]);
+                let text = system::fstab(&entries);
                 out(format!(
                     "root: {} {}, ESP: UUID={uuid}",
-                    root.source, root.fstype
+                    root.first().map_or("", |r| r.source.as_str()),
+                    root.first().map_or("", |r| r.fstype.as_str())
                 ));
                 write_file(Path::new(dest), text.as_bytes(), 0o644)
             }
@@ -189,6 +189,34 @@ impl Runner for SystemRunner {
             }
         }
     }
+}
+
+/// The filesystem UUID of `device`, from `blkid`.
+fn blkid_uuid(device: &str) -> Result<String> {
+    let mut uuid = String::new();
+    run_command(
+        &[
+            "blkid".into(),
+            "-s".into(),
+            "UUID".into(),
+            "-o".into(),
+            "value".into(),
+            device.to_owned(),
+        ],
+        None,
+        &mut |l| {
+            if uuid.is_empty() {
+                uuid = l;
+            }
+        },
+    )?;
+    if uuid.is_empty() {
+        return Err(Error::Probe {
+            what: format!("blkid {device}"),
+            detail: "no filesystem UUID".into(),
+        });
+    }
+    Ok(uuid)
 }
 
 fn read_lossy(path: &Path) -> Result<String> {
@@ -416,3 +444,37 @@ impl Runner for DemoRunner {
 
 #[cfg(test)]
 mod tests;
+
+/// Largest file [`Action::Replace`] looks at; configs are far smaller.
+const REPLACE_MAX: u64 = 4 << 20;
+
+/// [`Action::Replace`]: text files under `path` (symlinks are left alone), rewritten in
+/// place so owner and mode stay.
+pub fn replace_in(path: &Path, pairs: &[(String, String)]) -> Result<()> {
+    let meta = match std::fs::symlink_metadata(path) {
+        Ok(m) => m,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(Error::io("cannot read", path, e)),
+    };
+    if meta.is_dir() {
+        let entries = std::fs::read_dir(path).map_err(|e| Error::io("cannot read", path, e))?;
+        for e in entries {
+            let e = e.map_err(|e| Error::io("cannot read", path, e))?;
+            replace_in(&e.path(), pairs)?;
+        }
+        return Ok(());
+    }
+    if !meta.is_file() || meta.len() > REPLACE_MAX {
+        return Ok(());
+    }
+    let bytes = std::fs::read(path).map_err(|e| Error::io("cannot read", path, e))?;
+    // Not text: nothing to rewrite.
+    let Ok(text) = String::from_utf8(bytes) else {
+        return Ok(());
+    };
+    let new = system::replace_all(&text, pairs);
+    if new != text {
+        std::fs::write(path, new).map_err(|e| Error::io("cannot write", path, e))?;
+    }
+    Ok(())
+}

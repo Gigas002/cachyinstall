@@ -2,9 +2,17 @@
 //! applied to the answers.
 
 use libcachyinstall::answers::{
-    Bootloader, Filesystem, KERNELS, Layout, Member, RootLogin, Secret, XDG_USER_DIRS,
+    AMD_PSTATE, Answers, Bootloader, Filesystem, KERNEL_MODULES, KERNELS, Layout, Member,
+    RootLogin, Secret, SwapMode, XDG_USER_DIRS, ZRAM_ALGORITHMS,
 };
 use libcachyinstall::bcachefs::{BLOCK_SIZE, CHECKSUM, COMPRESSION, STR_HASH};
+use libcachyinstall::mkfs::{
+    BTRFS_COMPRESS, BTRFS_CSUM, BTRFS_NODE_SIZE, BTRFS_PROFILE, EXT4_BLOCK_SIZE, EXT4_INODE_SIZE,
+    XFS_BLOCK_SIZE, ZFS_ASHIFT, ZFS_ATIME, ZFS_COMPRESSION, ZFS_RECORDSIZE,
+};
+use std::borrow::Cow;
+
+use libcachyinstall::catalog::{Category, Choice, Item, ItemRef};
 use libcachyinstall::hardware::{Disk, Partition};
 
 use super::wizard::Wizard;
@@ -72,7 +80,7 @@ impl Page {
 pub enum FieldId {
     Network,
     RankMirrors,
-    Drivers,
+    Multilib,
     Lang,
     Formats,
     Keymap,
@@ -85,6 +93,8 @@ pub enum FieldId {
     ManualEsp,
     FormatEsp,
     ManualRoot,
+    /// Runs cfdisk on a disk.
+    Partition,
     Filesystem,
     BcLabel,
     BcBlockSize,
@@ -105,14 +115,52 @@ pub enum FieldId {
     BcPassphrase,
     BcPassphrase2,
     BcExtra,
-    /// Extra `mkfs.ext4` / `mkfs.xfs` arguments, for the chosen filesystem.
+    /// Extra `mkfs.ext4` / `mkfs.xfs` / `mkfs.btrfs` arguments, for the chosen filesystem.
     MkfsExtra,
+    Ext4BlockSize,
+    Ext4InodeSize,
+    Ext4Reserved,
+    Ext4Journal,
+    Ext4FastCommit,
+    XfsBlockSize,
+    XfsReflink,
+    XfsBigtime,
+    XfsRmapbt,
+    BtrfsCsum,
+    BtrfsData,
+    BtrfsMeta,
+    BtrfsNode,
+    BtrfsCompress,
+    ZfsAshift,
+    ZfsCompression,
+    ZfsRecordsize,
+    ZfsAtime,
+    SwapKind,
+    SwapSize,
+    SwapPartition,
+    ZramSize,
+    ZramAlgorithm,
     MemberLabel(usize),
     MemberDurability(usize),
     /// A home folder's name (`HomeDirs::entries` order).
     HomeDir(usize),
+    /// An environment variable line; the one past the end adds a new one.
+    EnvVar(usize),
+    ReposDir,
     Loader,
-    Kernels,
+    /// A kernel of [`KERNELS`].
+    Kernel(usize),
+    /// A module package of [`KERNEL_MODULES`].
+    KernelModule(usize),
+    /// An item of the catalog's [`SOURCE_KERNELS`] category.
+    SourceKernel(usize),
+    /// A hidden single-choice catalog category shown on the Boot page (CPU scheduler,
+    /// process priorities), by its index in the catalog.
+    BootChoice(usize),
+    AmdPstate,
+    MitigationsOff,
+    SplitLock,
+    JournalSize,
     Cmdline,
     UserName,
     FullName,
@@ -168,7 +216,7 @@ pub struct Field {
     /// How it's edited.
     pub kind: Kind,
     /// Shown at the bottom while selected.
-    pub help: &'static str,
+    pub help: Cow<'static, str>,
 }
 
 impl Field {
@@ -184,7 +232,7 @@ impl Field {
             label: label.into(),
             value: value.into(),
             kind,
-            help,
+            help: Cow::Borrowed(help),
         }
     }
 
@@ -315,6 +363,10 @@ pub fn partition_line(p: &Partition) -> String {
     s
 }
 
+/// The catalog category whose items are kernels built from source; the Boot page lists
+/// them with the packaged kernels.
+pub const SOURCE_KERNELS: &str = "kernel-source";
+
 /// The fields of a form page.
 pub fn fields(w: &Wizard, page: Page) -> Vec<Field> {
     let a = &w.session.answers;
@@ -329,7 +381,12 @@ pub fn fields(w: &Wizard, page: Page) -> Vec<Field> {
                 a.rank_mirrors,
                 "Run cachyos-rate-mirrors before installing, as CachyOS's installer does.",
             ));
-            f.push(toggle(FieldId::Drivers, "Install drivers (chwd)", a.drivers, "Run chwd --autoconfigure in the new system: GPU drivers and firmware for this hardware."));
+            f.push(toggle(
+                FieldId::Multilib,
+                "multilib (32-bit)",
+                a.multilib,
+                "The [multilib] repository of 32-bit libraries: off for a 64-bit only system. Packages that need it ask to turn it on.",
+            ));
         }
         Page::Locale => {
             let l = &a.locale;
@@ -389,20 +446,79 @@ pub fn fields(w: &Wizard, page: Page) -> Vec<Field> {
                 a.boot.loader.name(),
                 "systemd-boot (sdboot-manage), Limine (limine-mkinitcpio-hook) or GRUB. UEFI only.",
             ));
-            let options: Vec<String> = KERNELS.iter().map(|k| (*k).to_owned()).collect();
-            let picked = options.iter().map(|k| a.boot.kernels.contains(k)).collect();
-            f.push(Field::new(
-                FieldId::Kernels,
-                "Kernels",
-                a.boot.kernels.join(", "),
-                Kind::Multi { options, picked },
-                "Each comes with its headers; bcachefs is built for each by DKMS.",
-            ));
+            f.push(heading("kernels (pick any; each with its headers)"));
+            for (i, k) in KERNELS.iter().enumerate() {
+                f.push(toggle(
+                    FieldId::Kernel(i),
+                    k,
+                    a.boot.kernels.iter().any(|x| x == k),
+                    "A packaged CachyOS kernel. The first one picked boots by default; bcachefs is built for each by DKMS.",
+                ));
+            }
+            f.push(heading("module packages (for every kernel picked)"));
+            for (i, (m, _)) in KERNEL_MODULES.iter().enumerate() {
+                f.push(toggle(
+                    FieldId::KernelModule(i),
+                    m,
+                    a.boot.modules.iter().any(|x| x == m),
+                    match *m {
+                        "nvidia-open" => "NVIDIA's open modules built for each kernel (Turing / GTX 16xx and newer), instead of DKMS. The Graphics drivers category's NVIDIA items add theirs too.",
+                        "nvidia-580xx" => "NVIDIA's 580 legacy modules built for each kernel (Maxwell, Pascal, Volta).",
+                        _ => "OpenZFS built for each kernel (not for rt-bore: there is no package).",
+                    },
+                ));
+            }
+            if let Some(cat) = w.session.catalog.category(SOURCE_KERNELS) {
+                f.push(heading("built from source (slow: an hour or more)"));
+                for (i, item) in cat.items.iter().enumerate() {
+                    let r = ItemRef::new(&cat.id, &item.id);
+                    f.push(toggle(
+                        FieldId::SourceKernel(i),
+                        item.display_name(),
+                        w.selection.contains(&r),
+                        "Built from its PKGBUILD after the base install, as an extra kernel: keep a packaged one to boot if the build fails.",
+                    ));
+                }
+            }
+            boot_choices(w, &mut f);
             f.push(text(
                 FieldId::Cmdline,
                 "Kernel parameters",
                 &a.boot.cmdline,
-                "Besides root= (and splash, added with Plymouth).",
+                "Besides root= (and splash, added with Plymouth). pcie_aspm=off: no PCIe power saving (fewer link drops and stutters).",
+            ));
+            f.push(heading("kernel and system tuning"));
+            let mut modes = vec!["kernel default".to_owned()];
+            modes.extend(AMD_PSTATE.iter().map(|m| (*m).to_owned()));
+            let cur = if a.boot.amd_pstate.is_empty() {
+                "kernel default"
+            } else {
+                &a.boot.amd_pstate
+            };
+            f.push(choice(
+                FieldId::AmdPstate,
+                "AMD P-State",
+                modes,
+                cur,
+                "amd_pstate= on AMD CPUs (ignored on Intel and CPUs without CPPC). guided: the CPU picks the frequency within the governor's limits.",
+            ));
+            f.push(toggle(
+                FieldId::MitigationsOff,
+                "No CPU mitigations",
+                a.boot.mitigations_off,
+                "mitigations=off: no protection against Spectre-like CPU flaws. Faster, less safe; off by default.",
+            ));
+            f.push(toggle(
+                FieldId::SplitLock,
+                "Split lock slowdown",
+                a.boot.split_lock_mitigate,
+                "Off (default): kernel.split_lock_mitigate=0, so programs doing split locks (some games) aren't slowed down on purpose.",
+            ));
+            f.push(text(
+                FieldId::JournalSize,
+                "Journal size limit",
+                &a.journal_max_use,
+                "journald SystemMaxUse: 500M, 2G, 10%... Empty keeps cachyos-settings' 50M.",
             ));
         }
         Page::User => {
@@ -476,6 +592,37 @@ pub fn fields(w: &Wizard, page: Page) -> Vec<Field> {
                     "Type it again.",
                 ));
             }
+            let clones = w
+                .session
+                .catalog
+                .resolve(&w.selection)
+                .is_ok_and(|r| !r.pkgbuilds.is_empty() || !r.dotfiles.is_empty());
+            if clones {
+                f.push(heading("git checkouts (PKGBUILDs, configs)"));
+                f.push(text(
+                    FieldId::ReposDir,
+                    "Repositories folder",
+                    &format!("~/{}", a.repos_dir()),
+                    "Where PKGBUILD and config repositories are cloned, in the home; paru's private repository points there.",
+                ));
+            }
+            f.push(heading(
+                "environment (pam_env and environment.d: every login)",
+            ));
+            for (i, e) in a.environment.iter().enumerate() {
+                f.push(text(
+                    FieldId::EnvVar(i),
+                    &format!("variable {}", i + 1),
+                    e,
+                    "KEY=value; $HOME and $PATH expand. Every login (console, greetd, ssh, any shell) and systemd user units get it; empty removes it.",
+                ));
+            }
+            f.push(text(
+                FieldId::EnvVar(a.environment.len()),
+                "add a variable",
+                "",
+                "KEY=value, e.g. EDITOR=helix or PATH=$HOME/.cargo/bin:$PATH.",
+            ));
             let xdg = w
                 .session
                 .catalog
@@ -545,7 +692,7 @@ fn disk_fields(w: &Wizard, f: &mut Vec<Field>) {
             options: modes,
             current: cur,
         },
-        "Erase a disk (new GPT: ESP + root), or pick partitions you made (cfdisk, gdisk).",
+        "Erase a disk (new GPT: ESP + root), or use partitions you make here with cfdisk (or made before).",
     ));
     let disks: Vec<String> = hw.disks.iter().map(disk_line).collect();
     match &a.disk {
@@ -592,6 +739,11 @@ fn disk_fields(w: &Wizard, f: &mut Vec<Field>) {
             format_esp,
             root,
         } => {
+            f.push(button(
+                FieldId::Partition,
+                "Partition a disk (cfdisk)...",
+                "Create, delete and resize partitions with cfdisk; the lists below are read again after it.",
+            ));
             let parts: Vec<&Partition> = hw.disks.iter().flat_map(|d| &d.partitions).collect();
             let lines: Vec<String> = parts.iter().map(|p| partition_line(p)).collect();
             let cur = parts.iter().position(|p| p.path == *esp);
@@ -639,7 +791,197 @@ fn disk_fields(w: &Wizard, f: &mut Vec<Field>) {
     }
 }
 
+fn swap_fields(w: &Wizard, f: &mut Vec<Field>) {
+    let a = &w.session.answers;
+    let sw = &a.swap;
+    f.push(heading("swap"));
+    let modes: Vec<String> = SwapMode::ALL.iter().map(|m| m.name().to_owned()).collect();
+    f.push(choice(
+        FieldId::SwapKind,
+        "Swap",
+        modes,
+        sw.mode.name(),
+        "zram: compressed swap in RAM (CachyOS's default). zswap: compressed cache in front of a disk swap. No swap files on bcachefs.",
+    ));
+    let manual = matches!(a.disk, Layout::Manual { .. });
+    if sw.mode == SwapMode::Zram {
+        f.push(text(
+            FieldId::ZramSize,
+            "zram size (MiB)",
+            &sw.zram_size,
+            "zram-generator's zram-size, an expression of ram (MiB): ram, ram / 2, min(ram, 8192).",
+        ));
+        f.push(choice(
+            FieldId::ZramAlgorithm,
+            "zram compression",
+            ZRAM_ALGORITHMS.iter().map(|x| (*x).to_owned()).collect(),
+            &sw.zram_algorithm,
+            "zstd compresses best; lz4 is faster.",
+        ));
+    } else if sw.mode.partition() && manual {
+        let parts: Vec<&Partition> = w
+            .session
+            .hardware
+            .disks
+            .iter()
+            .flat_map(|d| &d.partitions)
+            .collect();
+        let lines: Vec<String> = parts.iter().map(|p| partition_line(p)).collect();
+        let cur = parts.iter().position(|p| p.path == sw.partition);
+        f.push(Field::new(
+            FieldId::SwapPartition,
+            "Swap partition",
+            cur.map_or_else(|| "(pick)".to_owned(), |i| lines[i].clone()),
+            Kind::Choice {
+                options: lines,
+                current: cur.unwrap_or(0),
+            },
+            "Formatted as swap (mkswap).",
+        ));
+    }
+    if sw.mode == SwapMode::ZswapFile || (sw.mode.partition() && !manual) {
+        f.push(text(
+            FieldId::SwapSize,
+            if sw.mode == SwapMode::ZswapFile {
+                "Swap file (MiB)"
+            } else {
+                "Swap partition (MiB)"
+            },
+            &sw.size_mib.to_string(),
+            "Its size. The partition goes at the end of the erased disk; the file is /swapfile.",
+        ));
+    }
+}
+
+/// The filesystem page: the filesystem's options, then swap.
 fn fs_fields(w: &Wizard, f: &mut Vec<Field>) {
+    fs_options(w, f);
+    swap_fields(w, f);
+}
+
+fn ext4_fields(a: &Answers, f: &mut Vec<Field>) {
+    let o = &a.ext4;
+    f.push(heading("mkfs.ext4 options"));
+    f.push(opt_choice(
+        FieldId::Ext4BlockSize,
+        "Block size",
+        EXT4_BLOCK_SIZE,
+        &o.block_size,
+        "-b: bytes per block (default: 4096 on most disks).",
+    ));
+    f.push(opt_choice(
+        FieldId::Ext4InodeSize,
+        "Inode size",
+        EXT4_INODE_SIZE,
+        &o.inode_size,
+        "-I: bytes per inode (default 256: room for extended attributes and nanosecond times).",
+    ));
+    let reserved = o.reserved_percent.map(|m| m.to_string());
+    f.push(opt_choice(
+        FieldId::Ext4Reserved,
+        "Reserved for root (%)",
+        &["0", "1", "2", "5"],
+        &reserved,
+        "-m: blocks only root may use, so a full disk still lets root log in (default 5%).",
+    ));
+    f.push(toggle(
+        FieldId::Ext4Journal,
+        "Journal",
+        o.journal,
+        "Off (-O ^has_journal): slightly faster, but a crash can need a long fsck and lose data.",
+    ));
+    f.push(toggle(FieldId::Ext4FastCommit, "Fast commit", o.fast_commit, "-O fast_commit: lighter journal commits, faster fsync (databases, package managers). Needs the journal."));
+}
+
+fn xfs_fields(a: &Answers, f: &mut Vec<Field>) {
+    let o = &a.xfs;
+    f.push(heading("mkfs.xfs options"));
+    f.push(opt_choice(
+        FieldId::XfsBlockSize,
+        "Block size",
+        XFS_BLOCK_SIZE,
+        &o.block_size,
+        "-b size=: bytes per block (default 4096).",
+    ));
+    f.push(toggle(
+        FieldId::XfsReflink,
+        "Reflink",
+        o.reflink,
+        "-m reflink=1: shared extents, so cp --reflink copies instantly.",
+    ));
+    f.push(toggle(
+        FieldId::XfsBigtime,
+        "Big timestamps",
+        o.bigtime,
+        "-m bigtime=1: dates past 2038.",
+    ));
+    f.push(toggle(
+        FieldId::XfsRmapbt,
+        "Reverse mapping",
+        o.rmapbt,
+        "-m rmapbt=1: the reverse mapping btree xfs_scrub needs to repair online.",
+    ));
+}
+
+fn btrfs_fields(a: &Answers, f: &mut Vec<Field>) {
+    let o = &a.btrfs;
+    f.push(heading("mkfs.btrfs options"));
+    f.push(choice(
+        FieldId::BtrfsCompress,
+        "Compression",
+        BTRFS_COMPRESS.iter().map(|x| (*x).to_owned()).collect(),
+        &o.compression,
+        "compress= mount option of every subvolume (zstd:N sets a level; none: no compression).",
+    ));
+    f.push(opt_choice(FieldId::BtrfsCsum, "Checksum", BTRFS_CSUM, &o.checksum, "--csum: crc32c (default, fastest), xxhash (fast, fewer collisions), sha256 or blake2 (cryptographic)."));
+    f.push(opt_choice(
+        FieldId::BtrfsData,
+        "Data profile",
+        BTRFS_PROFILE,
+        &o.data_profile,
+        "-d: single (default) or dup (two copies of all data on the one disk).",
+    ));
+    f.push(opt_choice(
+        FieldId::BtrfsMeta,
+        "Metadata profile",
+        BTRFS_PROFILE,
+        &o.metadata_profile,
+        "-m: dup (default: two copies of metadata) or single.",
+    ));
+    f.push(opt_choice(
+        FieldId::BtrfsNode,
+        "Node size",
+        BTRFS_NODE_SIZE,
+        &o.node_size,
+        "-n: metadata block size (default 16k).",
+    ));
+}
+
+fn zfs_fields(a: &Answers, f: &mut Vec<Field>) {
+    let o = &a.zfs;
+    let list = |v: &[&str]| v.iter().map(|x| (*x).to_owned()).collect::<Vec<_>>();
+    f.push(heading(
+        "ZFS pool options (pool zpcachyos, CachyOS's datasets)",
+    ));
+    f.push(choice(FieldId::ZfsAshift, "ashift", list(ZFS_ASHIFT), &o.ashift, "Sector size as 2^n: 12 (4K) fits most disks, 13 some SSDs, 9 only old 512-byte disks. Can't change later."));
+    f.push(choice(
+        FieldId::ZfsCompression,
+        "Compression",
+        list(ZFS_COMPRESSION),
+        &o.compression,
+        "compression= of every dataset: zstd (default here), lz4 (fastest), zstd-N levels, off.",
+    ));
+    f.push(opt_choice(
+        FieldId::ZfsRecordsize,
+        "Record size",
+        ZFS_RECORDSIZE,
+        &o.recordsize,
+        "recordsize=: the largest block (default 128K; 1M suits big files, 16K databases).",
+    ));
+    f.push(choice(FieldId::ZfsAtime, "Access times", list(ZFS_ATIME), &o.atime, "relatime (default here), on (every read writes), off (fastest; some mail tools need atime)."));
+}
+
+fn fs_options(w: &Wizard, f: &mut Vec<Field>) {
     let a = &w.session.answers;
     let names: Vec<String> = Filesystem::ALL
         .iter()
@@ -650,22 +992,31 @@ fn fs_fields(w: &Wizard, f: &mut Vec<Field>) {
         "Root filesystem",
         names,
         a.filesystem.name(),
-        "bcachefs (module built by DKMS for every kernel), ext4 or XFS.",
+        "bcachefs (module built by DKMS for every kernel), btrfs (subvolumes @, @home, @root, @srv, @cache, @log, zstd compressed), ZFS (pool zpcachyos, the zfs module of every kernel; systemd-boot or Limine), ext4 or XFS.",
     ));
-    if a.filesystem != Filesystem::Bcachefs {
-        let tool = format!("mkfs.{}", a.filesystem.name());
-        f.push(heading(&format!("{tool} options")));
-        f.push(text(
-            FieldId::MkfsExtra,
-            "Extra arguments",
-            &mkfs_extra(a).join(" "),
-            if a.filesystem == Filesystem::Xfs {
-                "More mkfs.xfs arguments, space separated (man mkfs.xfs). The installer sets the label and UUID."
-            } else {
-                "More mkfs.ext4 arguments, space separated (man mkfs.ext4). The installer sets the label and UUID."
-            },
-        ));
-        return;
+    match a.filesystem {
+        Filesystem::Bcachefs => {}
+        Filesystem::Zfs => return zfs_fields(a, f),
+        fs => {
+            match fs {
+                Filesystem::Ext4 => ext4_fields(a, f),
+                Filesystem::Xfs => xfs_fields(a, f),
+                _ => btrfs_fields(a, f),
+            }
+            f.push(text(
+                FieldId::MkfsExtra,
+                "Extra arguments",
+                &mkfs_extra(a).join(" "),
+                if fs == Filesystem::Xfs {
+                    "More mkfs.xfs arguments, space separated (man mkfs.xfs). The installer sets the label and UUID."
+                } else if fs == Filesystem::Btrfs {
+                    "More mkfs.btrfs arguments, space separated (man mkfs.btrfs). The installer sets the label and UUID."
+                } else {
+                    "More mkfs.ext4 arguments, space separated (man mkfs.ext4). The installer sets the label and UUID."
+                },
+            ));
+            return;
+        }
     }
     let o = &a.bcachefs;
     f.push(heading("bcachefs format options"));
@@ -832,10 +1183,11 @@ fn fs_fields(w: &Wizard, f: &mut Vec<Field>) {
     }
 }
 
-/// The chosen filesystem's extra mkfs arguments (ext4 or XFS).
+/// The chosen filesystem's extra mkfs arguments (ext4, XFS or btrfs).
 fn mkfs_extra(a: &libcachyinstall::answers::Answers) -> &[String] {
     match a.filesystem {
         Filesystem::Xfs => &a.xfs.extra_args,
+        Filesystem::Btrfs => &a.btrfs.extra_args,
         _ => &a.ext4.extra_args,
     }
 }
@@ -864,8 +1216,13 @@ pub fn text_value(w: &Wizard, id: FieldId) -> String {
             .and_then(|m| m.durability.map(|d| d.to_string()))
             .unwrap_or_default(),
         FieldId::Cmdline => a.boot.cmdline.clone(),
+        FieldId::JournalSize => a.journal_max_use.clone(),
+        FieldId::SwapSize => a.swap.size_mib.to_string(),
+        FieldId::ZramSize => a.swap.zram_size.clone(),
         FieldId::UserName => a.user.name.clone(),
         FieldId::FullName => a.user.full_name.clone(),
+        FieldId::EnvVar(i) => a.environment.get(i).cloned().unwrap_or_default(),
+        FieldId::ReposDir => a.repos_dir(),
         FieldId::HomeDir(i) => a
             .home_dirs
             .entries()
@@ -904,6 +1261,13 @@ pub fn set_text(w: &mut Wizard, id: FieldId, v: String) -> Result<(), String> {
                 *esp_size_mib = n;
             }
         }
+        FieldId::SwapSize => {
+            a.swap.size_mib = v
+                .trim()
+                .parse()
+                .map_err(|_| format!("`{v}` is not a number of MiB"))?;
+        }
+        FieldId::ZramSize => a.swap.zram_size = v.trim().to_owned(),
         FieldId::BcLabel => a.bcachefs.fs_label = v.trim().to_owned(),
         FieldId::BcExtra => {
             a.bcachefs.extra_args = v.split_whitespace().map(str::to_owned).collect()
@@ -912,6 +1276,7 @@ pub fn set_text(w: &mut Wizard, id: FieldId, v: String) -> Result<(), String> {
             let args = v.split_whitespace().map(str::to_owned).collect();
             match a.filesystem {
                 Filesystem::Xfs => a.xfs.extra_args = args,
+                Filesystem::Btrfs => a.btrfs.extra_args = args,
                 _ => a.ext4.extra_args = args,
             }
         }
@@ -937,8 +1302,36 @@ pub fn set_text(w: &mut Wizard, id: FieldId, v: String) -> Result<(), String> {
             }
         }
         FieldId::Cmdline => a.boot.cmdline = v.split_whitespace().collect::<Vec<_>>().join(" "),
+        FieldId::JournalSize => a.journal_max_use = v.trim().to_owned(),
         FieldId::UserName => a.user.name = v.trim().to_owned(),
         FieldId::FullName => a.user.full_name = v.trim().to_owned(),
+        FieldId::ReposDir => {
+            let v = v
+                .trim()
+                .trim_start_matches("~/")
+                .trim_matches('/')
+                .to_owned();
+            // The default follows the documents folder's name.
+            a.repos_dir = if v == a.repos_dir_default() {
+                String::new()
+            } else {
+                v
+            };
+        }
+        FieldId::EnvVar(i) => {
+            let v = v.trim().to_owned();
+            if !v.is_empty() && !libcachyinstall::answers::is_env_line(&v) {
+                return Err(format!("`{v}` must look like KEY=value"));
+            }
+            match (a.environment.get_mut(i), v.is_empty()) {
+                (Some(_), true) => {
+                    a.environment.remove(i);
+                }
+                (Some(e), false) => *e = v,
+                (None, false) => a.environment.push(v),
+                (None, true) => {}
+            }
+        }
         FieldId::HomeDir(i) => {
             if let Some(name) = a.home_dirs.get_mut(i) {
                 *name = v.trim().to_owned();
@@ -965,6 +1358,10 @@ fn none_if_default(options: &[String], i: usize) -> Option<String> {
 
 /// Stores choice `i` of a choice field.
 pub fn set_choice(w: &mut Wizard, id: FieldId, options: &[String], i: usize) {
+    if let FieldId::BootChoice(ci) = id {
+        set_boot_choice(w, ci, i);
+        return;
+    }
     let hw = w.session.hardware.clone();
     let a = &mut w.session.answers;
     let Some(value) = options.get(i).cloned() else {
@@ -1012,6 +1409,13 @@ pub fn set_choice(w: &mut Wizard, id: FieldId, options: &[String], i: usize) {
         FieldId::Filesystem => {
             a.filesystem = Filesystem::ALL.get(i).copied().unwrap_or_default();
         }
+        FieldId::SwapKind => a.swap.mode = SwapMode::ALL.get(i).copied().unwrap_or_default(),
+        FieldId::ZramAlgorithm => a.swap.zram_algorithm = value,
+        FieldId::SwapPartition => {
+            if let Some(p) = hw.disks.iter().flat_map(|d| &d.partitions).nth(i) {
+                a.swap.partition.clone_from(&p.path);
+            }
+        }
         FieldId::BcBlockSize => o.block_size = none_if_default(options, i),
         FieldId::BcCompression => o.compression = none_if_default(options, i),
         FieldId::BcBackgroundCompression => o.background_compression = none_if_default(options, i),
@@ -1029,6 +1433,22 @@ pub fn set_choice(w: &mut Wizard, id: FieldId, options: &[String], i: usize) {
         FieldId::BcPromote => o.promote_target = none_if_default(options, i),
         FieldId::BcMetadata => o.metadata_target = none_if_default(options, i),
         FieldId::Loader => a.boot.loader = Bootloader::ALL.get(i).copied().unwrap_or_default(),
+        FieldId::Ext4BlockSize => a.ext4.block_size = none_if_default(options, i),
+        FieldId::Ext4InodeSize => a.ext4.inode_size = none_if_default(options, i),
+        FieldId::Ext4Reserved => {
+            a.ext4.reserved_percent = none_if_default(options, i).and_then(|v| v.parse().ok());
+        }
+        FieldId::XfsBlockSize => a.xfs.block_size = none_if_default(options, i),
+        FieldId::BtrfsCsum => a.btrfs.checksum = none_if_default(options, i),
+        FieldId::BtrfsData => a.btrfs.data_profile = none_if_default(options, i),
+        FieldId::BtrfsMeta => a.btrfs.metadata_profile = none_if_default(options, i),
+        FieldId::BtrfsNode => a.btrfs.node_size = none_if_default(options, i),
+        FieldId::BtrfsCompress => a.btrfs.compression = value,
+        FieldId::ZfsAshift => a.zfs.ashift = value,
+        FieldId::ZfsCompression => a.zfs.compression = value,
+        FieldId::ZfsRecordsize => a.zfs.recordsize = none_if_default(options, i),
+        FieldId::ZfsAtime => a.zfs.atime = value,
+        FieldId::AmdPstate => a.boot.amd_pstate = if i == 0 { String::new() } else { value },
         FieldId::RootMode => {
             a.user.root = [RootLogin::Locked, RootLogin::Same, RootLogin::Separate][i.min(2)];
         }
@@ -1041,14 +1461,6 @@ pub fn set_multi(w: &mut Wizard, id: FieldId, picked: &[bool]) {
     let hw = w.session.hardware.clone();
     let a = &mut w.session.answers;
     match id {
-        FieldId::Kernels => {
-            a.boot.kernels = KERNELS
-                .iter()
-                .zip(picked)
-                .filter(|(_, p)| **p)
-                .map(|(k, _)| (*k).to_owned())
-                .collect();
-        }
         FieldId::ExtraDisks => {
             if let Layout::Wipe { disk, extra, .. } = &mut a.disk {
                 let old = std::mem::take(extra);
@@ -1090,7 +1502,14 @@ pub fn toggle_field(w: &mut Wizard, id: FieldId) {
     let a = &mut w.session.answers;
     match id {
         FieldId::RankMirrors => a.rank_mirrors = !a.rank_mirrors,
-        FieldId::Drivers => a.drivers = !a.drivers,
+        FieldId::Multilib => a.multilib = !a.multilib,
+        FieldId::MitigationsOff => a.boot.mitigations_off = !a.boot.mitigations_off,
+        FieldId::Ext4Journal => a.ext4.journal = !a.ext4.journal,
+        FieldId::Ext4FastCommit => a.ext4.fast_commit = !a.ext4.fast_commit,
+        FieldId::XfsReflink => a.xfs.reflink = !a.xfs.reflink,
+        FieldId::XfsBigtime => a.xfs.bigtime = !a.xfs.bigtime,
+        FieldId::XfsRmapbt => a.xfs.rmapbt = !a.xfs.rmapbt,
+        FieldId::SplitLock => a.boot.split_lock_mitigate = !a.boot.split_lock_mitigate,
         FieldId::FormatEsp => {
             if let Layout::Manual { format_esp, .. } = &mut a.disk {
                 *format_esp = !*format_esp;
@@ -1099,6 +1518,91 @@ pub fn toggle_field(w: &mut Wizard, id: FieldId) {
         FieldId::BcErasureCode => a.bcachefs.erasure_code = !a.bcachefs.erasure_code,
         FieldId::BcDiscard => a.bcachefs.discard = !a.bcachefs.discard,
         FieldId::BcEncrypted => a.bcachefs.encrypted = !a.bcachefs.encrypted,
+        FieldId::Kernel(i) => {
+            if let Some(k) = KERNELS.get(i) {
+                flip(&mut a.boot.kernels, k);
+            }
+        }
+        FieldId::KernelModule(i) => {
+            if let Some((m, _)) = KERNEL_MODULES.get(i) {
+                flip(&mut a.boot.modules, m);
+            }
+        }
+        FieldId::SourceKernel(i) => {
+            let r = w
+                .session
+                .catalog
+                .category(SOURCE_KERNELS)
+                .and_then(|c| c.items.get(i).map(|item| ItemRef::new(&c.id, &item.id)));
+            if let Some(r) = r {
+                w.toggle_item(&r);
+            }
+        }
         _ => {}
+    }
+}
+
+/// The hidden single-choice catalog categories (CPU scheduler, process priorities): not
+/// packages to browse but how the system runs, so the Boot page shows them as choices.
+fn boot_choices(w: &Wizard, f: &mut Vec<Field>) {
+    let cats: Vec<(usize, &Category)> = w
+        .session
+        .catalog
+        .categories
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| c.hidden && c.choice == Choice::One)
+        .collect();
+    if cats.is_empty() {
+        return;
+    }
+    f.push(heading("scheduling"));
+    for (ci, cat) in cats {
+        let choices: Vec<&Item> = cat.items.iter().filter(|i| cat.is_choice(i)).collect();
+        let options: Vec<String> = choices
+            .iter()
+            .map(|i| i.display_name().to_owned())
+            .collect();
+        let current = choices
+            .iter()
+            .position(|i| w.selection.contains(&ItemRef::new(&cat.id, &i.id)))
+            .unwrap_or(0);
+        let mut field = Field::new(
+            FieldId::BootChoice(ci),
+            &cat.name,
+            options.get(current).cloned().unwrap_or_default(),
+            Kind::Choice { options, current },
+            "",
+        );
+        field.help = Cow::Owned(
+            choices
+                .get(current)
+                .map(|i| i.description.clone())
+                .unwrap_or_default(),
+        );
+        f.push(field);
+    }
+}
+
+/// Picks choice `i` of the hidden category at catalog index `ci`.
+fn set_boot_choice(w: &mut Wizard, ci: usize, i: usize) {
+    let r = w.session.catalog.categories.get(ci).and_then(|cat| {
+        cat.items
+            .iter()
+            .filter(|x| cat.is_choice(x))
+            .nth(i)
+            .map(|x| ItemRef::new(&cat.id, &x.id))
+    });
+    if let Some(r) = r {
+        w.toggle_item(&r);
+    }
+}
+
+/// Adds `v` to a list, or takes it out.
+fn flip(list: &mut Vec<String>, v: &str) {
+    if let Some(i) = list.iter().position(|x| x == v) {
+        list.remove(i);
+    } else {
+        list.push(v.to_owned());
     }
 }

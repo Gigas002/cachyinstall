@@ -64,6 +64,49 @@ pub struct Session {
 }
 
 impl Session {
+    /// What `packages` depend on (canned in demo mode).
+    #[cfg(feature = "tui")]
+    pub fn package_info(
+        &self,
+        packages: &[String],
+    ) -> Result<Vec<libcachyinstall::query::PackageInfo>, String> {
+        if self.demo {
+            return Ok(packages
+                .iter()
+                .map(|p| libcachyinstall::query::PackageInfo {
+                    name: p.clone(),
+                    version: "1.0-1".into(),
+                    description: "demo: no lookup was made".into(),
+                    repo: "demo".into(),
+                    depends: vec!["glibc".into(), "gcc-libs".into()],
+                    ..Default::default()
+                })
+                .collect());
+        }
+        libcachyinstall::query::info(packages).map_err(|e| e.to_string())
+    }
+
+    /// Repository and AUR packages matching `query` (canned in demo mode).
+    #[cfg(feature = "tui")]
+    pub fn package_search(
+        &self,
+        query: &str,
+    ) -> Result<Vec<libcachyinstall::query::Found>, String> {
+        if self.demo {
+            return Ok(["", "-git", "-bin"]
+                .iter()
+                .enumerate()
+                .map(|(i, s)| libcachyinstall::query::Found {
+                    name: format!("{query}{s}"),
+                    version: "1.0-1".into(),
+                    description: "demo: no search was made".into(),
+                    aur: i > 0,
+                })
+                .collect());
+        }
+        libcachyinstall::query::search(query).map_err(|e| e.to_string())
+    }
+
     /// The runner for this mode; the demo runner pauses `demo_delay` per action.
     pub fn runner(&self, demo_delay: Duration) -> Box<dyn Runner + Send> {
         if self.demo {
@@ -181,15 +224,35 @@ fn session(s: &Settings, catalog: Catalog) -> Result<Session, AppError> {
     } else {
         hardware::probe()?
     };
+    let mut context = context(&s.target)?;
+    if s.demo {
+        // Configs edited in the demo really open in an editor: they are cloned and
+        // copied to a directory the user can write, not /run.
+        context.run_dir = demo_run_dir(
+            std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from),
+            &std::env::temp_dir(),
+        );
+    }
     Ok(Session {
         catalog,
         answers,
         hardware,
-        context: context(&s.target)?,
+        context,
         demo: s.demo,
         dry_run: s.dry_run,
         log: s.log.clone(),
     })
+}
+
+/// The demo's working directory: under `$XDG_RUNTIME_DIR` (private to the user), else
+/// the temporary directory.
+pub fn demo_run_dir(runtime: Option<std::path::PathBuf>, tmp: &std::path::Path) -> String {
+    runtime
+        .filter(|d| d.is_absolute())
+        .unwrap_or_else(|| tmp.to_owned())
+        .join("cachyinstall-demo")
+        .display()
+        .to_string()
 }
 
 /// Random identifiers for the new system.
@@ -204,6 +267,7 @@ pub fn context(target: &str) -> Result<Context, AppError> {
         machine_id: uuid()?.replace('-', ""),
         root_uuid: uuid()?,
         run_dir: "/run/cachyinstall".into(),
+        staged: Vec::new(),
     })
 }
 
@@ -274,30 +338,56 @@ fn install_unattended(s: &Session, out: &mut dyn Write) -> Result<(), AppError> 
     }
 }
 
-/// `catalog check`: every repository package must be in the sync databases.
-fn check_catalog(c: &Catalog, out: &mut dyn Write) -> Result<(), AppError> {
+/// Repository packages `catalog check` looks up, and how many AUR packages, PKGBUILDs
+/// and (without a multilib database here) multilib items' packages it can't.
+pub fn packages_to_check(c: &Catalog, multilib_here: bool) -> (Vec<&str>, usize, usize) {
     let mut repo: Vec<&str> = Vec::new();
-    let mut other = 0;
+    let (mut other, mut multilib) = (0, 0);
     for cat in &c.categories {
         for i in &cat.items {
-            repo.extend(i.repo_packages());
+            if i.multilib && !multilib_here {
+                multilib += i.repo_packages().len();
+            } else {
+                repo.extend(i.repo_packages());
+            }
             other += i.aur.len() + i.pkgbuilds.len();
         }
     }
     repo.sort_unstable();
     repo.dedup();
+    (repo, other, multilib)
+}
+
+/// `catalog check`: every repository package (or group) must be in the sync databases.
+fn check_catalog(c: &Catalog, out: &mut dyn Write) -> Result<(), AppError> {
+    let multilib_here = std::path::Path::new("/var/lib/pacman/sync/multilib.db").exists();
+    let (repo, other, multilib) = packages_to_check(c, multilib_here);
     let output = Command::new("pacman")
         .arg("-Si")
         .arg("--")
         .args(&repo)
         .output()
         .map_err(|e| AppError::Failed(format!("cannot run pacman: {e}")))?;
-    let missing = missing_packages(&String::from_utf8_lossy(&output.stderr));
+    // Package groups (gnome, cosmic) are installed by name too; -Si doesn't know them.
+    let missing: Vec<String> = missing_packages(&String::from_utf8_lossy(&output.stderr))
+        .into_iter()
+        .filter(|m| {
+            !Command::new("pacman")
+                .args(["-Sg", "--", m])
+                .output()
+                .is_ok_and(|o| o.status.success() && !o.stdout.is_empty())
+        })
+        .collect();
     let mut text = format!(
         "{} repository packages checked, {} missing; {other} AUR packages and PKGBUILDs not checked\n",
         repo.len(),
         missing.len()
     );
+    if multilib > 0 {
+        text.push_str(&format!(
+            "{multilib} multilib packages not checked: this system has no multilib database\n"
+        ));
+    }
     for m in &missing {
         text.push_str(&format!("missing: {m}\n"));
     }

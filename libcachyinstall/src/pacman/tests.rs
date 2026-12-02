@@ -36,7 +36,12 @@ fn missing_cachyos_repo_is_an_error() {
 #[test]
 fn base_packages_follow_the_answers() {
     let mut a = Answers::default();
-    let v = base_packages(&a, CpuVendor::Amd, &BTreeSet::new());
+    let v = base_packages(
+        &a,
+        &hw(CpuVendor::Amd, IsaLevel::Znver4),
+        &BTreeSet::new(),
+        &BTreeSet::new(),
+    );
     for p in [
         "base",
         "cachyos-settings",
@@ -47,9 +52,16 @@ fn base_packages_follow_the_answers() {
         "systemd-boot-manager",
         "bcachefs-tools",
         "bcachefs-dkms",
+        "bpf",
+        "polkit",
+        "cachyos-v4-mirrorlist",
     ] {
         assert!(v.iter().any(|x| x == p), "{p} missing");
     }
+    assert!(
+        !v.iter().any(|x| x == "cachyos-v3-mirrorlist"),
+        "one level only"
+    );
     for p in [
         "btrfs-progs",
         "xfsprogs",
@@ -66,7 +78,12 @@ fn base_packages_follow_the_answers() {
     a.boot.loader = Bootloader::Grub;
     a.filesystem = Filesystem::Xfs;
     a.boot.kernels = vec!["linux-cachyos-bore".into()];
-    let v = base_packages(&a, CpuVendor::Intel, &BTreeSet::from(["sudo".to_owned()]));
+    let v = base_packages(
+        &a,
+        &hw(CpuVendor::Intel, IsaLevel::Generic),
+        &BTreeSet::from(["sudo".to_owned()]),
+        &BTreeSet::new(),
+    );
     for p in [
         "grub",
         "os-prober",
@@ -78,8 +95,70 @@ fn base_packages_follow_the_answers() {
     }
     assert!(!v.iter().any(|x| x == "bcachefs-dkms"));
     assert!(
+        !v.iter()
+            .any(|x| x.ends_with("-mirrorlist") && x != "cachyos-mirrorlist"),
+        "a generic CPU uses no optimized repositories"
+    );
+    assert!(
         !v.iter().any(|x| x == "sudo"),
         "replaced by a selected item"
     );
     assert!(!v.iter().any(|x| x == "linux-cachyos"));
+}
+
+#[test]
+fn module_packages_come_for_every_kernel_that_has_them() {
+    let mut a = Answers::default();
+    a.boot.kernels = vec!["linux-cachyos".into(), "linux-cachyos-rt-bore".into()];
+    a.boot.modules = vec!["nvidia-open".into(), "zfs".into()];
+    let v = base_packages(
+        &a,
+        &hw(CpuVendor::Amd, IsaLevel::Znver4),
+        &BTreeSet::new(),
+        &BTreeSet::new(),
+    );
+    for p in [
+        "linux-cachyos-nvidia-open",
+        "linux-cachyos-zfs",
+        "linux-cachyos-rt-bore-nvidia-open",
+    ] {
+        assert!(v.iter().any(|x| x == p), "{p} missing");
+    }
+    // The repositories have no zfs package for rt-bore.
+    assert!(!v.iter().any(|x| x == "linux-cachyos-rt-bore-zfs"));
+}
+
+#[test]
+fn multilib_is_turned_on_and_off() {
+    let on = "[core]\nInclude = /etc/pacman.d/mirrorlist\n\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n\n#[multilib-testing]\n#Include = /etc/pacman.d/mirrorlist\n";
+    let off = set_multilib(on, false);
+    assert_eq!(
+        off,
+        "[core]\nInclude = /etc/pacman.d/mirrorlist\n\n#[multilib]\n#Include = /etc/pacman.d/mirrorlist\n\n#[multilib-testing]\n#Include = /etc/pacman.d/mirrorlist\n"
+    );
+    assert_eq!(set_multilib(&off, true), on);
+    // Idempotent both ways.
+    assert_eq!(set_multilib(&off, false), off);
+    assert_eq!(set_multilib(on, true), on);
+}
+
+fn hw(cpu: CpuVendor, isa: IsaLevel) -> Hardware {
+    Hardware {
+        cpu,
+        isa,
+        ..Hardware::demo()
+    }
+}
+
+#[test]
+fn only_the_cpus_mirror_lists_are_copied() {
+    assert_eq!(
+        mirrorlists(IsaLevel::Generic),
+        ["mirrorlist", "cachyos-mirrorlist"]
+    );
+    assert_eq!(
+        mirrorlists(IsaLevel::V3),
+        ["mirrorlist", "cachyos-mirrorlist", "cachyos-v3-mirrorlist"]
+    );
+    assert_eq!(mirrorlist(IsaLevel::Znver4), Some("cachyos-v4-mirrorlist"));
 }
