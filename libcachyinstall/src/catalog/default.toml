@@ -1143,62 +1143,849 @@ rewrite = [
 [[category]]
 id = "plasma"
 name = "KDE Plasma"
-description = "KDE Plasma on Wayland."
-
-[[category.item]]
-id = "plasma-desktop"
-description = "KDE Plasma desktop, minimal (no KDE applications)"
-why = "Off: no GUI by default"
+description = "KDE Plasma on Wayland: plasma-meta (everything, as dependencies) or any of its packages. plasma-desktop alone is the minimal desktop."
 
 [[category.item]]
 id = "plasma-meta"
-description = "KDE Plasma, everything (meta package)"
-why = "Off: no GUI by default; the whole of Plasma instead of the minimal desktop"
-superseded_by = ["plasma/plasma-desktop"]
+name = "plasma-meta (everything)"
+description = "KDE Plasma's meta package: depends on the whole Plasma desktop, so its packages are installed as dependencies and new ones come with updates. Ticks every package below. Also installs, listed in their own categories: plasma-login-manager (Login screen), polkit-kde-agent (Polkit agents), xdg-desktop-portal-kde (Portals)"
+packages = ["plasma-meta"]
+members = ["aurorae", "bluedevil", "breeze", "breeze-gtk", "discover", "drkonqi", "flatpak-kcm", "kactivitymanagerd", "kde-cli-tools", "kde-gtk-config", "kdecoration", "kdeplasma-addons", "kglobalacceld", "kinfocenter", "kmenuedit", "knighttime", "kpipewire", "krdp", "kscreen", "kscreenlocker", "ksshaskpass", "ksystemstats", "kup", "kwallet-pam", "kwayland", "kwin", "kwrited", "layer-shell-qt", "libkscreen", "libksysguard", "libplasma", "milou", "ocean-sound-theme", "oxygen", "oxygen-sounds", "plasma-activities", "plasma-activities-stats", "plasma-browser-integration", "plasma-desktop", "plasma-disks", "plasma-firewall", "plasma-integration", "plasma-keyboard", "plasma-nm", "plasma-pa", "plasma-systemmonitor", "plasma-thunderbolt", "plasma-vault", "plasma-welcome", "plasma-workspace", "powerdevil", "print-manager", "spectacle", "systemsettings", "union"]
+why = "Off: no GUI by default; all of Plasma instead of picking its packages"
+
+[[category.item]]
+id = "aurorae"
+description = "A themeable window decoration for KWin"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "bluedevil"
+description = "Integrate the Bluetooth technology within KDE workspace and applications"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "breeze"
+description = "Artwork, styles and assets for the Breeze visual style for the Plasma Desktop"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "breeze-gtk"
+description = "Breeze widget theme for GTK 2 and 3"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "discover"
+description = "KDE and Plasma resources management GUI"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "drkonqi"
+description = "The KDE crash handler"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "flatpak-kcm"
+description = "Flatpak Permissions Management KCM"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "kactivitymanagerd"
+description = "System service to manage user activities and track the usage patterns"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "kde-cli-tools"
+description = "Tools based on KDE Frameworks to better interact with the system"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "kde-gtk-config"
+description = "Syncs KDE settings to GTK applications"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "kdecoration"
+description = "Plugin based library to create window decorations"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "kdeplasma-addons"
+description = "All kind of addons to improve your Plasma experience"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "kglobalacceld"
+description = "Daemon providing Global Keyboard Shortcut (Accelerator) functionality"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "kinfocenter"
+description = "A utility that provides information about a computer system"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "kmenuedit"
+description = "KDE menu editor"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "knighttime"
+description = "Helpers for scheduling the dark-light cycle"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "kpipewire"
+description = "Components relating to pipewire use in Plasma"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "krdp"
+description = "Library and examples for creating an RDP server"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "kscreen"
+description = "KDE screen management software"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "kscreenlocker"
+description = "Library and components for secure lock screen architecture"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "ksshaskpass"
+description = "ssh-add helper that uses kwallet and kpassworddialog"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "ksystemstats"
+description = "A plugin based system monitoring daemon"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "kup"
+description = "A backup software for helping people to keep up-to-date backups"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "kwallet-pam"
+description = "KWallet PAM integration"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "kwayland"
+description = "Qt-style Client and Server library wrapper for the Wayland libraries"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "kwin"
+description = "An easy to use, but flexible, Wayland compositor"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "kwrited"
+description = "KDE daemon listening for wall and write messages"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "layer-shell-qt"
+description = "Qt component to allow applications to make use of the Wayland wl-layer-shell protocol"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "libkscreen"
+description = "KDE screen management software"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "libksysguard"
+description = "Library to retrieve information on the current status of computer hardware"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "libplasma"
+description = "Plasma library and runtime components"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "milou"
+description = "A dedicated search application built on top of Baloo"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "ocean-sound-theme"
+description = "Ocean Sound Theme for Plasma"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "oxygen"
+description = "KDE Oxygen style"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "oxygen-sounds"
+description = "The Oxygen Sound Theme"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "plasma-activities"
+description = "Core components for KDE Activities"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "plasma-activities-stats"
+description = "A library for accessing the usage data collected by the activities system"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "plasma-browser-integration"
+description = "Components necessary to integrate browsers into the Plasma Desktop"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "plasma-desktop"
+description = "KDE Plasma Desktop"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "plasma-disks"
+description = "Monitors S.M.A.R.T. capable devices for imminent failure"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "plasma-firewall"
+description = "Control Panel for your system firewall"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "plasma-integration"
+description = "Qt Platform Theme integration plugins for the Plasma workspaces"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "plasma-keyboard"
+description = "Virtual Keyboard for Qt based desktops"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "plasma-nm"
+description = "Plasma applet written in QML for managing network connections"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "plasma-pa"
+description = "Plasma applet for audio volume management using PulseAudio"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "plasma-systemmonitor"
+description = "An interface for monitoring system sensors, process information and other system resources"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "plasma-thunderbolt"
+description = "Plasma integration for controlling Thunderbolt devices"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "plasma-vault"
+description = "Plasma applet and services for creating encrypted vaults"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "plasma-welcome"
+description = "A friendly onboarding wizard for Plasma"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "plasma-workspace"
+description = "KDE Plasma Workspace"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "powerdevil"
+description = "Manages the power consumption settings of a Plasma Shell"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "print-manager"
+description = "A tool for managing print jobs and printers"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "spectacle"
+description = "KDE screenshot capture utility"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "systemsettings"
+description = "KDE system manager for hardware, software, and workspaces"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+
+[[category.item]]
+id = "union"
+description = "A Qt style supporting both QtQuick and QtWidgets"
+why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category]]
 id = "cosmic"
 name = "COSMIC"
-description = "System76's COSMIC desktop."
-
-[[category.item]]
-id = "cosmic-session"
-description = "COSMIC desktop session (compositor, panel, settings)"
-why = "Off: no GUI by default"
+description = "System76's COSMIC desktop: the cosmic group (paru -S cosmic) or any of its packages. cosmic-session is the minimal desktop."
 
 [[category.item]]
 id = "cosmic-group"
 name = "cosmic (everything)"
-description = "The whole cosmic group, like plasma-meta: session, files, terminal, editor, store, player, greeter and the rest (pacman has no cosmic meta package)"
+description = "The cosmic package group (paru -S cosmic / pacman -S cosmic): session, files, terminal, editor, store, player and the rest. Ticks every package below. Also installs, listed in their own categories: cosmic-greeter (Login screen)"
 packages = ["cosmic"]
-why = "Off: no GUI by default; all of COSMIC instead of just its session"
-superseded_by = ["cosmic/cosmic-session"]
+members = ["cosmic-app-library", "cosmic-applets", "cosmic-bg", "cosmic-comp", "cosmic-files", "cosmic-idle", "cosmic-initial-setup", "cosmic-launcher", "cosmic-monitor", "cosmic-notifications", "cosmic-osd", "cosmic-osk", "cosmic-panel", "cosmic-player", "cosmic-randr", "cosmic-screenshot", "cosmic-session", "cosmic-settings", "cosmic-settings-daemon", "cosmic-sound-theme", "cosmic-store", "cosmic-terminal", "cosmic-text-editor", "cosmic-theme-bundles", "cosmic-viewer", "cosmic-wallpapers", "cosmic-workspaces", "popsicle", "xdg-desktop-portal-cosmic"]
+why = "Off: no GUI by default; all of COSMIC instead of picking its packages"
+
+[[category.item]]
+id = "cosmic-app-library"
+description = "Cosmic App Library"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "cosmic-applets"
+description = "Applets for COSMIC Panel"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "cosmic-bg"
+description = "COSMIC session service which applies backgrounds to displays"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "cosmic-comp"
+description = "Compositor for the COSMIC desktop environment"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "cosmic-files"
+description = "File manager for the COSMIC desktop environment"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "cosmic-idle"
+description = "Cosmic idle daemon"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "cosmic-initial-setup"
+description = "COSMIC Initial Setup"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "cosmic-launcher"
+description = "Layer Shell frontend for Pop Launcher"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "cosmic-monitor"
+description = "COSMIC System Monitor"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "cosmic-notifications"
+description = "Layer Shell notifications daemon which integrates with COSMIC"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "cosmic-osd"
+description = "COSMIC On-Screen Display"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "cosmic-osk"
+description = "On-screen keyboard for the COSMIC desktop environment"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "cosmic-panel"
+description = "XDG Shell Wrapper Panel for Cosmic"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "cosmic-player"
+description = "WIP COSMIC media player"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "cosmic-randr"
+description = "Library and utility for displaying and configuring Wayland outputs"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "cosmic-screenshot"
+description = "Utility for capturing screenshots via XDG Desktop Portal"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "cosmic-session"
+description = "Session manager for the COSMIC desktop environment"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "cosmic-settings"
+description = "The settings application for the COSMIC desktop environment"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "cosmic-settings-daemon"
+description = "Cosmic settings daemon"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "cosmic-sound-theme"
+description = "Sound theme for the COSMIC desktop environment"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "cosmic-store"
+description = "Cosmic App Store"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "cosmic-terminal"
+description = "Cosmic Terminal Emulator"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "cosmic-text-editor"
+description = "Text editor for the COSMIC desktop"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "cosmic-theme-bundles"
+description = "Built-in theme bundles for the COSMIC desktop environment"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "cosmic-viewer"
+description = "Image viewer for the COSMIC desktop environment"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "cosmic-wallpapers"
+description = "Wallpapers for the COSMIC Desktop Environment"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "cosmic-workspaces"
+description = "Cosmic workspaces"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "popsicle"
+description = "USB flasher for the COSMIC desktop environment"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+
+[[category.item]]
+id = "xdg-desktop-portal-cosmic"
+description = "A backend implementation for xdg-desktop-portal for the COSMIC desktop environment"
+why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category]]
 id = "gnome"
 name = "GNOME"
-description = "GNOME on Wayland, minimal."
-
-[[category.item]]
-id = "gnome-shell"
-description = "GNOME's compositor and shell"
-packages = ["gnome-shell", "gnome-control-center"]
-why = "Off: no GUI by default"
+description = "GNOME on Wayland: the gnome group (paru -S gnome) and gnome-extra, or any of their packages. gnome-shell with gnome-control-center is a minimal desktop."
 
 [[category.item]]
 id = "gnome-group"
 name = "gnome (everything)"
-description = "The whole gnome group, like plasma-meta: shell, GDM, Nautilus, Console, Software and GNOME's core apps (pacman has no gnome meta package)"
+description = "The gnome package group (paru -S gnome / pacman -S gnome): shell, GDM, Nautilus, Console, Software and GNOME's core apps. Ticks every package below. Also installs, listed in their own categories: gdm (Login screen), gnome-keyring (Keyring), nautilus (File managers), xdg-desktop-portal-gnome (Portals)"
 packages = ["gnome"]
-why = "Off: no GUI by default; all of GNOME instead of just its shell"
-superseded_by = ["gnome/gnome-shell"]
+members = ["baobab", "decibels", "epiphany", "gnome-backgrounds", "gnome-calculator", "gnome-calendar", "gnome-characters", "gnome-clocks", "gnome-color-manager", "gnome-connections", "gnome-console", "gnome-contacts", "gnome-control-center", "gnome-disk-utility", "gnome-font-viewer", "gnome-logs", "gnome-maps", "gnome-menus", "gnome-music", "gnome-remote-desktop", "gnome-session", "gnome-settings-daemon", "gnome-shell", "gnome-software", "gnome-system-monitor", "gnome-text-editor", "gnome-tour", "gnome-user-docs", "gnome-user-share", "gnome-weather", "grilo-plugins", "gst-thumbnailers", "gvfs", "gvfs-afc", "gvfs-dnssd", "gvfs-goa", "gvfs-gphoto2", "gvfs-mtp", "gvfs-nfs", "gvfs-onedrive", "gvfs-smb", "gvfs-wsdd", "loupe", "malcontent", "orca", "papers", "rygel", "showtime", "simple-scan", "snapshot", "sushi", "tecla", "xdg-user-dirs-gtk", "yelp"]
+why = "Off: no GUI by default; all of GNOME instead of picking its packages"
+
+[[category.item]]
+id = "baobab"
+description = "A graphical directory tree analyzer"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "decibels"
+description = "Audio player for GNOME"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "epiphany"
+description = "A GNOME web browser based on the WebKit rendering engine"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gnome-backgrounds"
+description = "Background images and data for GNOME"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gnome-calculator"
+description = "GNOME Scientific calculator"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gnome-calendar"
+description = "Simple and beautiful calendar application designed to perfectly fit the GNOME desktop"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gnome-characters"
+description = "A character map application"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gnome-clocks"
+description = "Clocks applications for GNOME"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gnome-color-manager"
+description = "GNOME Color Profile Tools"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gnome-connections"
+description = "Remote desktop client for the GNOME desktop environment"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gnome-console"
+description = "A simple user-friendly terminal emulator for the GNOME desktop"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gnome-contacts"
+description = "Contacts Manager for GNOME"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gnome-control-center"
+description = "GNOME's main interface to configure various aspects of the desktop"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gnome-disk-utility"
+description = "Disk Management Utility for GNOME"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gnome-font-viewer"
+description = "A font viewer utility for GNOME"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gnome-logs"
+description = "A log viewer for the systemd journal"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gnome-maps"
+description = "Find places around the world"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gnome-menus"
+description = "GNOME menu specifications"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gnome-music"
+description = "Music player and management application"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gnome-remote-desktop"
+description = "GNOME Remote Desktop server"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gnome-session"
+description = "The GNOME Session Handler"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gnome-settings-daemon"
+description = "GNOME Settings Daemon"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gnome-shell"
+description = "Next generation desktop shell"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gnome-software"
+description = "Allows you to find and install new apps"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gnome-system-monitor"
+description = "View current processes and monitor system state"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gnome-text-editor"
+description = "A simple text editor for the GNOME desktop"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gnome-tour"
+description = "Guided tour and greeter for GNOME"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gnome-user-docs"
+description = "User documentation for GNOME"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gnome-user-share"
+description = "Easy to use user-level file sharing for GNOME"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gnome-weather"
+description = "Access current weather conditions and forecasts"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "grilo-plugins"
+description = "A collection of plugins for the Grilo framework"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gst-thumbnailers"
+description = "GStreamer video and audio file thumbnailer"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gvfs"
+description = "Virtual filesystem implementation for GIO"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gvfs-afc"
+description = "Virtual filesystem implementation for GIO - AFC backend (Apple mobile devices)"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gvfs-dnssd"
+description = "Virtual filesystem implementation for GIO - DNS-SD and WebDAV backend (macOS file sharing)"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gvfs-goa"
+description = "Virtual filesystem implementation for GIO - Gnome Online Accounts backend (e.g. OwnCloud)"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gvfs-gphoto2"
+description = "Virtual filesystem implementation for GIO - gphoto2 backend (PTP camera, MTP media player)"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gvfs-mtp"
+description = "Virtual filesystem implementation for GIO - MTP backend (Android, media player)"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gvfs-nfs"
+description = "Virtual filesystem implementation for GIO - NFS backend"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gvfs-onedrive"
+description = "Virtual filesystem implementation for GIO - Microsoft OneDrive backend"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gvfs-smb"
+description = "Virtual filesystem implementation for GIO - SMB/CIFS backend (Windows file sharing)"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "gvfs-wsdd"
+description = "Virtual filesystem implementation for GIO - Web Services Dynamic Discovery backend (Windows discovery)"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "loupe"
+description = "A simple image viewer for GNOME"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "malcontent"
+description = "Parental control support for applications"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "orca"
+description = "Screen reader for individuals who are blind or visually impaired"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "papers"
+description = "Document viewer for PDF and other document formats aimed at the GNOME desktop"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "rygel"
+description = "UPnP AV MediaServer and MediaRenderer"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "showtime"
+description = "Video player for GNOME"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "simple-scan"
+description = "Simple scanning utility"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "snapshot"
+description = "Take pictures and videos"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "sushi"
+description = "A quick previewer for Nautilus"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "tecla"
+description = "Keyboard layout viewer"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "xdg-user-dirs-gtk"
+description = "Creates user dirs and asks to relocalize them"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+
+[[category.item]]
+id = "yelp"
+description = "Get help with GNOME"
+why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-extra"
-description = "The gnome-extra group: GNOME's optional apps and tools (games, Builder, Tweaks...), on top of the gnome group"
+name = "gnome-extra (everything)"
+description = "The gnome-extra package group: GNOME's optional apps and tools (games, Builder, Tweaks...). Ticks every package below"
 packages = ["gnome-extra"]
-requires = ["gnome/gnome-group"]
-why = "Off: GNOME's optional apps, on top of the full desktop"
+members = ["chatty", "d-spy", "dconf-editor", "endeavour", "file-roller", "ghex", "gnome-boxes", "gnome-builder", "gnome-calls", "gnome-chess", "gnome-mines", "gnome-nibbles", "gnome-robots", "gnome-sound-recorder", "gnome-sudoku", "gnome-tweaks", "iagno", "lightsoff", "manuals", "quadrapassel", "swell-foop", "sysprof"]
+why = "Off: GNOME's optional apps"
+
+[[category.item]]
+id = "chatty"
+description = "Simple to use SMS and Matrix messaging application"
+why = "Off: part of gnome-extra, one of GNOME's optional apps"
+
+[[category.item]]
+id = "d-spy"
+description = "D-Bus debugger for GNOME"
+why = "Off: part of gnome-extra, one of GNOME's optional apps"
+
+[[category.item]]
+id = "dconf-editor"
+description = "GSettings editor for GNOME"
+why = "Off: part of gnome-extra, one of GNOME's optional apps"
+
+[[category.item]]
+id = "endeavour"
+description = "Personal task manager (Formerly GNOME Todo)"
+why = "Off: part of gnome-extra, one of GNOME's optional apps"
+
+[[category.item]]
+id = "file-roller"
+description = "Create and modify archives"
+why = "Off: part of gnome-extra, one of GNOME's optional apps"
+
+[[category.item]]
+id = "ghex"
+description = "Hex editor for the GNOME desktop"
+why = "Off: part of gnome-extra, one of GNOME's optional apps"
+
+[[category.item]]
+id = "gnome-boxes"
+description = "Simple GNOME application to access virtual systems"
+why = "Off: part of gnome-extra, one of GNOME's optional apps"
+
+[[category.item]]
+id = "gnome-builder"
+description = "An IDE for writing GNOME-based software"
+why = "Off: part of gnome-extra, one of GNOME's optional apps"
+
+[[category.item]]
+id = "gnome-calls"
+description = "Phone dialer and call handler"
+why = "Off: part of gnome-extra, one of GNOME's optional apps"
+
+[[category.item]]
+id = "gnome-chess"
+description = "Play the classic two-player boardgame of chess"
+why = "Off: part of gnome-extra, one of GNOME's optional apps"
+
+[[category.item]]
+id = "gnome-mines"
+description = "Clear hidden mines from a minefield"
+why = "Off: part of gnome-extra, one of GNOME's optional apps"
+
+[[category.item]]
+id = "gnome-nibbles"
+description = "Guide a worm around a maze"
+why = "Off: part of gnome-extra, one of GNOME's optional apps"
+
+[[category.item]]
+id = "gnome-robots"
+description = "Avoid the robots and make them crash into each other"
+why = "Off: part of gnome-extra, one of GNOME's optional apps"
+
+[[category.item]]
+id = "gnome-sound-recorder"
+description = "A utility to make simple audio recording from your GNOME desktop"
+why = "Off: part of gnome-extra, one of GNOME's optional apps"
+
+[[category.item]]
+id = "gnome-sudoku"
+description = "Test your logic skills in this number grid puzzle"
+why = "Off: part of gnome-extra, one of GNOME's optional apps"
+
+[[category.item]]
+id = "gnome-tweaks"
+description = "Graphical interface for advanced GNOME 3 settings (Tweak Tool)"
+why = "Off: part of gnome-extra, one of GNOME's optional apps"
+
+[[category.item]]
+id = "iagno"
+description = "Dominate the board in a classic version of Reversi"
+why = "Off: part of gnome-extra, one of GNOME's optional apps"
+
+[[category.item]]
+id = "lightsoff"
+description = "Turn off all the lights"
+why = "Off: part of gnome-extra, one of GNOME's optional apps"
+
+[[category.item]]
+id = "manuals"
+description = "Developer documentation browser for GNOME"
+why = "Off: part of gnome-extra, one of GNOME's optional apps"
+
+[[category.item]]
+id = "quadrapassel"
+description = "Fit falling blocks together (Tetris-like game for GNOME)"
+why = "Off: part of gnome-extra, one of GNOME's optional apps"
+
+[[category.item]]
+id = "swell-foop"
+description = "Clear the screen by removing groups of colored and shaped tiles"
+why = "Off: part of gnome-extra, one of GNOME's optional apps"
+
+[[category.item]]
+id = "sysprof"
+description = "Kernel based performance profiler"
+why = "Off: part of gnome-extra, one of GNOME's optional apps"
 
 [[category]]
 id = "display-manager"

@@ -1100,3 +1100,45 @@ fn config_items_open_in_an_editor_and_edits_can_be_dropped() {
     press(&mut w, KeyCode::Char('C'));
     assert!(w.status.as_ref().is_some_and(|(m, _)| m == "not edited"));
 }
+
+#[test]
+fn a_meta_package_ticks_its_members_and_a_member_unticks_it() {
+    let mut w = blank();
+    let meta = ItemRef::new("plasma", "plasma-meta");
+    let kwin = ItemRef::new("plasma", "kwin");
+    w.toggle_item(&meta);
+    let members = w.session.catalog.item(&meta).unwrap().members.len();
+    assert!(members > 20);
+    assert_eq!(
+        w.selection
+            .iter()
+            .filter(|r| r.category == "plasma")
+            .count(),
+        members + 1
+    );
+    // Only the meta package is installed: the rest come as its dependencies.
+    let r = w.session.catalog.resolve(&w.selection).unwrap();
+    assert!(r.packages.contains("plasma-meta") && !r.packages.contains("kwin"));
+    // Unpicking a member unpicks the meta; the other members stay, as packages.
+    w.toggle_item(&kwin);
+    assert!(!w.selection.contains(&meta) && !w.selection.contains(&kwin));
+    assert_eq!(
+        w.selection
+            .iter()
+            .filter(|r| r.category == "plasma")
+            .count(),
+        members - 1
+    );
+    let r = w.session.catalog.resolve(&w.selection).unwrap();
+    assert!(r.packages.contains("plasma-desktop") && !r.packages.contains("plasma-meta"));
+    // Unpicking the meta unpicks every member.
+    w.toggle_item(&meta);
+    w.toggle_item(&meta);
+    assert_eq!(
+        w.selection
+            .iter()
+            .filter(|r| r.category == "plasma")
+            .count(),
+        0
+    );
+}

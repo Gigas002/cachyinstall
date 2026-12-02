@@ -1186,17 +1186,37 @@ impl Wizard {
             }
             self.selection.insert(r.clone());
         } else if self.selection.contains(r) {
-            let gone = catalog.dependents(&self.selection, r);
+            let mut gone = catalog.dependents(&self.selection, r);
+            // A meta package's members go with it; a member unpicked unpicks its meta,
+            // which would install it anyway.
+            let related = item
+                .members
+                .iter()
+                .map(|m| ItemRef::new(&cat.id, m))
+                .chain(cat.metas_of(&item.id).map(|m| ItemRef::new(&cat.id, &m.id)));
+            for x in related.filter(|x| self.selection.contains(x)) {
+                gone.extend(catalog.dependents(&self.selection, &x));
+                gone.insert(x);
+            }
+            gone.remove(r);
             self.selection.remove(r);
             if !gone.is_empty() {
-                let names: Vec<String> = gone.iter().map(ToString::to_string).collect();
                 for g in &gone {
                     self.selection.remove(g);
                 }
-                self.status = Some((format!("also unpicked: {}", names.join(", ")), false));
+                let msg = if gone.len() > 8 {
+                    format!("also unpicked {} items", gone.len())
+                } else {
+                    let names: Vec<String> = gone.iter().map(ToString::to_string).collect();
+                    format!("also unpicked: {}", names.join(", "))
+                };
+                self.status = Some((msg, false));
             }
         } else {
             self.selection.insert(r.clone());
+            for m in &item.members {
+                self.selection.insert(ItemRef::new(&cat.id, m));
+            }
         }
         let before = self.selection.len();
         self.selection = catalog.with_requirements(&self.selection);

@@ -102,6 +102,13 @@ impl Category {
         item.requires.iter().any(|r| r.starts_with(&prefix))
     }
 
+    /// The meta items of this category that list `id` as a member.
+    pub fn metas_of<'a>(&'a self, id: &'a str) -> impl Iterator<Item = &'a Item> + 'a {
+        self.items
+            .iter()
+            .filter(move |i| i.members.iter().any(|m| m == id))
+    }
+
     /// Whether `item` is one of the choices of a single-choice category.
     pub fn is_choice(&self, item: &Item) -> bool {
         self.choice == Choice::One && !self.is_addon(item)
@@ -116,7 +123,9 @@ impl Category {
         };
         let under = |it: &Item, j: usize| {
             let above = format!("{}/{}", self.id, self.items[j].id);
-            it.requires.contains(&above) || it.superseded_by.contains(&above)
+            it.requires.contains(&above)
+                || it.superseded_by.contains(&above)
+                || self.items[j].members.contains(&it.id)
         };
         (0..i)
             .rev()
@@ -258,6 +267,11 @@ pub struct Item {
     /// Picked by default.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub selected: bool,
+    /// A meta package or group: ids of the items of this category it installs. Picking
+    /// it picks them, unpicking one unpicks it; while it is picked they come as its
+    /// dependencies, not as packages of their own. They are drawn under it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub members: Vec<String>,
     /// Makes this the new user's login shell.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub login_shell: Option<String>,
@@ -514,10 +528,16 @@ impl Catalog {
                     c.id
                 ));
             }
-            for i in picked {
-                out.packages
-                    .extend(i.repo_packages().into_iter().map(str::to_owned));
-                out.aur.extend(i.aur.iter().cloned());
+            for i in &picked {
+                // A picked meta package installs its members as dependencies.
+                let in_meta = c
+                    .metas_of(&i.id)
+                    .any(|m| selection.contains(&ItemRef::new(&c.id, &m.id)));
+                if !in_meta {
+                    out.packages
+                        .extend(i.repo_packages().into_iter().map(str::to_owned));
+                    out.aur.extend(i.aur.iter().cloned());
+                }
                 out.replaces.extend(i.replaces.iter().cloned());
                 if !i.replaces.is_empty() {
                     out.early
@@ -624,6 +644,16 @@ impl Catalog {
             let mut items = BTreeSet::new();
             for i in &c.items {
                 let at = format!("{}/{}", c.id, i.id);
+                if let Some(m) = i
+                    .members
+                    .iter()
+                    .find(|m| **m == i.id || !c.items.iter().any(|x| x.id == **m))
+                {
+                    return bad(format!(
+                        "`{at}`: member `{m}` isn't another item of `{}`",
+                        c.id
+                    ));
+                }
                 if !is_id(&i.id) {
                     return bad(format!(
                         "item id `{at}` must be lowercase letters, digits, dashes, dots and underscores"

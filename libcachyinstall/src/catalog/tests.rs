@@ -546,3 +546,52 @@ fn no_builtin_item_installs_an_always_installed_package() {
         .collect();
     assert!(dupes.is_empty(), "{dupes:?}");
 }
+
+#[test]
+fn a_picked_meta_package_installs_its_members_as_dependencies() {
+    let c = Catalog::parse(
+        r#"
+[[category]]
+id = "de"
+name = "DE"
+
+[[category.item]]
+id = "de-meta"
+members = ["shell", "files"]
+
+[[category.item]]
+id = "shell"
+services = ["shell.service"]
+
+[[category.item]]
+id = "files"
+"#,
+        "test",
+    )
+    .unwrap();
+    let de = c.category("de").unwrap();
+    assert!(de.is_sub_item(1) && de.is_sub_item(2));
+    let r = c
+        .resolve(&sel(&["de/de-meta", "de/shell", "de/files"]))
+        .unwrap();
+    assert_eq!(r.packages, BTreeSet::from(["de-meta".to_owned()]));
+    assert_eq!(r.services, ["shell.service"]);
+    // Without the meta, members are packages of their own.
+    let r = c.resolve(&sel(&["de/shell"])).unwrap();
+    assert_eq!(r.packages, BTreeSet::from(["shell".to_owned()]));
+    // Members must be other items of the category.
+    let bad = r#"
+[[category]]
+id = "de"
+name = "DE"
+
+[[category.item]]
+id = "de-meta"
+members = ["nope"]
+"#;
+    let e = Catalog::parse(bad, "test").unwrap_err().to_string();
+    assert!(
+        e.contains("member `nope` isn't another item of `de`"),
+        "{e}"
+    );
+}

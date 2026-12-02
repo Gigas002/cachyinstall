@@ -500,6 +500,26 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
                     Style::new().fg(DIM),
                 ));
             }
+            if !item.members.is_empty() {
+                lines.push(Line::styled(
+                    format!(
+                        "Installs {} packages, listed under it: picked, they come as its dependencies",
+                        item.members.len()
+                    ),
+                    Style::new().fg(DIM),
+                ));
+            }
+            for m in cat.metas_of(&item.id) {
+                let state = if w.selection.contains(&ItemRef::new(&cat.id, &m.id)) {
+                    "picked: installed as its dependency"
+                } else {
+                    "not picked: installed on its own"
+                };
+                lines.push(Line::styled(
+                    format!("Part of {} ({state})", m.display_name()),
+                    Style::new().fg(DIM),
+                ));
+            }
             if item.gui && !picked {
                 lines.push(Line::styled(
                     "Recommended with a graphical session",

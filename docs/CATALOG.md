@@ -48,6 +48,7 @@ rewrite = [                    # fits copied dotfiles to the machine (see below)
     { file = "HOME/.config/git/config", from = "name = u", to = "name = {full_name}", others = true },
 ]
 requires = ["shells/fish"]     # items picked along with this one
+members = ["kwin", "plasma-desktop"]   # a meta package or group: its items in this category
 multilib = true                # needs [multilib] (off by default; the TUI asks to turn it on)
 selected = true                # picked by default
 login_shell = "/bin/fish"      # makes this the user's shell (use in a "one" category)
@@ -61,7 +62,8 @@ bootloaders = ["limine"]       # only with these bootloaders (systemd-boot, limi
 Rules the installer checks when it loads a catalog: unique ids, no empty categories,
 exactly one `selected` choice in a `"one"` category, valid package and unit names,
 `https://` PKGBUILD repositories with relative paths inside them, absolute login shells,
-no empty commands, `requires` that name existing items, dotfiles only with a
+no empty commands, `requires` that name existing items, `members` that name other items
+of the same category, dotfiles only with a
 `dotfiles_repo` and as relative paths inside `dotfiles_root`, rewrites inside the item's
 dotfiles with a non-empty `from` and known placeholders.
 
@@ -69,6 +71,12 @@ In a `"one"` category, an item that requires another item of the same category i
 add-on, not a choice: a checkbox drawn under its choice (`└ tuigreet config` under
 tuigreet). A requirement on a choice makes it the choice (tuigreet's config picks tuigreet
 as the login screen), and picking another choice unpicks the old one with its add-ons.
+
+An item with `members` is a meta package or package group (`plasma-meta`, the `gnome`
+group). Its members are drawn under it; picking it picks them all, unpicking it unpicks
+them, and unpicking one member unpicks the meta (which would install it anyway). While the
+meta is picked only its own packages are installed: the members come as its dependencies.
+Without it, the picked members are installed one by one.
 
 `dotfiles` are copied after packages, AUR builds and PKGBUILDs, from one shallow clone of
 `dotfiles_repo` in the user's repositories folder (the PKGBUILD clone when it's the same

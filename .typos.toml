@@ -1,4 +1,7 @@
 [default.extend-words]
 ratatui = "ratatui"
+# GNOME package names and descriptions
+thumbnailers = "thumbnailers"
+Pn = "Pn"
 [files]
 extend-exclude = [ "target/", ]
