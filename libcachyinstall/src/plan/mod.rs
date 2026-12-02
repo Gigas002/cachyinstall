@@ -703,7 +703,7 @@ impl Builder<'_> {
             "-p".into(),
             self.t("/etc/pacman.d"),
         ])];
-        for m in pacman::MIRRORLISTS {
+        for m in pacman::mirrorlists(self.hw.isa) {
             actions.push(run(vec![
                 "cp".into(),
                 format!("/etc/pacman.d/{m}"),
@@ -736,7 +736,7 @@ impl Builder<'_> {
         argv.push(self.ctx.target.clone());
         argv.extend(pacman::base_packages(
             self.a,
-            self.hw.cpu,
+            self.hw,
             &self.r.replaces,
             &self.r.kernel_modules,
         ));

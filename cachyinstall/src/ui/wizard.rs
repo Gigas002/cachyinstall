@@ -1033,7 +1033,7 @@ impl Wizard {
         };
         let mut items: Vec<Item> = libcachyinstall::pacman::required(
             &a,
-            self.session.hardware.cpu,
+            &self.session.hardware,
             &r.replaces,
             &r.kernel_modules,
         )

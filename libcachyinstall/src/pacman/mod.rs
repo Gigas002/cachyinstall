@@ -4,11 +4,12 @@ use std::collections::BTreeSet;
 
 use crate::answers::{Answers, Bootloader, Filesystem, module_package};
 use crate::error::{Error, Result};
-use crate::hardware::{CpuVendor, IsaLevel};
+use crate::hardware::{CpuVendor, Hardware, IsaLevel};
 
 /// The base system: CachyOS Calamares' `pacstrap.conf` `basePackages`, without the tools
 /// of filesystems that weren't chosen (btrfs-progs, f2fs-tools, jfsutils, xfsprogs),
-/// mdadm, netctl and os-prober (GRUB adds it back). Plus the hidden "CachyOS required"
+/// mdadm, netctl and os-prober (GRUB adds it back), and the x86-64-v3/v4 mirror lists
+/// (only the one this CPU's repositories use is added: [`mirrorlist`]). Plus the hidden "CachyOS required"
 /// netinstall group, which overlaps it. Also left out, as a minimal system: cryptsetup
 /// (systemd pulls it), exfatprogs (a catalog item), logrotate (the journal rotates
 /// itself), lvm2 (never used by this installer), s-nail, sysfsutils and texinfo
@@ -29,12 +30,8 @@ pub const BASE: &[(&str, &str)] = &[
     ),
     ("cachyos-mirrorlist", "Mirrors of the CachyOS repositories"),
     (
-        "cachyos-v4-mirrorlist",
-        "Mirrors of CachyOS's x86-64-v4 and Zen 4 repositories",
-    ),
-    (
-        "cachyos-v3-mirrorlist",
-        "Mirrors of CachyOS's x86-64-v3 repositories",
+        "bpf",
+        "bpftool: sched_ext schedulers (scx_loader) load BPF programs with it",
     ),
     ("cachyos-rate-mirrors", "Ranks the mirrors by speed"),
     (
@@ -73,6 +70,10 @@ pub const BASE: &[(&str, &str)] = &[
     ("man-pages", "Linux and POSIX manual pages"),
     ("mkinitcpio", "Builds the initramfs the kernel boots with"),
     ("perl", "Many system scripts are Perl"),
+    (
+        "polkit",
+        "Lets programs ask for root over D-Bus: udisks, power profiles, NetworkManager, systemctl as a user",
+    ),
     ("python", "CachyOS tools and many scripts are Python"),
     (
         "sudo",
@@ -103,11 +104,11 @@ fn req(package: impl Into<String>, why: impl Into<String>) -> Required {
 /// from picked items), microcode, bootloader and filesystem tools.
 pub fn base_packages(
     a: &Answers,
-    cpu: CpuVendor,
+    hw: &Hardware,
     replaced: &BTreeSet<String>,
     modules: &BTreeSet<String>,
 ) -> Vec<String> {
-    required(a, cpu, replaced, modules)
+    required(a, hw, replaced, modules)
         .into_iter()
         .map(|r| r.package)
         .collect()
@@ -117,7 +118,7 @@ pub fn base_packages(
 /// always installed.
 pub fn required(
     a: &Answers,
-    cpu: CpuVendor,
+    hw: &Hardware,
     replaced: &BTreeSet<String>,
     modules: &BTreeSet<String>,
 ) -> Vec<Required> {
@@ -145,10 +146,19 @@ pub fn required(
             }
         }
     }
-    v.push(match cpu {
+    v.push(match hw.cpu {
         CpuVendor::Intel => req("intel-ucode", "Microcode updates for this Intel CPU"),
         CpuVendor::Amd => req("amd-ucode", "Microcode updates for this AMD CPU"),
     });
+    if let Some(m) = mirrorlist(hw.isa) {
+        v.push(req(
+            m,
+            format!(
+                "Mirrors of the {} repositories this CPU uses",
+                hw.isa.name()
+            ),
+        ));
+    }
     let more: &[(&str, &str)] = match a.boot.loader {
         Bootloader::SystemdBoot => &[(
             "systemd-boot-manager",
@@ -188,13 +198,23 @@ pub fn required(
     v
 }
 
-/// Mirror lists the live system ranks and the new system gets.
-pub const MIRRORLISTS: &[&str] = &[
-    "mirrorlist",
-    "cachyos-mirrorlist",
-    "cachyos-v3-mirrorlist",
-    "cachyos-v4-mirrorlist",
-];
+/// The mirror list package of the optimized repositories for `isa`, if any: v3 and v4
+/// are interchangeable, so only the one this CPU uses is installed.
+pub fn mirrorlist(isa: IsaLevel) -> Option<&'static str> {
+    match isa {
+        IsaLevel::Generic => None,
+        IsaLevel::V3 => Some("cachyos-v3-mirrorlist"),
+        IsaLevel::V4 | IsaLevel::Znver4 => Some("cachyos-v4-mirrorlist"),
+    }
+}
+
+/// Mirror lists the new system gets from the live system (ranked there): Arch's,
+/// CachyOS's, and the optimized repositories' for `isa`.
+pub fn mirrorlists(isa: IsaLevel) -> Vec<&'static str> {
+    let mut v = vec!["mirrorlist", "cachyos-mirrorlist"];
+    v.extend(mirrorlist(isa));
+    v
+}
 
 /// Adds the optimized CachyOS repositories for `isa` in front of `[cachyos]`, like
 /// CachyOS's `detect-architecture` script.

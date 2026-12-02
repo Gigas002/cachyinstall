@@ -2432,11 +2432,6 @@ id = "claude-code"
 description = "An agentic coding tool that lives in your terminal"
 why = "Off: a developer tool"
 
-[[category.item]]
-id = "bpf"
-description = "BPF tools"
-why = "Off: bpftool, for kernel and sched_ext work"
-
 [[category]]
 id = "keyring"
 name = "Keyring"

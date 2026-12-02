@@ -74,6 +74,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Only the mirror list of the optimized repositories this CPU uses is installed (cachyos-v3-mirrorlist or cachyos-v4-mirrorlist, none on a plain x86-64 CPU), not both
+- bpf (sched_ext schedulers need it) and polkit are always installed
 - Catalog ids changed with the new categories (`g-cli/helix` is `editors/helix`): answers files from older versions need their `selected` ids updated (`cachyinstall catalog show` lists them)
 - PKGBUILD and config repositories are cloned to `~/Documents/repos/<repo>` (`repos_dir`, set on the User page), kept as checkouts, instead of `~/.cache/cachyinstall`
 - The `[multilib]` repository is off by default (Welcome page toggle, `multilib` in answers); catalog items marked `multilib` (the official `steam`) ask to turn it on when picked, and answers that pick them without it are refused. chwd's X11 drivers (xf86-video-*, xf86-input-*, the X server they pull, VirtualBox's X11 tools for their -nox build) are removed right after it runs
