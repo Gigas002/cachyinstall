@@ -312,8 +312,9 @@ fn single_choice_categories_keep_one_pick() {
 #[test]
 fn aur_helpers_are_checkboxes_and_paru_is_preferred() {
     let mut w = blank();
+    // paru is picked by default.
+    assert!(w.selection.contains(&ItemRef::new("aur-helper", "paru")));
     w.toggle_item(&ItemRef::new("aur-helper", "yay"));
-    w.toggle_item(&ItemRef::new("aur-helper", "paru"));
     let r = w.session.catalog.resolve(&w.selection).unwrap();
     assert_eq!(
         r.aur_helper,
@@ -329,7 +330,7 @@ fn all_none_and_defaults() {
     let apps = w
         .package_categories()
         .iter()
-        .position(|c| c.id == "search")
+        .position(|c| c.id == "disk-usage")
         .unwrap();
     w.packages.category = apps;
     let n = w.package_categories()[apps].items.len();
@@ -337,7 +338,7 @@ fn all_none_and_defaults() {
     assert_eq!(
         w.selection
             .iter()
-            .filter(|r| r.category == "search")
+            .filter(|r| r.category == "disk-usage")
             .count(),
         n
     );
@@ -345,7 +346,7 @@ fn all_none_and_defaults() {
     assert_eq!(
         w.selection
             .iter()
-            .filter(|r| r.category == "search")
+            .filter(|r| r.category == "disk-usage")
             .count(),
         0
     );
@@ -989,6 +990,7 @@ fn replaced_base_packages_are_listed_as_left_out() {
 fn search_any_package_and_pick_repo_and_aur_results() {
     let mut w = blank();
     w.session.demo = true;
+    w.toggle_item(&ItemRef::new("aur-helper", "paru"));
     w.go(Page::Packages);
     press(&mut w, KeyCode::Char('f'));
     typing(&mut w, "abc");

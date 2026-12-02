@@ -30,6 +30,11 @@ fn select(a: &mut Answers, refs: &[&str]) {
     let c = Catalog::builtin();
     let mut s = c.defaults();
     for r in refs {
+        // `-<category>/<item>`: unpick a default.
+        if let Some(off) = r.strip_prefix('-') {
+            s.remove(&ItemRef::parse(off).unwrap());
+            continue;
+        }
         let r = ItemRef::parse(r).unwrap();
         // Single-choice categories: replace the default choice.
         let cat = c.category(&r.category).unwrap();
@@ -115,11 +120,14 @@ fn default_plan_follows_the_calamares_sequence() {
     has_line(&p, "mount --mkdir -o umask=0077 /dev/sda1 /mnt/boot");
     has_line(&p, "arch-chroot /mnt pacman -Syu --noconfirm --needed");
     has_line(&p, "arch-chroot /mnt chwd --autoconfigure");
-    has_line(&p, "useradd --create-home --groups wheel --shell /bin/bash");
+    has_line(
+        &p,
+        "useradd --create-home --groups wheel --shell /usr/bin/nu",
+    );
     has_line(&p, "arch-chroot /mnt passwd --lock root");
     has_line(
         &p,
-        "arch-chroot /mnt systemctl enable systemd-timesyncd.service fstrim.timer scx_loader.service NetworkManager ufw bluetooth",
+        "arch-chroot /mnt systemctl enable systemd-timesyncd.service fstrim.timer scx_loader.service NetworkManager ufw bluetooth greetd",
     );
     has_line(
         &p,
@@ -128,8 +136,10 @@ fn default_plan_follows_the_calamares_sequence() {
     has_line(&p, "arch-chroot /mnt sdboot-manage gen");
     // ufw's setup commands from the catalog.
     has_line(&p, "arch-chroot /mnt ufw default deny incoming");
-    no_line(&p, "paru");
+    // paru comes from the repositories: nothing to build.
     no_line(&p, "sudoers.d/99-cachyinstall-build");
+    // openssh is installed, its server isn't enabled.
+    no_line(&p, "sshd");
 }
 
 #[test]
@@ -357,7 +367,10 @@ fn aur_and_pkgbuilds_with_paru() {
 #[test]
 fn pkgbuilds_without_a_capable_helper_use_makepkg() {
     let mut a = answers();
-    select(&mut a, &["aur-helper/aura", "social/tgrs-git"]);
+    select(
+        &mut a,
+        &["-aur-helper/paru", "aur-helper/aura", "social/tgrs-git"],
+    );
     let p = plan(&a);
     has_line(
         &p,
@@ -751,9 +764,11 @@ fn ntfs_driver_choice_sets_udisks() {
     assert!(pkgs.split(' ').any(|w| w == "ntfsprogs-plus"), "{pkgs}");
     assert!(!pkgs.split(' ').any(|w| w == "ntfs-3g"), "{pkgs}");
     has_line(&p, "ntfs_drivers=ntfs3");
-    // None: nothing.
-    let p = plan(&answers());
-    no_line(&p, "ntfs_drivers");
+    // The new driver by default; none: nothing.
+    has_line(&plan(&answers()), "ntfs_drivers=ntfs\\n");
+    let mut a = answers();
+    select(&mut a, &["ntfs/none"]);
+    no_line(&plan(&a), "ntfs_drivers");
 }
 
 #[test]
@@ -813,7 +828,10 @@ fn private_pkgbuilds_become_a_paru_repository() {
     );
     // yay has no local repositories; AUR-only picks have nothing to add.
     let mut a = answers();
-    select(&mut a, &["aur-helper/yay", "social/tgrs-git"]);
+    select(
+        &mut a,
+        &["-aur-helper/paru", "aur-helper/yay", "social/tgrs-git"],
+    );
     no_line(&plan(&a), "[$2]");
     let mut a = answers();
     select(&mut a, &["aur-helper/paru", "bars/abar-git"]);
@@ -1013,6 +1031,7 @@ fn zfs_gets_cachyos_pool_and_module_per_kernel() {
 #[test]
 fn extra_aur_packages_go_to_the_helper() {
     let mut a = answers();
+    select(&mut a, &["-aur-helper/paru"]);
     a.packages.extra_aur = vec!["yay-bin".into()];
     let e = build(&a, &Catalog::builtin(), &Hardware::demo(), &ctx())
         .unwrap_err()

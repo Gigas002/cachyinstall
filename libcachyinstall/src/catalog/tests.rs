@@ -68,8 +68,8 @@ fn builtin_catalog_is_valid() {
     // The defaults resolve without problems: the installer starts from them.
     let r = c.resolve(&c.defaults()).unwrap();
     assert!(r.packages.contains("networkmanager"));
-    assert_eq!(r.login_shell.as_deref(), Some("/bin/bash"));
-    assert_eq!(r.aur_helper, None);
+    assert_eq!(r.login_shell.as_deref(), Some("/usr/bin/nu"));
+    assert_eq!(r.aur_helper, Some(AurHelper::Paru));
 }
 
 #[test]

@@ -23,7 +23,8 @@ description = "Only pacman is installed by default. Pick any helpers to install 
 id = "paru"
 description = "Feature packed AUR helper"
 aur_helper = "paru"
-why = "Only pacman by default: a helper builds from the AUR, which is unreviewed code. paru is the one the installer prefers (local PKGBUILD repositories)"
+why = "On: builds from the AUR (unreviewed code, so check PKGBUILDs); the helper the installer prefers, with local PKGBUILD repositories"
+selected = true
 
 [[category.item]]
 id = "paru-config"
@@ -75,7 +76,8 @@ why = "bash is enough to start with; pick it for oh-my-zsh and powerlevel10k"
 [[category.item]]
 id = "nushell"
 description = "A new type of shell: structured data in pipelines"
-why = "bash is enough to start with; pick it for structured pipelines"
+why = "On: structured pipelines; the default login shell (bash stays for scripts)"
+selected = true
 
 [[category.item]]
 id = "nushell-config"
@@ -113,8 +115,7 @@ description = "GNU Bourne Again shell"
 packages = []
 login_shell = "/bin/bash"
 requires = ["shells/bash"]
-selected = true
-why = "In base, so it's the default login shell"
+why = "bash stays installed (base needs it); nushell is the default login shell"
 
 [[category.item]]
 id = "fish"
@@ -122,7 +123,7 @@ packages = []
 description = "fish"
 login_shell = "/usr/bin/fish"
 requires = ["shells/fish"]
-why = "bash is the default login shell; pick fish to log into it"
+why = "nushell is the default login shell; pick fish to log into it"
 
 [[category.item]]
 id = "zsh"
@@ -130,7 +131,7 @@ packages = []
 description = "zsh"
 login_shell = "/usr/bin/zsh"
 requires = ["shells/zsh"]
-why = "bash is the default login shell; pick zsh to log into it"
+why = "nushell is the default login shell; pick zsh to log into it"
 
 [[category.item]]
 id = "nushell"
@@ -138,7 +139,8 @@ packages = []
 description = "nu"
 login_shell = "/usr/bin/nu"
 requires = ["shells/nushell"]
-why = "bash is the default login shell; nu isn't POSIX, so scripts still need bash"
+why = "On: nu is the default login shell; it isn't POSIX, so scripts keep running in bash"
+selected = true
 
 [[category.item]]
 id = "brush"
@@ -146,7 +148,7 @@ packages = []
 description = "brush"
 login_shell = "/usr/bin/brush"
 requires = ["shells/brush"]
-why = "bash is the default login shell; brush is young"
+why = "nushell is the default login shell; brush is young"
 
 [[category]]
 id = "sudo"
@@ -389,9 +391,9 @@ why = "Off: only for L2TP VPNs"
 
 [[category.item]]
 id = "openssh"
-description = "SSH protocol implementation for remote login, command execution and file transfer"
-services = ["sshd"]
-why = "Off: a desktop doesn't need an SSH server; ssh client and server come together, pick it for either"
+description = "SSH client and server (sshd is installed but not enabled: systemctl enable --now sshd)"
+why = "On: the ssh client (and server, which stays off: enable sshd.service when needed)"
+selected = true
 
 [[category.item]]
 id = "netman-git"
@@ -407,7 +409,8 @@ why = "Off: a network debugging tool, for when it's needed"
 [[category.item]]
 id = "socat"
 description = "Multipurpose relay"
-why = "Off: a network relay tool, for when it's needed"
+why = "On: relays sockets and ports, handy for debugging and scripts"
+selected = true
 
 [[category.item]]
 id = "s-nail"
@@ -470,7 +473,8 @@ why = "Off: file transfer with phones over Bluetooth"
 [[category.item]]
 id = "bluetui"
 description = "TUI for managing bluetooth devices"
-why = "Off: a TUI for pairing; bluetoothctl does it already"
+why = "On: a TUI to pair Bluetooth devices"
+selected = true
 
 [[category]]
 id = "packaging"
@@ -515,14 +519,12 @@ description = "Non-graphical helpers from CachyOS's \"desktop integration\" grou
 [[category.item]]
 id = "accountsservice"
 description = "D-Bus interface for user account query and manipulation"
-selected = true
-why = "On: user accounts over D-Bus; login screens and settings panels use it"
+why = "Off: user accounts over D-Bus; only graphical login screens and settings panels use it"
 
 [[category.item]]
 id = "bash-completion"
 description = "Programmable completion for the bash shell"
-selected = true
-why = "On: Tab completion for commands in bash"
+why = "Off: Tab completion in bash; the default shell is nushell"
 
 [[category.item]]
 id = "plocate"
@@ -571,8 +573,7 @@ why = "Off: only for NILFS2 filesystems"
 [[category.item]]
 id = "smartmontools"
 description = "Control and monitor S.M.A.R.T. enabled ATA and SCSI Hard Drives"
-selected = true
-why = "On: smartctl reads disk health"
+why = "Off: smartctl reads disk health; pick it to monitor disks"
 
 [[category.item]]
 id = "exfatprogs"
@@ -583,8 +584,9 @@ why = "On: formats and checks exFAT, what SD cards and USB sticks use"
 [[category.item]]
 id = "udisks2"
 description = "Daemon, tools and libraries to access and manipulate disks, storage devices and technologies"
-why = "Off: mounting disks as a user; graphical file managers need it"
+why = "On: mounting disks as a user (yazi's mount plugin, file managers)"
 gui = true
+selected = true
 
 [[category.item]]
 id = "snapper"
@@ -624,8 +626,7 @@ id = "none"
 name = "None"
 description = "No NTFS tools. The kernel's drivers stay available (mount -t ntfs3 / -t ntfs)."
 packages = []
-selected = true
-why = "On: the kernel's ntfs3 driver mounts NTFS already; tools only matter for formatting or fixing"
+why = "Off: the new ntfs driver is the default; none keeps only the kernel's drivers without tools"
 
 [[category.item]]
 id = "ntfs-3g"
@@ -633,7 +634,7 @@ name = "ntfs-3g (old, stable)"
 description = "OLD: the FUSE driver since 2006. Slowest (userspace), but the most tested; its mount.ntfs helper takes over `mount -t ntfs`. With ntfsfix and mkntfs."
 packages = ["ntfs-3g"]
 commands = [["sh", "-c", "mkdir -p /etc/udisks2 && printf '[defaults]\\nntfs_drivers=ntfs\\n' > /etc/udisks2/mount_options.conf"]]
-why = "Off: ntfs3 in the kernel is faster; ntfs-3g is the most tested"
+why = "Off: the in-kernel drivers are faster; ntfs-3g is the most tested"
 
 [[category.item]]
 id = "ntfs3"
@@ -641,7 +642,7 @@ name = "ntfs3 (kernel, mature)"
 description = "IN THE KERNEL since 5.15 (Paragon): fast, read-write. Use `-t ntfs3` in fstab; udisks prefers it. Tools (mkfs, fsck) from ntfsprogs-plus."
 packages = ["ntfsprogs-plus"]
 commands = [["sh", "-c", "mkdir -p /etc/udisks2 && printf '[defaults]\\nntfs_drivers=ntfs3\\n' > /etc/udisks2/mount_options.conf"]]
-why = "Off: the kernel driver works without it; it adds mkfs and fsck"
+why = "Off: the newer ntfs driver is the default; ntfs3 is the mature in-kernel one"
 
 [[category.item]]
 id = "ntfs"
@@ -649,7 +650,8 @@ name = "ntfs (kernel, new, experimental)"
 description = "NEW, EXPERIMENTAL: the read-write rewrite of the old ntfs driver (ntfsplus), in the kernel since 7.x; `mount -t ntfs` and udisks use it. Back up first. Tools: ntfsprogs-plus (mkfs.ntfs, ntfsck)."
 packages = ["ntfsprogs-plus"]
 commands = [["sh", "-c", "mkdir -p /etc/udisks2 && printf '[defaults]\\nntfs_drivers=ntfs\\n' > /etc/udisks2/mount_options.conf"]]
-why = "Off: experimental"
+why = "On: the newest in-kernel driver; experimental, so back up NTFS data first"
+selected = true
 
 [[category]]
 id = "audio"
@@ -671,7 +673,8 @@ why = "On: routes plain ALSA programs through PipeWire"
 [[category.item]]
 id = "pipewire-jack"
 description = "Low-latency audio/video router and processor - JACK replacement"
-why = "Off: only for JACK programs (audio production)"
+why = "On: PipeWire serving JACK programs too (audio production, some games)"
+selected = true
 
 [[category.item]]
 id = "wireplumber"
@@ -710,8 +713,8 @@ why = "Off: a TUI mixer from the AUR; wpctl and alsamixer are there"
 
 [[category.item]]
 id = "wiremix"
-description = "TUI mixer for PipeWire"
-why = "Off: a TUI mixer for PipeWire; wpctl and alsamixer are there"
+description = "TUI mixer for PipeWire (wpctl is not part of it: wireplumber has wpctl)"
+why = "Off: a TUI mixer; wpctl (from wireplumber) and alsamixer are there"
 
 [[category.item]]
 id = "pavucontrol"
@@ -1206,9 +1209,8 @@ description = "The display manager or greeter shown at boot. greetd greeters get
 [[category.item]]
 id = "none"
 description = "No login screen: log in on the console and start the desktop yourself"
-selected = true
 packages = []
-why = "On: no GUI by default, so nothing to log into graphically"
+why = "Off: tuigreet is the default; pick none to log in on the bare console"
 
 [[category.item]]
 id = "tuigreet"
@@ -1216,7 +1218,8 @@ description = "Console greeter for greetd (tuigreet)"
 packages = ["greetd", "greetd-tuigreet"]
 services = ["greetd"]
 commands = [["sh", "-c", "mkdir -p /etc/greetd && printf '[terminal]\\nvt = 1\\n\\n[default_session]\\ncommand = \"%s\"\\nuser = \"greeter\"\\n' \"$1\" > /etc/greetd/config.toml", "sh", "tuigreet"]]
-why = "Off: no GUI by default; a light console greeter for any desktop"
+why = "On: a light console greeter (greetd), enabled at boot; works with or without a desktop"
+selected = true
 
 [[category.item]]
 id = "tuigreet-config"
@@ -1325,7 +1328,8 @@ description = "Text editors for the terminal."
 [[category.item]]
 id = "helix"
 description = "A post-modern modal text editor"
-why = "Off: no editor is picked by default (base has none): pick at least one; helix works well out of the box"
+why = "On: base has no editor; helix works well out of the box"
+selected = true
 
 [[category.item]]
 id = "helix-config"
@@ -1338,7 +1342,7 @@ why = "Copies a config from software-and-services over the program's defaults: a
 [[category.item]]
 id = "nano"
 description = "Pico editor clone with enhancements"
-why = "Off: no editor is picked by default (base has none); nano is the simplest one"
+why = "Off: helix is the default; nano is the simplest one"
 
 [[category.item]]
 id = "nano-syntax-highlighting"
@@ -1348,22 +1352,22 @@ why = "Off: more syntax colors for nano"
 [[category.item]]
 id = "micro"
 description = "Modern and intuitive terminal-based text editor"
-why = "Off: no editor is picked by default (base has none): pick at least one; micro has familiar keys"
+why = "Off: helix is the default; micro has familiar keys"
 
 [[category.item]]
 id = "vim"
 description = "Vi Improved, a highly configurable, improved version of the vi text editor"
-why = "Off: no editor is picked by default (base has none): pick at least one; vim for vi keys"
+why = "Off: helix is the default; vim for vi keys"
 
 [[category.item]]
 id = "neovim"
 description = "Vim-fork focused on extensibility and usability"
-why = "Off: no editor is picked by default (base has none): pick at least one; neovim for a Lua-configured vim"
+why = "Off: helix is the default; neovim for a Lua-configured vim"
 
 [[category.item]]
 id = "kakoune"
 description = "Modal editor, faster as in fewer keystrokes"
-why = "Off: no editor is picked by default (base has none): pick at least one; kakoune for a helix-like modal editor"
+why = "Off: helix is the default; kakoune for a helix-like modal editor"
 
 [[category]]
 id = "visual-editors"
@@ -1463,7 +1467,8 @@ description = "Browse files, in the terminal or a window."
 [[category.item]]
 id = "yazi"
 description = "Blazing fast terminal file manager written in Rust, based on async I/O"
-why = "Off: a terminal file manager, a matter of taste"
+why = "On: a fast terminal file manager (mounts disks with udisks2)"
+selected = true
 
 [[category.item]]
 id = "yazi-config"
@@ -1794,7 +1799,8 @@ description = "Watch processes and resources (top is always there)."
 [[category.item]]
 id = "bottom"
 description = "A graphical process/system monitor"
-why = "Off: top is always there; btm draws graphs"
+why = "On: top is always there; btm draws graphs"
+selected = true
 
 [[category.item]]
 id = "bottom-config"
@@ -1827,7 +1833,8 @@ description = "Prompts, multiplexers, history, completions and fetch tools."
 [[category.item]]
 id = "starship"
 description = "The cross-shell prompt for astronauts"
-why = "Off: a prompt, a matter of taste"
+why = "On: a fast prompt for every shell"
+selected = true
 
 [[category.item]]
 id = "starship-config"
@@ -1847,7 +1854,8 @@ why = "Off: from the AUR; a prompt like starship"
 [[category.item]]
 id = "zellij"
 description = "A terminal multiplexer"
-why = "Off: a terminal multiplexer, for those who use one"
+why = "On: a terminal multiplexer: panes, tabs, sessions that survive"
+selected = true
 
 [[category.item]]
 id = "zellij-config"
@@ -1865,7 +1873,8 @@ why = "Off: the classic multiplexer, for those who use one"
 [[category.item]]
 id = "atuin"
 description = "Magical shell history"
-why = "Off: searchable shell history in a database"
+why = "On: searchable shell history in a database"
+selected = true
 
 [[category.item]]
 id = "atuin-config"
@@ -1884,7 +1893,8 @@ why = "Off: from the AUR; completions for many shells"
 [[category.item]]
 id = "fastfetch"
 description = "A feature-rich and performance oriented neofetch like system information tool"
-why = "Off: prints system info, for show"
+why = "On: prints system info"
+selected = true
 
 [[category.item]]
 id = "fastfetch-config"
@@ -1921,22 +1931,26 @@ description = "Find files and text, edit streams."
 [[category.item]]
 id = "ripgrep"
 description = "A search tool that combines the usability of ag with the raw speed of grep"
-why = "Off: grep is in base; rg is faster and skips ignored files"
+why = "On: grep is in base; rg is faster and skips ignored files"
+selected = true
 
 [[category.item]]
 id = "fd"
 description = "Simple, fast and user-friendly alternative to find"
-why = "Off: find is in base; fd is simpler"
+why = "On: find is in base; fd is simpler and faster"
+selected = true
 
 [[category.item]]
 id = "sd"
 description = "Intuitive find & replace"
-why = "Off: sed is in base; sd for plain find-and-replace"
+why = "On: sed is in base; sd for plain find-and-replace"
+selected = true
 
 [[category.item]]
 id = "jq"
 description = "Command-line JSON processor"
-why = "Off: reads JSON in scripts; pick it when scripts need it"
+why = "On: reads JSON in scripts and on the command line"
+selected = true
 
 [[category]]
 id = "disk-usage"
@@ -2275,7 +2289,8 @@ why = "Off: Python is there; pip for packages pacman doesn't have"
 [[category.item]]
 id = "uv"
 description = "An extremely fast Python package installer and resolver written in Rust"
-why = "Off: a faster pip and venv manager"
+why = "On: a fast pip and venv manager for Python"
+selected = true
 
 [[category.item]]
 id = "python-defusedxml"
@@ -2295,7 +2310,8 @@ why = "Off: install a language when you need it"
 [[category.item]]
 id = "rust"
 description = "Systems programming language focused on safety, speed and concurrency"
-why = "Off: install a language when you need it"
+why = "On: the Rust toolchain"
+selected = true
 
 [[category.item]]
 id = "cargo-config"
@@ -2308,7 +2324,8 @@ why = "Copies a config from software-and-services over the program's defaults: a
 [[category.item]]
 id = "rust-analyzer"
 description = "Rust compiler front-end for IDEs"
-why = "Off: Rust support for editors"
+why = "On: Rust support for editors (helix)"
+selected = true
 
 [[category.item]]
 id = "rust-src"
@@ -2323,7 +2340,8 @@ description = "Version control, build and code tools."
 [[category.item]]
 id = "git"
 description = "the fast distributed version control system"
-why = "Off: picked automatically when PKGBUILDs or configs are cloned"
+why = "On: version control; PKGBUILDs and configs are cloned with it"
+selected = true
 
 [[category.item]]
 id = "git-config"
@@ -2340,7 +2358,8 @@ rewrite = [
 [[category.item]]
 id = "gitui"
 description = "Blazing fast terminal-ui for git written in Rust"
-why = "Off: a git TUI, a matter of taste"
+why = "On: a fast git TUI"
+selected = true
 
 [[category.item]]
 id = "github-cli"
@@ -2405,12 +2424,14 @@ why = "Off: a Rust developer tool"
 [[category.item]]
 id = "sccache"
 description = "Shared compilation cache"
-why = "Off: a compile cache for developers"
+why = "On: a compile cache (Rust, C, C++)"
+selected = true
 
 [[category.item]]
 id = "ccache"
 description = "Compiler cache that speeds up recompilation by caching previous compilations"
-why = "Off: a compile cache for developers"
+why = "On: a compile cache for C and C++"
+selected = true
 
 [[category.item]]
 id = "mold"
@@ -2420,7 +2441,8 @@ why = "Off: a faster linker for developers"
 [[category.item]]
 id = "wild"
 description = "A very fast linker for Linux written in Rust"
-why = "Off: a faster linker for developers, newer than mold"
+why = "On: a very fast linker"
+selected = true
 
 [[category.item]]
 id = "typos"
@@ -2584,18 +2606,21 @@ description = "Fonts and a fontconfig."
 [[category.item]]
 id = "ttf-cascadia-code-nerd"
 description = "Patched font Cascadia Code (Caskaydia) from nerd fonts library"
-why = "Off: a coding font with icons, a matter of taste"
+why = "On: a coding font with Nerd Font icons for prompts and TUIs"
+selected = true
 
 [[category.item]]
 id = "ttf-noto-nerd"
 description = "Patched font Noto from nerd fonts library"
-why = "Off: Noto with icons for bars and prompts"
+why = "On: Noto with Nerd Font icons for bars and prompts"
+selected = true
 
 [[category.item]]
 id = "noto-fonts"
 description = "Google Noto TTF fonts"
-why = "Off: the console has its own font; graphical programs need a font that covers most scripts"
+why = "On: a font that covers most scripts, for any graphical program"
 gui = true
+selected = true
 
 [[category.item]]
 id = "noto-fonts-cjk"

@@ -74,6 +74,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- New defaults: paru; nushell, also as the login shell; tuigreet as the login screen; the new in-kernel ntfs driver; helix, yazi, bottom, starship, atuin, zellij, fastfetch, ripgrep, fd, sd, jq; uv, rust, rust-analyzer; git, gitui, sccache, ccache, wild; socat, openssh (sshd not enabled), bluetui, udisks2, pipewire-jack; Caskaydia and Noto nerd fonts and noto-fonts. No longer default: accountsservice, bash-completion, smartmontools
 - Only the mirror list of the optimized repositories this CPU uses is installed (cachyos-v3-mirrorlist or cachyos-v4-mirrorlist, none on a plain x86-64 CPU), not both
 - bpf (sched_ext schedulers need it) and polkit are always installed
 - Catalog ids changed with the new categories (`g-cli/helix` is `editors/helix`): answers files from older versions need their `selected` ids updated (`cachyinstall catalog show` lists them)
