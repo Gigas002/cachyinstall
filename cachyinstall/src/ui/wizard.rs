@@ -1111,6 +1111,13 @@ impl Wizard {
             return;
         }
         let c = &self.session.catalog;
+        if c.item(r).is_some_and(|i| i.locked) {
+            self.set_status(
+                "always installed (the base system needs it): it can't be unpicked",
+                false,
+            );
+            return;
+        }
         if !self.private_ok
             && !self.selection.contains(r)
             && let Some(pr) = &c.private_repo
@@ -1274,6 +1281,7 @@ impl Wizard {
                     let refs: Vec<ItemRef> = cat
                         .items
                         .iter()
+                        .filter(|i| !i.locked)
                         .map(|i| ItemRef::new(&cat.id, &i.id))
                         .collect();
                     let all = refs.iter().all(|r| self.selection.contains(r));

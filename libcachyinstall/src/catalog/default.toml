@@ -56,10 +56,10 @@ description = "Shells to install. Any of them can be the login shell (next categ
 
 [[category.item]]
 id = "bash"
-description = "GNU Bourne Again shell (always installed: it's in base)"
+description = "GNU Bourne Again shell: always installed, base depends on it (not explicitly installed)"
 packages = []
-selected = true
-why = "In base and needed by makepkg and most scripts: can't really go"
+why = "Always there: base depends on it, and makepkg and most scripts need it"
+locked = true
 
 [[category.item]]
 id = "brush"

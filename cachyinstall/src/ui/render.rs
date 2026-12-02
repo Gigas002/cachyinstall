@@ -388,8 +388,8 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
                 return ListItem::new("?");
             };
             let on = w.selection.contains(r);
-            let mark = match (cat.id == REQUIRED, cat.is_choice(item), on) {
-                (true, ..) if item.repo_packages().is_empty() => "[-]",
+            let mark = match (cat.id == REQUIRED || item.locked, cat.is_choice(item), on) {
+                (true, ..) if cat.id == REQUIRED && item.repo_packages().is_empty() => "[-]",
                 (true, ..) => "[#]",
                 (false, true, true) => "(*)",
                 (false, true, false) => "( )",
@@ -412,6 +412,9 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
             if item.gui {
                 tags.push_str(" GUI");
             }
+            if item.locked {
+                tags.push_str(" always");
+            }
             if w.config_edited(item) {
                 tags.push_str(" edited");
             }
@@ -428,6 +431,9 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
             };
             let style = if i == p.item && (p.on_items || filtering) {
                 hl()
+            } else if item.locked {
+                // Greyed: nothing to change.
+                Style::new().fg(DIM)
             } else {
                 Style::new()
             };
@@ -472,7 +478,12 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
             let picked = w
                 .selection
                 .contains(focused.unwrap_or(&ItemRef::new("", "")));
-            if !item.why.is_empty() {
+            if item.locked {
+                lines.push(Line::styled(
+                    "Always installed: the base system depends on it, so it can't be unpicked",
+                    Style::new().fg(DIM),
+                ));
+            } else if !item.why.is_empty() {
                 let on = if item.selected { "On" } else { "Off" };
                 lines.push(Line::styled(
                     format!("{on} by default: {}", item.why),

@@ -267,6 +267,10 @@ pub struct Item {
     /// Picked by default.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub selected: bool,
+    /// Always installed (a dependency of the base system, like bash): shown picked, can't
+    /// be unpicked. Implies `selected`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub locked: bool,
     /// A meta package or group: ids of the items of this category it installs. Picking
     /// it picks them, unpicking one unpicks it; while it is picked they come as its
     /// dependencies, not as packages of their own. They are drawn under it.
@@ -444,15 +448,22 @@ impl Catalog {
             .flat_map(|c| {
                 c.items
                     .iter()
-                    .filter(|i| i.selected)
+                    .filter(|i| i.selected || i.locked)
                     .map(|i| ItemRef::new(&c.id, &i.id))
             })
             .collect()
     }
 
-    /// The selection with everything its items require, recursively.
+    /// The selection with everything its items require, recursively, and the locked
+    /// items.
     pub fn with_requirements(&self, selection: &BTreeSet<ItemRef>) -> BTreeSet<ItemRef> {
         let mut out = selection.clone();
+        out.extend(self.categories.iter().flat_map(|c| {
+            c.items
+                .iter()
+                .filter(|i| i.locked)
+                .map(|i| ItemRef::new(&c.id, &i.id))
+        }));
         let mut todo: Vec<ItemRef> = selection.iter().cloned().collect();
         while let Some(r) = todo.pop() {
             let Some(item) = self.item(&r) else { continue };

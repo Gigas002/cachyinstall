@@ -51,6 +51,7 @@ requires = ["shells/fish"]     # items picked along with this one
 members = ["kwin", "plasma-desktop"]   # a meta package or group: its items in this category
 multilib = true                # needs [multilib] (off by default; the TUI asks to turn it on)
 selected = true                # picked by default
+locked = true                  # always installed (bash, a dependency of base): picked, can't be unpicked
 login_shell = "/bin/fish"      # makes this the user's shell (use in a "one" category)
 aur_helper = "paru"            # paru | yay | aura: installs it; the installer uses paru > yay > aura
 no_chwd = true                 # drivers picked by hand: chwd --autoconfigure doesn't run

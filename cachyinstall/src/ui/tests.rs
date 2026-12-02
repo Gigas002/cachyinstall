@@ -1148,3 +1148,30 @@ fn a_meta_package_ticks_its_members_and_a_member_unticks_it() {
         0
     );
 }
+
+#[test]
+fn locked_items_stay_picked() {
+    let mut w = blank();
+    let bash = ItemRef::new("shells", "bash");
+    assert!(w.selection.contains(&bash));
+    w.toggle_item(&bash);
+    assert!(w.selection.contains(&bash));
+    assert!(
+        w.status
+            .as_ref()
+            .is_some_and(|(m, _)| m.contains("can't be unpicked"))
+    );
+    // All/none leaves it alone.
+    w.go(Page::Packages);
+    w.packages.category = w
+        .package_categories()
+        .iter()
+        .position(|c| c.id == "shells")
+        .unwrap();
+    press(&mut w, KeyCode::Char('a'));
+    press(&mut w, KeyCode::Char('a'));
+    assert!(w.selection.contains(&bash));
+    w.packages.on_items = true;
+    w.packages.item = item_at(&w, "bash");
+    assert!(screen(&w, 120, 40).contains("[#] bash always"));
+}
