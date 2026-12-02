@@ -1,4 +1,5 @@
 use super::*;
+use crate::answers::SwapMode;
 
 #[test]
 fn bcachefs_hooks_use_udev_and_the_bcachefs_hook() {
@@ -17,10 +18,39 @@ fn bcachefs_hooks_use_udev_and_the_bcachefs_hook() {
 #[test]
 fn kernel_params_add_splash_once() {
     let mut a = Answers::default();
-    assert_eq!(kernel_params(&a, false), "nowatchdog quiet");
-    assert_eq!(kernel_params(&a, true), "nowatchdog quiet splash");
+    a.swap.mode = SwapMode::None;
+    let intel = CpuVendor::Intel;
+    assert_eq!(
+        kernel_params(&a, intel, false),
+        "nowatchdog quiet pcie_aspm=off"
+    );
+    assert_eq!(
+        kernel_params(&a, intel, true),
+        "nowatchdog quiet pcie_aspm=off splash"
+    );
     a.boot.cmdline = " quiet  splash ".into();
-    assert_eq!(kernel_params(&a, true), "quiet splash");
+    assert_eq!(kernel_params(&a, intel, true), "quiet splash");
+}
+
+#[test]
+fn kernel_params_for_amd_mitigations_and_zram() {
+    let mut a = Answers::default();
+    // zram (the default swap) turns zswap off; AMD CPUs get amd_pstate=guided.
+    assert_eq!(
+        kernel_params(&a, CpuVendor::Amd, false),
+        "nowatchdog quiet pcie_aspm=off zswap.enabled=0 amd_pstate=guided"
+    );
+    assert!(!kernel_params(&a, CpuVendor::Intel, false).contains("amd_pstate"));
+    a.boot.mitigations_off = true;
+    a.boot.amd_pstate.clear();
+    assert!(kernel_params(&a, CpuVendor::Amd, false).ends_with("zswap.enabled=0 mitigations=off"));
+    // A typed parameter wins.
+    a.boot.amd_pstate = "guided".into();
+    a.boot.cmdline = "amd_pstate=active".into();
+    assert_eq!(
+        kernel_params(&a, CpuVendor::Amd, false),
+        "amd_pstate=active zswap.enabled=0 mitigations=off"
+    );
 }
 
 #[test]

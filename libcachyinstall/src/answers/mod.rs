@@ -150,6 +150,8 @@ pub struct Answers {
     pub boot: Boot,
     /// Optional software.
     pub packages: Packages,
+    /// journald's `SystemMaxUse` (`500M`); empty keeps cachyos-settings' 50M.
+    pub journal_max_use: String,
     /// Rank mirrors before installing (`cachyos-rate-mirrors`), as CachyOS does.
     pub rank_mirrors: bool,
     /// Turn on the `[multilib]` repository (32-bit libraries). Off by default; catalog
@@ -195,6 +197,22 @@ impl MkfsOptions {
     }
 }
 
+/// Whether `s` is a journald size: digits with an optional K/M/G/T suffix or `%`, or
+/// empty.
+pub fn journal_size_ok(s: &str) -> bool {
+    let digits = s.trim_end_matches(['K', 'M', 'G', 'T', '%']);
+    s.is_empty()
+        || (!digits.is_empty()
+            && digits.bytes().all(|b| b.is_ascii_digit())
+            && s.len() - digits.len() <= 1)
+}
+
+/// journald's drop-in, when a size is set.
+pub const JOURNALD_FILE: &str = "/etc/systemd/journald.conf.d/50-cachyinstall.conf";
+
+/// The sysctl drop-in for [`Boot::split_lock_mitigate`].
+pub const SYSCTL_FILE: &str = "/etc/sysctl.d/99-cachyinstall.conf";
+
 /// Where [`Answers::environment`] goes.
 pub const ENVIRONMENT_FILE: &str = "/etc/environment.d/50-cachyinstall.conf";
 
@@ -229,6 +247,23 @@ impl Answers {
             &self.home_dirs.documents
         };
         format!("{docs}/repos")
+    }
+
+    /// journald's drop-in, when a size is set: after cachyos-settings' `00-` file.
+    pub fn journald_file(&self) -> Option<String> {
+        (!self.journal_max_use.is_empty()).then(|| {
+            format!(
+                "# Written by cachyinstall.\n[Journal]\nSystemMaxUse={}\n",
+                self.journal_max_use
+            )
+        })
+    }
+
+    /// The sysctl drop-in, when the split lock mitigation is turned off.
+    pub fn sysctl_file(&self) -> Option<String> {
+        (!self.boot.split_lock_mitigate).then(|| {
+            "# Written by cachyinstall: no slowdown on purpose for programs doing split locks.\nkernel.split_lock_mitigate = 0\n".into()
+        })
     }
 
     /// The environment.d file, when there are variables.
@@ -354,12 +389,13 @@ impl Swap {
         }
     }
 
-    /// Kernel parameters for zswap: on with zstd, or off (CachyOS turns it off only when
-    /// zram runs).
+    /// Kernel parameters for zswap: on with zstd, or off (with zram, and a plain swap
+    /// partition).
     pub fn kernel_params(&self) -> &'static str {
         match self.mode {
             m if m.zswap() => "zswap.enabled=1 zswap.compressor=zstd",
-            SwapMode::Partition => "zswap.enabled=0",
+            // zram and zswap would compress the same pages twice.
+            SwapMode::Partition | SwapMode::Zram => "zswap.enabled=0",
             _ => "",
         }
     }
@@ -710,7 +746,19 @@ pub struct Boot {
     pub modules: Vec<String>,
     /// Kernel parameters besides `root=` (and `splash` with plymouth).
     pub cmdline: String,
+    /// `amd_pstate=` on AMD CPUs ([`AMD_PSTATE`]); empty leaves the kernel's default.
+    /// CPUs without CPPC ignore it.
+    pub amd_pstate: String,
+    /// `mitigations=off`: no CPU vulnerability mitigations (faster, less safe).
+    pub mitigations_off: bool,
+    /// Keep the kernel's split lock mitigation, which slows down programs that do split
+    /// locks (some games) on purpose. Off: `kernel.split_lock_mitigate = 0`.
+    pub split_lock_mitigate: bool,
 }
+
+/// `amd_pstate=` modes: guided (the kernel picks the frequency within limits the
+/// governor sets), active (EPP: the CPU picks), passive.
+pub const AMD_PSTATE: &[&str] = &["guided", "active", "passive"];
 
 /// Optional software.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
@@ -752,6 +800,7 @@ impl Default for Answers {
             repos_dir: String::new(),
             boot: Boot::default(),
             packages: Packages::default(),
+            journal_max_use: "500M".into(),
             rank_mirrors: true,
             multilib: false,
         }
@@ -790,7 +839,10 @@ impl Default for Boot {
             // What CachyOS installs.
             kernels: vec!["linux-cachyos".into()],
             modules: Vec::new(),
-            cmdline: "nowatchdog quiet".into(),
+            cmdline: "nowatchdog quiet pcie_aspm=off".into(),
+            amd_pstate: "guided".into(),
+            mitigations_off: false,
+            split_lock_mitigate: false,
         }
     }
 }
@@ -1089,6 +1141,19 @@ impl Answers {
             if !KERNEL_MODULES.iter().any(|(k, _)| k == m) {
                 p.push(format!("unknown kernel module package `{m}`"));
             }
+        }
+        let ap = &self.boot.amd_pstate;
+        if !ap.is_empty() && !AMD_PSTATE.contains(&ap.as_str()) {
+            p.push(format!(
+                "amd_pstate `{ap}` must be one of {} (or empty)",
+                AMD_PSTATE.join(", ")
+            ));
+        }
+        if !journal_size_ok(&self.journal_max_use) {
+            p.push(format!(
+                "journal size `{}` must be like 500M, 2G or 10% (or empty)",
+                self.journal_max_use.escape_debug()
+            ));
         }
         if self.boot.cmdline.contains(['\n', '"', '\'', '\\']) {
             p.push("kernel parameters can't contain quotes, backslashes or line breaks".into());

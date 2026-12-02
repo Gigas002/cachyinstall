@@ -1,6 +1,7 @@
 //! Contents of the configuration files the installer writes into the new system.
 
 use crate::answers::{Answers, Filesystem};
+use crate::hardware::CpuVendor;
 
 /// Groups the user joins. Only `wheel` (sudo): CachyOS Calamares' `users.conf` also adds
 /// rfkill, sys, users, lp, video, network, storage and audio, groups from before
@@ -136,15 +137,34 @@ pub fn root_param(fs: Filesystem, uuid: &str) -> String {
 /// Mount options of btrfs subvolumes, as CachyOS's Calamares mounts them.
 pub const BTRFS_OPTIONS: &str = "noatime,compress=zstd";
 
-/// The kernel command line besides `root=` (and `rw`).
-pub fn kernel_params(a: &Answers, plymouth: bool) -> String {
-    let mut p: Vec<&str> = a.boot.cmdline.split_whitespace().collect();
-    if plymouth && !p.contains(&"splash") {
-        p.push("splash");
+/// The kernel command line besides `root=` (and `rw`): the typed parameters, splash,
+/// zswap, `amd_pstate` on AMD and `mitigations=off`.
+pub fn kernel_params(a: &Answers, cpu: CpuVendor, plymouth: bool) -> String {
+    let mut p: Vec<String> = a
+        .boot
+        .cmdline
+        .split_whitespace()
+        .map(str::to_owned)
+        .collect();
+    if plymouth && !p.iter().any(|x| x == "splash") {
+        p.push("splash".into());
     }
-    for z in a.swap.kernel_params().split_whitespace() {
-        let key = z.split('=').next().unwrap_or(z);
-        if !p.iter().any(|x| x.split('=').next() == Some(key)) {
+    let mut auto: Vec<String> = a
+        .swap
+        .kernel_params()
+        .split_whitespace()
+        .map(str::to_owned)
+        .collect();
+    if cpu == CpuVendor::Amd && !a.boot.amd_pstate.is_empty() {
+        auto.push(format!("amd_pstate={}", a.boot.amd_pstate));
+    }
+    if a.boot.mitigations_off {
+        auto.push("mitigations=off".into());
+    }
+    // What the user typed wins over the same parameter set here.
+    for z in auto {
+        let key = z.split('=').next().unwrap_or(&z).to_owned();
+        if !p.iter().any(|x| x.split('=').next() == Some(key.as_str())) {
             p.push(z);
         }
     }

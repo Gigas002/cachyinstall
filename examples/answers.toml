@@ -6,6 +6,7 @@
 hostname = "cachyos"
 rank_mirrors = true   # cachyos-rate-mirrors before installing
 multilib = false      # [multilib] (32-bit libraries); items marked multilib need it
+journal_max_use = "500M"   # journald SystemMaxUse; "" keeps cachyos-settings' 50M
 filesystem = "bcachefs"   # bcachefs | btrfs | zfs | ext4 | xfs (options: [bcachefs], [btrfs], [ext4], [xfs])
 
 # Where PKGBUILD and config repositories are cloned, in the home; empty: <documents folder>/repos.
@@ -100,7 +101,10 @@ partition = ""              # existing partition formatted as swap (use-existing
 loader = "systemd-boot"   # systemd-boot | limine | grub
 kernels = ["linux-cachyos"]   # add "linux-cachyos-lts" for a fallback kernel
 modules = []                  # "nvidia-open", "zfs": module packages for every kernel
-cmdline = "nowatchdog quiet"
+cmdline = "nowatchdog quiet pcie_aspm=off"
+amd_pstate = "guided"         # AMD CPUs only: guided | active | passive | "" (kernel default)
+mitigations_off = false       # true adds mitigations=off
+split_lock_mitigate = false   # false writes kernel.split_lock_mitigate = 0 (sysctl)
 
 [packages]
 # Catalog items (`cachyinstall catalog show`). Leave `selected` out for the defaults.

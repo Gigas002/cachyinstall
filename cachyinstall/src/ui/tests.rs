@@ -1248,3 +1248,29 @@ fn editor_prefers_editor_over_visual() {
     assert_eq!(super::pick_editor(visual).unwrap(), ["zeditor"]);
     assert_eq!(super::pick_editor(env(&[])), None);
 }
+
+#[test]
+fn boot_page_tunes_the_kernel_and_the_journal() {
+    let mut w = blank();
+    w.go(Page::Boot);
+    let shown = screen(&w, 160, 70);
+    for s in [
+        "AMD P-State",
+        "guided",
+        "No CPU mitigations",
+        "Split lock slowdown",
+        "500M",
+    ] {
+        assert!(shown.contains(s), "{s}: {shown}");
+    }
+    let field =
+        |w: &Wizard, label: &str| w.fields().into_iter().find(|f| f.label == label).unwrap();
+    let f = field(&w, "AMD P-State");
+    let crate::ui::fields::Kind::Choice { options, .. } = &f.kind else {
+        panic!("not a choice");
+    };
+    crate::ui::fields::set_choice(&mut w, f.id, options, 0);
+    assert_eq!(w.session.answers.boot.amd_pstate, "");
+    crate::ui::fields::set_choice(&mut w, f.id, options, 2);
+    assert_eq!(w.session.answers.boot.amd_pstate, "active");
+}

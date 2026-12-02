@@ -131,8 +131,13 @@ fn default_plan_follows_the_calamares_sequence() {
     );
     has_line(
         &p,
-        "set LINUX_OPTIONS=\"nowatchdog quiet\" in /mnt/etc/sdboot-manage.conf",
+        "set LINUX_OPTIONS=\"nowatchdog quiet pcie_aspm=off zswap.enabled=0 amd_pstate=guided\" in /mnt/etc/sdboot-manage.conf",
     );
+    has_line(
+        &p,
+        "write /mnt/etc/systemd/journald.conf.d/50-cachyinstall.conf",
+    );
+    has_line(&p, "write /mnt/etc/sysctl.d/99-cachyinstall.conf");
     has_line(&p, "arch-chroot /mnt sdboot-manage gen");
     // ufw's setup commands from the catalog.
     has_line(&p, "arch-chroot /mnt ufw default deny incoming");
@@ -312,7 +317,7 @@ fn limine_gets_machine_id_and_root_uuid() {
     assert!(get("/mnt/boot/limine.conf").contains("machine-id=0123456789abcdef0123456789abcdef"));
     assert!(
         get("/mnt/etc/default/limine")
-            .contains("root=UUID=11111111-2222-3333-4444-555555555555 rw nowatchdog quiet splash")
+            .contains("root=UUID=11111111-2222-3333-4444-555555555555 rw nowatchdog quiet pcie_aspm=off splash zswap.enabled=0 amd_pstate=guided")
     );
     assert!(get("/mnt/etc/mkinitcpio.conf.d/20-cachyinstall.conf").contains(" plymouth bcachefs "));
     assert_eq!(

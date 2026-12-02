@@ -804,6 +804,14 @@ impl Builder<'_> {
                 a.environment_file()
                     .map(|t| write(self.t(crate::answers::ENVIRONMENT_FILE), t)),
             )
+            .chain(
+                a.journald_file()
+                    .map(|t| write(self.t(crate::answers::JOURNALD_FILE), t)),
+            )
+            .chain(
+                a.sysctl_file()
+                    .map(|t| write(self.t(crate::answers::SYSCTL_FILE), t)),
+            )
             .collect(),
         }
     }
@@ -982,7 +990,7 @@ impl Builder<'_> {
     }
 
     fn bootloader(&self) -> Step {
-        let params = system::kernel_params(self.a, self.plymouth());
+        let params = system::kernel_params(self.a, self.hw.cpu, self.plymouth());
         let loader = self.a.boot.loader;
         let actions = match loader {
             Bootloader::SystemdBoot => vec![

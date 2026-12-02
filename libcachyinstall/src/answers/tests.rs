@@ -359,7 +359,7 @@ fn zram_conf_and_zswap_params() {
     let mut s = Swap::default();
     // CachyOS's own file stays.
     assert_eq!(s.zram_conf(), None);
-    assert_eq!(s.kernel_params(), "");
+    assert_eq!(s.kernel_params(), "zswap.enabled=0");
     s.zram_size = "min(ram, 8192)".into();
     s.zram_algorithm = "lz4".into();
     let c = s.zram_conf().unwrap();
@@ -424,4 +424,33 @@ fn repos_dir_defaults_to_documents_and_stays_in_the_home() {
     a.repos_dir = "src/".into();
     assert_eq!(a.repos_dir(), "src");
     assert_eq!(problems(&a), Vec::<String>::new());
+}
+
+#[test]
+fn journal_size_and_split_lock_files() {
+    let mut a = Answers::default();
+    assert!(
+        a.journald_file()
+            .unwrap()
+            .ends_with("[Journal]\nSystemMaxUse=500M\n")
+    );
+    assert!(
+        a.sysctl_file()
+            .unwrap()
+            .contains("kernel.split_lock_mitigate = 0")
+    );
+    a.journal_max_use.clear();
+    a.boot.split_lock_mitigate = true;
+    assert_eq!((a.journald_file(), a.sysctl_file()), (None, None));
+    for ok in ["", "500M", "2G", "10%", "1024"] {
+        assert!(journal_size_ok(ok), "{ok}");
+    }
+    for bad in ["M", "5 M", "500MB", "-1", "1\n[x]"] {
+        assert!(!journal_size_ok(bad), "{bad}");
+    }
+    a.journal_max_use = "lots".into();
+    a.boot.amd_pstate = "fast".into();
+    let p = a.problems(&Catalog::builtin(), &Hardware::demo());
+    assert!(p.iter().any(|m| m.contains("journal size `lots`")), "{p:?}");
+    assert!(p.iter().any(|m| m.contains("amd_pstate `fast`")), "{p:?}");
 }

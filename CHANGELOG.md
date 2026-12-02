@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- Kernel and system tuning on the Boot page: `pcie_aspm=off` in the default parameters, `amd_pstate=guided` on AMD CPUs (`[boot] amd_pstate`), a "No CPU mitigations" toggle (`mitigations_off`, off), `kernel.split_lock_mitigate = 0` by default (`split_lock_mitigate`), and journald's size limit at 500M (`journal_max_use`; cachyos-settings sets 50M). zram now also sets `zswap.enabled=0`
 - `D` on the Packages page installs the highlighted item as a dependency (`[packages] asdeps`): its packages are marked with `pacman -D --asdeps` once everything is installed and built
 - Locked catalog items (`locked`): always installed, drawn ticked and greyed (`[#] ... always`), and can't be unpicked; bash in Shells is one, as base depends on it
 - Install plan library: package catalog (CachyOS netinstall groups without GUI, plus own categories), answers with validation, hardware probing, bcachefs/ext4/xfs layouts, systemd-boot/limine/GRUB, real and demo runners

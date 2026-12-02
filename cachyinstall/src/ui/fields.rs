@@ -2,8 +2,8 @@
 //! applied to the answers.
 
 use libcachyinstall::answers::{
-    Bootloader, Filesystem, KERNEL_MODULES, KERNELS, Layout, Member, RootLogin, Secret, SwapMode,
-    XDG_USER_DIRS, ZRAM_ALGORITHMS,
+    AMD_PSTATE, Bootloader, Filesystem, KERNEL_MODULES, KERNELS, Layout, Member, RootLogin, Secret,
+    SwapMode, XDG_USER_DIRS, ZRAM_ALGORITHMS,
 };
 use libcachyinstall::bcachefs::{BLOCK_SIZE, CHECKSUM, COMPRESSION, STR_HASH};
 use std::borrow::Cow;
@@ -135,6 +135,10 @@ pub enum FieldId {
     /// A hidden single-choice catalog category shown on the Boot page (CPU scheduler,
     /// process priorities), by its index in the catalog.
     BootChoice(usize),
+    AmdPstate,
+    MitigationsOff,
+    SplitLock,
+    JournalSize,
     Cmdline,
     UserName,
     FullName,
@@ -459,7 +463,40 @@ pub fn fields(w: &Wizard, page: Page) -> Vec<Field> {
                 FieldId::Cmdline,
                 "Kernel parameters",
                 &a.boot.cmdline,
-                "Besides root= (and splash, added with Plymouth).",
+                "Besides root= (and splash, added with Plymouth). pcie_aspm=off: no PCIe power saving (fewer link drops and stutters).",
+            ));
+            f.push(heading("kernel and system tuning"));
+            let mut modes = vec!["kernel default".to_owned()];
+            modes.extend(AMD_PSTATE.iter().map(|m| (*m).to_owned()));
+            let cur = if a.boot.amd_pstate.is_empty() {
+                "kernel default"
+            } else {
+                &a.boot.amd_pstate
+            };
+            f.push(choice(
+                FieldId::AmdPstate,
+                "AMD P-State",
+                modes,
+                cur,
+                "amd_pstate= on AMD CPUs (ignored on Intel and CPUs without CPPC). guided: the CPU picks the frequency within the governor's limits.",
+            ));
+            f.push(toggle(
+                FieldId::MitigationsOff,
+                "No CPU mitigations",
+                a.boot.mitigations_off,
+                "mitigations=off: no protection against Spectre-like CPU flaws. Faster, less safe; off by default.",
+            ));
+            f.push(toggle(
+                FieldId::SplitLock,
+                "Split lock slowdown",
+                a.boot.split_lock_mitigate,
+                "Off (default): kernel.split_lock_mitigate=0, so programs doing split locks (some games) aren't slowed down on purpose.",
+            ));
+            f.push(text(
+                FieldId::JournalSize,
+                "Journal size limit",
+                &a.journal_max_use,
+                "journald SystemMaxUse: 500M, 2G, 10%... Empty keeps cachyos-settings' 50M.",
             ));
         }
         Page::User => {
@@ -1030,6 +1067,7 @@ pub fn text_value(w: &Wizard, id: FieldId) -> String {
             .and_then(|m| m.durability.map(|d| d.to_string()))
             .unwrap_or_default(),
         FieldId::Cmdline => a.boot.cmdline.clone(),
+        FieldId::JournalSize => a.journal_max_use.clone(),
         FieldId::SwapSize => a.swap.size_mib.to_string(),
         FieldId::ZramSize => a.swap.zram_size.clone(),
         FieldId::UserName => a.user.name.clone(),
@@ -1115,6 +1153,7 @@ pub fn set_text(w: &mut Wizard, id: FieldId, v: String) -> Result<(), String> {
             }
         }
         FieldId::Cmdline => a.boot.cmdline = v.split_whitespace().collect::<Vec<_>>().join(" "),
+        FieldId::JournalSize => a.journal_max_use = v.trim().to_owned(),
         FieldId::UserName => a.user.name = v.trim().to_owned(),
         FieldId::FullName => a.user.full_name = v.trim().to_owned(),
         FieldId::ReposDir => {
@@ -1245,6 +1284,7 @@ pub fn set_choice(w: &mut Wizard, id: FieldId, options: &[String], i: usize) {
         FieldId::BcPromote => o.promote_target = none_if_default(options, i),
         FieldId::BcMetadata => o.metadata_target = none_if_default(options, i),
         FieldId::Loader => a.boot.loader = Bootloader::ALL.get(i).copied().unwrap_or_default(),
+        FieldId::AmdPstate => a.boot.amd_pstate = if i == 0 { String::new() } else { value },
         FieldId::RootMode => {
             a.user.root = [RootLogin::Locked, RootLogin::Same, RootLogin::Separate][i.min(2)];
         }
@@ -1299,6 +1339,8 @@ pub fn toggle_field(w: &mut Wizard, id: FieldId) {
     match id {
         FieldId::RankMirrors => a.rank_mirrors = !a.rank_mirrors,
         FieldId::Multilib => a.multilib = !a.multilib,
+        FieldId::MitigationsOff => a.boot.mitigations_off = !a.boot.mitigations_off,
+        FieldId::SplitLock => a.boot.split_lock_mitigate = !a.boot.split_lock_mitigate,
         FieldId::FormatEsp => {
             if let Layout::Manual { format_esp, .. } = &mut a.disk {
                 *format_esp = !*format_esp;
