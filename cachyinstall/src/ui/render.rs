@@ -691,11 +691,11 @@ fn draw_bottom(f: &mut Frame, w: &Wizard, area: Rect) {
         )
     } else {
         let help = match w.page {
-            Page::Packages | Page::Install | Page::Summary => "",
+            Page::Packages | Page::Install | Page::Summary => String::new(),
             _ => w
                 .fields()
                 .get(w.cursor[w.page.index()])
-                .map_or("", |x| x.help),
+                .map_or(String::new(), |x| x.help.to_string()),
         };
         Line::styled(format!(" {help}"), Style::new().fg(DIM))
     };

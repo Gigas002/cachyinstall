@@ -76,6 +76,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- CPU scheduler and process priorities are not packages: they moved from the Packages page to the Boot page, as choices under "scheduling" (hidden single-choice catalog categories are shown there)
 - Items of pick-any categories are sorted by name (meta packages first; configs and other sub-items stay under their item); pick-one categories keep the default first
 - Desktop categories list every package: plasma-meta, the gnome and gnome-extra groups and the cosmic group are on top and tick or untick all their packages (catalog item `members`), each package is an item under them (unpicking one unpicks the meta). A picked meta installs its packages as dependencies; without it, the picked packages are installed one by one. Their descriptions no longer say the groups can't be installed
 - Media: vlc is its own item, mpv-mpris sits under mpv. Theming: qt5ct is gone, qt6ct-kde (AUR) is the alternative to qt6ct. Browsers: ladybird-bin instead of the source-built ladybird, servo added. Desktop utilities: wayshot and waysip releases instead of their -git builds

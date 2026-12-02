@@ -1197,3 +1197,36 @@ fn d_marks_an_item_to_be_installed_as_a_dependency() {
     w.toggle_asdeps(&ItemRef::new("shells", "bash"));
     assert!(w.session.answers.packages.asdeps.is_empty());
 }
+
+#[test]
+fn scheduler_and_priorities_are_chosen_on_the_boot_page() {
+    let mut w = blank();
+    w.go(Page::Packages);
+    assert!(
+        w.package_categories()
+            .iter()
+            .all(|c| c.id != "scheduler" && c.id != "ananicy")
+    );
+    w.go(Page::Boot);
+    let shown = screen(&w, 120, 60);
+    assert!(
+        shown.contains("CPU scheduler") && shown.contains("scx_lavd"),
+        "{shown}"
+    );
+    assert!(shown.contains("Process priorities"), "{shown}");
+    let f = w
+        .fields()
+        .into_iter()
+        .find(|f| f.label == "CPU scheduler")
+        .unwrap();
+    let crate::ui::fields::Kind::Choice { options, .. } = &f.kind else {
+        panic!("not a choice");
+    };
+    let bpfland = options.iter().position(|o| o == "scx_bpfland").unwrap();
+    crate::ui::fields::set_choice(&mut w, f.id, options, bpfland);
+    assert!(
+        w.selection
+            .contains(&ItemRef::new("scheduler", "scx_bpfland"))
+    );
+    assert!(!w.selection.contains(&ItemRef::new("scheduler", "scx_lavd")));
+}

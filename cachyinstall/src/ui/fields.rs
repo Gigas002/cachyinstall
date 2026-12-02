@@ -6,7 +6,9 @@ use libcachyinstall::answers::{
     XDG_USER_DIRS, ZRAM_ALGORITHMS,
 };
 use libcachyinstall::bcachefs::{BLOCK_SIZE, CHECKSUM, COMPRESSION, STR_HASH};
-use libcachyinstall::catalog::ItemRef;
+use std::borrow::Cow;
+
+use libcachyinstall::catalog::{Category, Choice, Item, ItemRef};
 use libcachyinstall::hardware::{Disk, Partition};
 
 use super::wizard::Wizard;
@@ -130,6 +132,9 @@ pub enum FieldId {
     KernelModule(usize),
     /// An item of the catalog's [`SOURCE_KERNELS`] category.
     SourceKernel(usize),
+    /// A hidden single-choice catalog category shown on the Boot page (CPU scheduler,
+    /// process priorities), by its index in the catalog.
+    BootChoice(usize),
     Cmdline,
     UserName,
     FullName,
@@ -185,7 +190,7 @@ pub struct Field {
     /// How it's edited.
     pub kind: Kind,
     /// Shown at the bottom while selected.
-    pub help: &'static str,
+    pub help: Cow<'static, str>,
 }
 
 impl Field {
@@ -201,7 +206,7 @@ impl Field {
             label: label.into(),
             value: value.into(),
             kind,
-            help,
+            help: Cow::Borrowed(help),
         }
     }
 
@@ -449,6 +454,7 @@ pub fn fields(w: &Wizard, page: Page) -> Vec<Field> {
                     ));
                 }
             }
+            boot_choices(w, &mut f);
             f.push(text(
                 FieldId::Cmdline,
                 "Kernel parameters",
@@ -1164,6 +1170,10 @@ fn none_if_default(options: &[String], i: usize) -> Option<String> {
 
 /// Stores choice `i` of a choice field.
 pub fn set_choice(w: &mut Wizard, id: FieldId, options: &[String], i: usize) {
+    if let FieldId::BootChoice(ci) = id {
+        set_boot_choice(w, ci, i);
+        return;
+    }
     let hw = w.session.hardware.clone();
     let a = &mut w.session.answers;
     let Some(value) = options.get(i).cloned() else {
@@ -1318,6 +1328,62 @@ pub fn toggle_field(w: &mut Wizard, id: FieldId) {
             }
         }
         _ => {}
+    }
+}
+
+/// The hidden single-choice catalog categories (CPU scheduler, process priorities): not
+/// packages to browse but how the system runs, so the Boot page shows them as choices.
+fn boot_choices(w: &Wizard, f: &mut Vec<Field>) {
+    let cats: Vec<(usize, &Category)> = w
+        .session
+        .catalog
+        .categories
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| c.hidden && c.choice == Choice::One)
+        .collect();
+    if cats.is_empty() {
+        return;
+    }
+    f.push(heading("scheduling"));
+    for (ci, cat) in cats {
+        let choices: Vec<&Item> = cat.items.iter().filter(|i| cat.is_choice(i)).collect();
+        let options: Vec<String> = choices
+            .iter()
+            .map(|i| i.display_name().to_owned())
+            .collect();
+        let current = choices
+            .iter()
+            .position(|i| w.selection.contains(&ItemRef::new(&cat.id, &i.id)))
+            .unwrap_or(0);
+        let mut field = Field::new(
+            FieldId::BootChoice(ci),
+            &cat.name,
+            options.get(current).cloned().unwrap_or_default(),
+            Kind::Choice { options, current },
+            "",
+        );
+        field.help = Cow::Owned(
+            choices
+                .get(current)
+                .map(|i| i.description.clone())
+                .unwrap_or_default(),
+        );
+        f.push(field);
+    }
+}
+
+/// Picks choice `i` of the hidden category at catalog index `ci`.
+fn set_boot_choice(w: &mut Wizard, ci: usize, i: usize) {
+    let r = w.session.catalog.categories.get(ci).and_then(|cat| {
+        cat.items
+            .iter()
+            .filter(|x| cat.is_choice(x))
+            .nth(i)
+            .map(|x| ItemRef::new(&cat.id, &x.id))
+    });
+    if let Some(r) = r {
+        w.toggle_item(&r);
     }
 }
 

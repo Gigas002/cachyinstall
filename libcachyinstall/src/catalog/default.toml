@@ -237,6 +237,7 @@ id = "scheduler"
 name = "CPU scheduler"
 choice = "one"
 description = "The sched_ext scheduler scx_loader starts at boot, on top of the kernel's own (BORE in linux-cachyos). Change it later with scxctl or CachyOS Kernel Manager."
+hidden = true
 
 [[category.item]]
 id = "none"
@@ -299,6 +300,7 @@ id = "ananicy"
 name = "Process priorities"
 choice = "one"
 description = "ananicy-cpp renices processes by CachyOS's rules. cachyos-settings always installs it; this only decides whether it runs."
+hidden = true
 
 [[category.item]]
 id = "off"

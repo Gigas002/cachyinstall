@@ -25,7 +25,7 @@ id = "network"                 # lowercase letters, digits, - . _
 name = "Network"
 description = "Shown above the items."
 choice = "many"                # "many" (checkboxes, default) or "one" (radio buttons)
-hidden = false                 # true: not on the Packages page (the Boot page lists `kernel-source`)
+hidden = false                 # true: not on the Packages page; the Boot page lists `kernel-source` and hidden "one" categories (scheduler, ananicy)
 
 [[category.item]]
 id = "networkmanager"          # answers refer to items as "<category>/<item>"
