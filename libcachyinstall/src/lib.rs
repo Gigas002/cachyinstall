@@ -7,6 +7,7 @@ pub mod catalog;
 pub mod disk;
 pub mod error;
 pub mod hardware;
+pub mod mkfs;
 pub mod pacman;
 pub mod plan;
 pub mod query;

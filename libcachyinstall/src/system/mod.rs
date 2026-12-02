@@ -134,9 +134,6 @@ pub fn root_param(fs: Filesystem, uuid: &str) -> String {
     }
 }
 
-/// Mount options of btrfs subvolumes, as CachyOS's Calamares mounts them.
-pub const BTRFS_OPTIONS: &str = "noatime,compress=zstd";
-
 /// The kernel command line besides `root=` (and `rw`): the typed parameters, splash,
 /// zswap, `amd_pstate` on AMD and `mitigations=off`.
 pub fn kernel_params(a: &Answers, cpu: CpuVendor, plymouth: bool) -> String {
@@ -241,6 +238,7 @@ pub fn root_entries(
     uuid: &str,
     members: usize,
     swap_file: bool,
+    btrfs_options: &str,
 ) -> Vec<FstabEntry> {
     match fs {
         // ZFS mounts its datasets itself.
@@ -254,7 +252,7 @@ pub fn root_entries(
             source: format!("UUID={uuid}"),
             target: at.into(),
             fstype: "btrfs".into(),
-            options: format!("subvol=/{sv},{BTRFS_OPTIONS}"),
+            options: format!("subvol=/{sv},{btrfs_options}"),
             pass: 0,
         })
         .collect()

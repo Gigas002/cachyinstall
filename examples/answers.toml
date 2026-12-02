@@ -7,7 +7,7 @@ hostname = "cachyos"
 rank_mirrors = true   # cachyos-rate-mirrors before installing
 multilib = false      # [multilib] (32-bit libraries); items marked multilib need it
 journal_max_use = "500M"   # journald SystemMaxUse; "" keeps cachyos-settings' 50M
-filesystem = "bcachefs"   # bcachefs | btrfs | zfs | ext4 | xfs (options: [bcachefs], [btrfs], [ext4], [xfs])
+filesystem = "bcachefs"   # bcachefs | btrfs | zfs | ext4 | xfs (options: [bcachefs], [btrfs], [zfs], [ext4], [xfs])
 
 # Where PKGBUILD and config repositories are cloned, in the home; empty: <documents folder>/repos.
 repos_dir = ""
@@ -70,15 +70,36 @@ str_hash = "siphash"
 # promote_target = "ssd"
 # metadata_target = "ssd"
 
-# Used when filesystem = "ext4" / "xfs" / "btrfs": arguments passed to mkfs as they are.
+# Used when filesystem = "ext4" / "xfs" / "btrfs" / "zfs". Commented-out options keep the
+# tool's own default; extra_args go to mkfs as they are.
 [ext4]
-extra_args = []           # e.g. ["-O", "fast_commit"]
+# block_size = "4096"     # 1024 | 2048 | 4096
+# inode_size = "256"      # 128 | 256 | 512 | 1024
+# reserved_percent = 1    # -m, 0-50
+journal = true
+fast_commit = false
+extra_args = []           # e.g. ["-E", "lazy_itable_init=0"]
 
 [xfs]
+# block_size = "4096"     # 1024 | 2048 | 4096
+reflink = true
+bigtime = true
+rmapbt = true
 extra_args = []           # e.g. ["-i", "sparse=1"]
 
 [btrfs]
-extra_args = []           # e.g. ["--csum", "xxhash"]
+compression = "zstd"      # mount option: none | zstd | zstd:1..15 | lzo | zlib
+# checksum = "xxhash"     # crc32c | xxhash | sha256 | blake2
+# data_profile = "single" # single | dup
+# metadata_profile = "dup"
+# node_size = "16k"       # 16k | 32k | 64k
+extra_args = []
+
+[zfs]
+ashift = "12"             # 9 | 12 | 13 | 14
+compression = "zstd"      # off | lz4 | zstd | zstd-1/3/9/19 | gzip
+atime = "relatime"        # relatime | on | off
+# recordsize = "128K"     # 16K | 64K | 128K | 1M
 
 # Home folders xdg-user-dirs creates (when it is selected); "" = not created.
 [home_dirs]

@@ -77,6 +77,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- ext4, XFS, btrfs and ZFS have format menus like bcachefs's (ext4: block and inode size, reserved blocks, journal, fast commit; XFS: block size, reflink, bigtime, rmapbt; btrfs: compression, checksum, profiles, node size; ZFS: ashift, compression, record size, atime), besides the extra mkfs arguments
 - bcachefs defaults: background compression `zstd:15` (data moved in the background is recompressed harder) and `siphash` as the string hash
 - Environment variables also go to /etc/security/pam_env.conf, so console and greetd logins and any login shell (nushell too) get them, not only systemd user units; `GDK_DEBUG=portals` and `GTK_USE_PORTAL=1` are set by default (GTK programs and Firefox use the portal's file chooser)
 - CPU scheduler and process priorities are not packages: they moved from the Packages page to the Boot page, as choices under "scheduling" (hidden single-choice catalog categories are shown there)

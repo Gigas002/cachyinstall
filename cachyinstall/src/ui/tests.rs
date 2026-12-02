@@ -614,6 +614,41 @@ fn ext4_and_xfs_take_their_own_extra_mkfs_arguments() {
 }
 
 #[test]
+fn every_filesystem_has_its_format_menu() {
+    use libcachyinstall::answers::Filesystem;
+    let mut w = ready();
+    w.go(Page::Filesystem);
+    w.session.answers.filesystem = Filesystem::Ext4;
+    focus(&mut w, FieldId::Ext4BlockSize);
+    press(&mut w, KeyCode::Right);
+    assert_eq!(w.session.answers.ext4.block_size.as_deref(), Some("1024"));
+    focus(&mut w, FieldId::Ext4Journal);
+    press(&mut w, KeyCode::Enter);
+    assert!(!w.session.answers.ext4.journal);
+    w.session.answers.filesystem = Filesystem::Xfs;
+    focus(&mut w, FieldId::XfsReflink);
+    press(&mut w, KeyCode::Enter);
+    assert!(!w.session.answers.xfs.reflink);
+    w.session.answers.filesystem = Filesystem::Btrfs;
+    assert_eq!(value(&w, FieldId::BtrfsCompress), "zstd");
+    focus(&mut w, FieldId::BtrfsCompress);
+    press(&mut w, KeyCode::Left);
+    assert_eq!(w.session.answers.btrfs.compression, "none");
+    focus(&mut w, FieldId::BtrfsCsum);
+    press(&mut w, KeyCode::Right);
+    assert_eq!(w.session.answers.btrfs.checksum.as_deref(), Some("crc32c"));
+    // ZFS: pool properties, no mkfs arguments.
+    w.session.answers.filesystem = Filesystem::Zfs;
+    assert!(w.fields().iter().all(|f| f.id != FieldId::MkfsExtra));
+    focus(&mut w, FieldId::ZfsAshift);
+    press(&mut w, KeyCode::Right);
+    assert_eq!(w.session.answers.zfs.ashift, "13");
+    focus(&mut w, FieldId::ZfsAtime);
+    press(&mut w, KeyCode::Right);
+    assert_eq!(w.session.answers.zfs.atime, "on");
+}
+
+#[test]
 fn home_folders_are_named_on_the_user_page() {
     let mut w = ready();
     w.go(Page::User);

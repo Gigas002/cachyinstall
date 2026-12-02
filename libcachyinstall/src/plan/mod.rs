@@ -452,16 +452,17 @@ impl Builder<'_> {
             }
             Filesystem::Zfs => actions.extend(self.zfs_pool(&plan.root[0].0)),
             fs => {
-                let extra = match fs {
-                    Filesystem::Xfs => &self.a.xfs.extra_args,
-                    Filesystem::Btrfs => &self.a.btrfs.extra_args,
-                    _ => &self.a.ext4.extra_args,
+                let (meta, extra) = match fs {
+                    Filesystem::Xfs => (self.a.xfs.meta(), self.a.xfs.args()),
+                    Filesystem::Btrfs => (String::new(), self.a.btrfs.args()),
+                    _ => (String::new(), self.a.ext4.args()),
                 };
                 actions.push(run(disk::mkfs_args(
                     fs,
                     &plan.root[0].0,
                     &self.ctx.root_uuid,
-                    extra,
+                    &meta,
+                    &extra,
                 )));
             }
         }
@@ -485,17 +486,15 @@ impl Builder<'_> {
                 "create".into(),
                 "-f".into(),
                 "-o".into(),
-                "ashift=12".into(),
-                "-o".into(),
                 "autotrim=on".into(),
                 "-O".into(),
                 "acltype=posixacl".into(),
                 "-O".into(),
                 "xattr=sa".into(),
-                "-O".into(),
-                "relatime=on".into(),
-                "-O".into(),
-                "compression=zstd".into(),
+            ]
+            .into_iter()
+            .chain(self.a.zfs.args())
+            .chain([
                 "-O".into(),
                 "mountpoint=none".into(),
                 "-O".into(),
@@ -504,7 +503,8 @@ impl Builder<'_> {
                 target.clone(),
                 pool.into(),
                 device.into(),
-            ]),
+            ])
+            .collect()),
         ];
         for d in [format!("{pool}/ROOT"), format!("{pool}/ROOT/cos")] {
             v.push(run(vec![
@@ -635,7 +635,7 @@ impl Builder<'_> {
                         "-t".into(),
                         "btrfs".into(),
                         "-o".into(),
-                        format!("subvol=/{sv},{}", system::BTRFS_OPTIONS),
+                        format!("subvol=/{sv},{}", self.a.btrfs.mount_options()),
                         devices.clone(),
                         format!("{target}{}", at.trim_end_matches('/')),
                     ]));
@@ -970,6 +970,7 @@ impl Builder<'_> {
                     &self.ctx.root_uuid,
                     plan.root.len(),
                     self.a.swap.mode == SwapMode::ZswapFile,
+                    &self.a.btrfs.mount_options(),
                 ),
                 esp: plan.esp,
                 swap: plan.swap.or_else(|| {

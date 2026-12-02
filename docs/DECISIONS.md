@@ -303,3 +303,14 @@ bash and zsh login shells reset PATH in `/etc/profile`, so there only environmen
 sessions keep `~/.local/bin`. Defaults add `GDK_DEBUG=portals` (GTK 4) and
 `GTK_USE_PORTAL=1` (GTK 3, Firefox); legacy ones that are defaults now (MOZ_ENABLE_WAYLAND,
 QT_QPA_PLATFORM, ELECTRON_OZONE_PLATFORM_HINT, SDL_VIDEODRIVER) are not set.
+
+## 2026-12-02 Format menus for every filesystem
+
+**Context**: ext4, XFS and btrfs only took free-form `mkfs` arguments; ZFS took nothing.
+**Decision** (user: menus for all four, like bcachefs's): a `mkfs` module with typed
+options per filesystem, each offered value checked against a list the real tools accept
+(verified with `mkfs.*` on an image file). Unset options keep the tool's default; extra
+arguments stay for anything else. XFS's `reflink`, `bigtime` and `rmapbt` are passed
+explicitly (on), so the result doesn't depend on the xfsprogs version. btrfs compression
+is a mount option, so it lives with the format options; ZFS keeps CachyOS's pool layout
+and only its properties (ashift, compression, recordsize, atime) are editable.

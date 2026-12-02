@@ -14,8 +14,10 @@ first-class root filesystem.
   extra `bcachefs format` arguments; several disks in one filesystem with per-device
   labels and durability, and foreground/background/promote/metadata targets. btrfs (CachyOS's
   subvolumes, zstd compressed), ZFS (CachyOS's `zpcachyos` pool and datasets), ext4 and
-  XFS are offered too, with extra `mkfs.btrfs` /
-  `mkfs.ext4` / `mkfs.xfs` arguments passed as they are.
+  XFS are offered too, each with its own format menu: ext4 block and inode size, reserved
+  blocks, journal, fast commit; XFS block size, reflink, big timestamps, reverse mapping;
+  btrfs compression, checksum, data and metadata profiles, node size; ZFS ashift,
+  compression, record size, access times; plus extra `mkfs` arguments.
 - **Swap**: zram (CachyOS's default, size and compression editable), zswap in front of a
   swap partition or a swap file (not on bcachefs), a plain swap partition, or none.
 - **Bootloaders**: systemd-boot (default), Limine or GRUB. UEFI only.

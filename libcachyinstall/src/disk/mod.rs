@@ -153,9 +153,20 @@ pub fn sgdisk_args(w: &WipedDisk) -> Vec<String> {
 }
 
 /// `mkfs` arguments for an ext4, XFS or btrfs root with filesystem UUID `uuid`; `extra` (the
-/// user's own arguments) go right before the device.
-pub fn mkfs_args(fs: Filesystem, device: &str, uuid: &str, extra: &[String]) -> Vec<String> {
-    let xfs_uuid = format!("uuid={uuid}");
+/// options' arguments) go right before the device, and `xfs_meta` (XFS's `-m` suboptions)
+/// after its UUID.
+pub fn mkfs_args(
+    fs: Filesystem,
+    device: &str,
+    uuid: &str,
+    xfs_meta: &str,
+    extra: &[String],
+) -> Vec<String> {
+    let xfs_uuid = if xfs_meta.is_empty() {
+        format!("uuid={uuid}")
+    } else {
+        format!("uuid={uuid},{xfs_meta}")
+    };
     let bcachefs_uuid = format!("--uuid={uuid}");
     let v: Vec<&str> = match fs {
         Filesystem::Ext4 => vec!["mkfs.ext4", "-F", "-L", "cachyos", "-U", uuid],

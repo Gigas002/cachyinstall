@@ -2,10 +2,14 @@
 //! applied to the answers.
 
 use libcachyinstall::answers::{
-    AMD_PSTATE, Bootloader, Filesystem, KERNEL_MODULES, KERNELS, Layout, Member, RootLogin, Secret,
-    SwapMode, XDG_USER_DIRS, ZRAM_ALGORITHMS,
+    AMD_PSTATE, Answers, Bootloader, Filesystem, KERNEL_MODULES, KERNELS, Layout, Member,
+    RootLogin, Secret, SwapMode, XDG_USER_DIRS, ZRAM_ALGORITHMS,
 };
 use libcachyinstall::bcachefs::{BLOCK_SIZE, CHECKSUM, COMPRESSION, STR_HASH};
+use libcachyinstall::mkfs::{
+    BTRFS_COMPRESS, BTRFS_CSUM, BTRFS_NODE_SIZE, BTRFS_PROFILE, EXT4_BLOCK_SIZE, EXT4_INODE_SIZE,
+    XFS_BLOCK_SIZE, ZFS_ASHIFT, ZFS_ATIME, ZFS_COMPRESSION, ZFS_RECORDSIZE,
+};
 use std::borrow::Cow;
 
 use libcachyinstall::catalog::{Category, Choice, Item, ItemRef};
@@ -111,8 +115,26 @@ pub enum FieldId {
     BcPassphrase,
     BcPassphrase2,
     BcExtra,
-    /// Extra `mkfs.ext4` / `mkfs.xfs` arguments, for the chosen filesystem.
+    /// Extra `mkfs.ext4` / `mkfs.xfs` / `mkfs.btrfs` arguments, for the chosen filesystem.
     MkfsExtra,
+    Ext4BlockSize,
+    Ext4InodeSize,
+    Ext4Reserved,
+    Ext4Journal,
+    Ext4FastCommit,
+    XfsBlockSize,
+    XfsReflink,
+    XfsBigtime,
+    XfsRmapbt,
+    BtrfsCsum,
+    BtrfsData,
+    BtrfsMeta,
+    BtrfsNode,
+    BtrfsCompress,
+    ZfsAshift,
+    ZfsCompression,
+    ZfsRecordsize,
+    ZfsAtime,
     SwapKind,
     SwapSize,
     SwapPartition,
@@ -837,6 +859,128 @@ fn fs_fields(w: &Wizard, f: &mut Vec<Field>) {
     swap_fields(w, f);
 }
 
+fn ext4_fields(a: &Answers, f: &mut Vec<Field>) {
+    let o = &a.ext4;
+    f.push(heading("mkfs.ext4 options"));
+    f.push(opt_choice(
+        FieldId::Ext4BlockSize,
+        "Block size",
+        EXT4_BLOCK_SIZE,
+        &o.block_size,
+        "-b: bytes per block (default: 4096 on most disks).",
+    ));
+    f.push(opt_choice(
+        FieldId::Ext4InodeSize,
+        "Inode size",
+        EXT4_INODE_SIZE,
+        &o.inode_size,
+        "-I: bytes per inode (default 256: room for extended attributes and nanosecond times).",
+    ));
+    let reserved = o.reserved_percent.map(|m| m.to_string());
+    f.push(opt_choice(
+        FieldId::Ext4Reserved,
+        "Reserved for root (%)",
+        &["0", "1", "2", "5"],
+        &reserved,
+        "-m: blocks only root may use, so a full disk still lets root log in (default 5%).",
+    ));
+    f.push(toggle(
+        FieldId::Ext4Journal,
+        "Journal",
+        o.journal,
+        "Off (-O ^has_journal): slightly faster, but a crash can need a long fsck and lose data.",
+    ));
+    f.push(toggle(FieldId::Ext4FastCommit, "Fast commit", o.fast_commit, "-O fast_commit: lighter journal commits, faster fsync (databases, package managers). Needs the journal."));
+}
+
+fn xfs_fields(a: &Answers, f: &mut Vec<Field>) {
+    let o = &a.xfs;
+    f.push(heading("mkfs.xfs options"));
+    f.push(opt_choice(
+        FieldId::XfsBlockSize,
+        "Block size",
+        XFS_BLOCK_SIZE,
+        &o.block_size,
+        "-b size=: bytes per block (default 4096).",
+    ));
+    f.push(toggle(
+        FieldId::XfsReflink,
+        "Reflink",
+        o.reflink,
+        "-m reflink=1: shared extents, so cp --reflink copies instantly.",
+    ));
+    f.push(toggle(
+        FieldId::XfsBigtime,
+        "Big timestamps",
+        o.bigtime,
+        "-m bigtime=1: dates past 2038.",
+    ));
+    f.push(toggle(
+        FieldId::XfsRmapbt,
+        "Reverse mapping",
+        o.rmapbt,
+        "-m rmapbt=1: the reverse mapping btree xfs_scrub needs to repair online.",
+    ));
+}
+
+fn btrfs_fields(a: &Answers, f: &mut Vec<Field>) {
+    let o = &a.btrfs;
+    f.push(heading("mkfs.btrfs options"));
+    f.push(choice(
+        FieldId::BtrfsCompress,
+        "Compression",
+        BTRFS_COMPRESS.iter().map(|x| (*x).to_owned()).collect(),
+        &o.compression,
+        "compress= mount option of every subvolume (zstd:N sets a level; none: no compression).",
+    ));
+    f.push(opt_choice(FieldId::BtrfsCsum, "Checksum", BTRFS_CSUM, &o.checksum, "--csum: crc32c (default, fastest), xxhash (fast, fewer collisions), sha256 or blake2 (cryptographic)."));
+    f.push(opt_choice(
+        FieldId::BtrfsData,
+        "Data profile",
+        BTRFS_PROFILE,
+        &o.data_profile,
+        "-d: single (default) or dup (two copies of all data on the one disk).",
+    ));
+    f.push(opt_choice(
+        FieldId::BtrfsMeta,
+        "Metadata profile",
+        BTRFS_PROFILE,
+        &o.metadata_profile,
+        "-m: dup (default: two copies of metadata) or single.",
+    ));
+    f.push(opt_choice(
+        FieldId::BtrfsNode,
+        "Node size",
+        BTRFS_NODE_SIZE,
+        &o.node_size,
+        "-n: metadata block size (default 16k).",
+    ));
+}
+
+fn zfs_fields(a: &Answers, f: &mut Vec<Field>) {
+    let o = &a.zfs;
+    let list = |v: &[&str]| v.iter().map(|x| (*x).to_owned()).collect::<Vec<_>>();
+    f.push(heading(
+        "ZFS pool options (pool zpcachyos, CachyOS's datasets)",
+    ));
+    f.push(choice(FieldId::ZfsAshift, "ashift", list(ZFS_ASHIFT), &o.ashift, "Sector size as 2^n: 12 (4K) fits most disks, 13 some SSDs, 9 only old 512-byte disks. Can't change later."));
+    f.push(choice(
+        FieldId::ZfsCompression,
+        "Compression",
+        list(ZFS_COMPRESSION),
+        &o.compression,
+        "compression= of every dataset: zstd (default here), lz4 (fastest), zstd-N levels, off.",
+    ));
+    f.push(opt_choice(
+        FieldId::ZfsRecordsize,
+        "Record size",
+        ZFS_RECORDSIZE,
+        &o.recordsize,
+        "recordsize=: the largest block (default 128K; 1M suits big files, 16K databases).",
+    ));
+    f.push(choice(FieldId::ZfsAtime, "Access times", list(ZFS_ATIME), &o.atime, "relatime (default here), on (every read writes), off (fastest; some mail tools need atime)."));
+}
+
 fn fs_options(w: &Wizard, f: &mut Vec<Field>) {
     let a = &w.session.answers;
     let names: Vec<String> = Filesystem::ALL
@@ -850,26 +994,29 @@ fn fs_options(w: &Wizard, f: &mut Vec<Field>) {
         a.filesystem.name(),
         "bcachefs (module built by DKMS for every kernel), btrfs (subvolumes @, @home, @root, @srv, @cache, @log, zstd compressed), ZFS (pool zpcachyos, the zfs module of every kernel; systemd-boot or Limine), ext4 or XFS.",
     ));
-    if a.filesystem == Filesystem::Zfs {
-        // CachyOS's pool layout, nothing to set.
-        return;
-    }
-    if a.filesystem != Filesystem::Bcachefs {
-        let tool = format!("mkfs.{}", a.filesystem.name());
-        f.push(heading(&format!("{tool} options")));
-        f.push(text(
-            FieldId::MkfsExtra,
-            "Extra arguments",
-            &mkfs_extra(a).join(" "),
-            if a.filesystem == Filesystem::Xfs {
-                "More mkfs.xfs arguments, space separated (man mkfs.xfs). The installer sets the label and UUID."
-            } else if a.filesystem == Filesystem::Btrfs {
-                "More mkfs.btrfs arguments, space separated (man mkfs.btrfs), e.g. --csum xxhash. The installer sets the label and UUID."
-            } else {
-                "More mkfs.ext4 arguments, space separated (man mkfs.ext4). The installer sets the label and UUID."
-            },
-        ));
-        return;
+    match a.filesystem {
+        Filesystem::Bcachefs => {}
+        Filesystem::Zfs => return zfs_fields(a, f),
+        fs => {
+            match fs {
+                Filesystem::Ext4 => ext4_fields(a, f),
+                Filesystem::Xfs => xfs_fields(a, f),
+                _ => btrfs_fields(a, f),
+            }
+            f.push(text(
+                FieldId::MkfsExtra,
+                "Extra arguments",
+                &mkfs_extra(a).join(" "),
+                if fs == Filesystem::Xfs {
+                    "More mkfs.xfs arguments, space separated (man mkfs.xfs). The installer sets the label and UUID."
+                } else if fs == Filesystem::Btrfs {
+                    "More mkfs.btrfs arguments, space separated (man mkfs.btrfs). The installer sets the label and UUID."
+                } else {
+                    "More mkfs.ext4 arguments, space separated (man mkfs.ext4). The installer sets the label and UUID."
+                },
+            ));
+            return;
+        }
     }
     let o = &a.bcachefs;
     f.push(heading("bcachefs format options"));
@@ -1286,6 +1433,21 @@ pub fn set_choice(w: &mut Wizard, id: FieldId, options: &[String], i: usize) {
         FieldId::BcPromote => o.promote_target = none_if_default(options, i),
         FieldId::BcMetadata => o.metadata_target = none_if_default(options, i),
         FieldId::Loader => a.boot.loader = Bootloader::ALL.get(i).copied().unwrap_or_default(),
+        FieldId::Ext4BlockSize => a.ext4.block_size = none_if_default(options, i),
+        FieldId::Ext4InodeSize => a.ext4.inode_size = none_if_default(options, i),
+        FieldId::Ext4Reserved => {
+            a.ext4.reserved_percent = none_if_default(options, i).and_then(|v| v.parse().ok());
+        }
+        FieldId::XfsBlockSize => a.xfs.block_size = none_if_default(options, i),
+        FieldId::BtrfsCsum => a.btrfs.checksum = none_if_default(options, i),
+        FieldId::BtrfsData => a.btrfs.data_profile = none_if_default(options, i),
+        FieldId::BtrfsMeta => a.btrfs.metadata_profile = none_if_default(options, i),
+        FieldId::BtrfsNode => a.btrfs.node_size = none_if_default(options, i),
+        FieldId::BtrfsCompress => a.btrfs.compression = value,
+        FieldId::ZfsAshift => a.zfs.ashift = value,
+        FieldId::ZfsCompression => a.zfs.compression = value,
+        FieldId::ZfsRecordsize => a.zfs.recordsize = none_if_default(options, i),
+        FieldId::ZfsAtime => a.zfs.atime = value,
         FieldId::AmdPstate => a.boot.amd_pstate = if i == 0 { String::new() } else { value },
         FieldId::RootMode => {
             a.user.root = [RootLogin::Locked, RootLogin::Same, RootLogin::Separate][i.min(2)];
@@ -1342,6 +1504,11 @@ pub fn toggle_field(w: &mut Wizard, id: FieldId) {
         FieldId::RankMirrors => a.rank_mirrors = !a.rank_mirrors,
         FieldId::Multilib => a.multilib = !a.multilib,
         FieldId::MitigationsOff => a.boot.mitigations_off = !a.boot.mitigations_off,
+        FieldId::Ext4Journal => a.ext4.journal = !a.ext4.journal,
+        FieldId::Ext4FastCommit => a.ext4.fast_commit = !a.ext4.fast_commit,
+        FieldId::XfsReflink => a.xfs.reflink = !a.xfs.reflink,
+        FieldId::XfsBigtime => a.xfs.bigtime = !a.xfs.bigtime,
+        FieldId::XfsRmapbt => a.xfs.rmapbt = !a.xfs.rmapbt,
         FieldId::SplitLock => a.boot.split_lock_mitigate = !a.boot.split_lock_mitigate,
         FieldId::FormatEsp => {
             if let Layout::Manual { format_esp, .. } = &mut a.disk {

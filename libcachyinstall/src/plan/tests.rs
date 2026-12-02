@@ -1143,3 +1143,28 @@ fn environment_goes_to_pam_env_too() {
     a.environment.clear();
     no_line(&plan(&a), "pam_env");
 }
+
+#[test]
+fn filesystem_options_reach_mkfs_zpool_and_fstab() {
+    use crate::answers::Filesystem;
+    let mut a = answers();
+    a.filesystem = Filesystem::Xfs;
+    a.xfs.reflink = false;
+    has_line(&plan(&a), "reflink=0,bigtime=1,rmapbt=1");
+    a.filesystem = Filesystem::Btrfs;
+    a.btrfs.compression = "zstd:3".into();
+    a.btrfs.checksum = Some("xxhash".into());
+    let p = plan(&a);
+    has_line(&p, "--csum xxhash");
+    has_line(&p, "compress=zstd:3");
+    no_line(&p, "compress=zstd,");
+    a.filesystem = Filesystem::Zfs;
+    a.zfs.ashift = "13".into();
+    a.zfs.atime = "off".into();
+    let line = has_line(&plan(&a), "zpool create");
+    assert!(
+        line.contains("ashift=13") && line.contains("atime=off"),
+        "{line}"
+    );
+    assert!(!line.contains("relatime"), "{line}");
+}
