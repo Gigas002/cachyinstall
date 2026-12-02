@@ -224,15 +224,35 @@ fn session(s: &Settings, catalog: Catalog) -> Result<Session, AppError> {
     } else {
         hardware::probe()?
     };
+    let mut context = context(&s.target)?;
+    if s.demo {
+        // Configs edited in the demo really open in an editor: they are cloned and
+        // copied to a directory the user can write, not /run.
+        context.run_dir = demo_run_dir(
+            std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from),
+            &std::env::temp_dir(),
+        );
+    }
     Ok(Session {
         catalog,
         answers,
         hardware,
-        context: context(&s.target)?,
+        context,
         demo: s.demo,
         dry_run: s.dry_run,
         log: s.log.clone(),
     })
+}
+
+/// The demo's working directory: under `$XDG_RUNTIME_DIR` (private to the user), else
+/// the temporary directory.
+pub fn demo_run_dir(runtime: Option<std::path::PathBuf>, tmp: &std::path::Path) -> String {
+    runtime
+        .filter(|d| d.is_absolute())
+        .unwrap_or_else(|| tmp.to_owned())
+        .join("cachyinstall-demo")
+        .display()
+        .to_string()
 }
 
 /// Random identifiers for the new system.

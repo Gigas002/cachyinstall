@@ -96,6 +96,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- `c` opens the config in an editor in demo mode too (it only printed what it would open): the demo stages configs under `$XDG_RUNTIME_DIR/cachyinstall-demo`. `$EDITOR` is preferred over `$VISUAL`
 - base-devel, less and systemd-boot-manager are no longer also catalog items: base-devel showed twice under Always installed and a third time in Devtools
 - ZFS installs export the pool when they finish, so the new system imports it clean (only a former run's pool was exported before)
 - A paru config that already lists the private PKGBUILD directory under another name no longer gets it added twice

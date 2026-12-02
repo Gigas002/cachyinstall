@@ -80,3 +80,17 @@ id = "gamemode"
     );
     assert_eq!(packages_to_check(&c, false), (vec!["gamemode"], 0, 1));
 }
+
+#[test]
+fn the_demo_works_in_a_directory_the_user_can_write() {
+    let tmp = std::path::Path::new("/tmp");
+    assert_eq!(
+        demo_run_dir(Some("/run/user/1000".into()), tmp),
+        "/run/user/1000/cachyinstall-demo"
+    );
+    assert_eq!(demo_run_dir(None, tmp), "/tmp/cachyinstall-demo");
+    assert_eq!(
+        demo_run_dir(Some("rel".into()), tmp),
+        "/tmp/cachyinstall-demo"
+    );
+}

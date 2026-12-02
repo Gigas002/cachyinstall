@@ -140,13 +140,7 @@ fn edit_config(
     let Some(item) = w.session.catalog.item(r).cloned() else {
         return Ok(());
     };
-    if w.session.demo {
-        w.status = Some((
-            format!("demo: {} would open in an editor", item.dotfiles.join(", ")),
-            false,
-        ));
-        return Ok(());
-    }
+    // The demo too: the files go to its own directory, nothing is installed.
     w.status = Some((
         "copying the config (cloning it the first time)...".into(),
         false,
@@ -190,17 +184,27 @@ fn edit_config(
     Ok(())
 }
 
-/// `$VISUAL`, `$EDITOR`, or the first of helix, neovim, vim, nano and vi there is.
+/// `$EDITOR`, `$VISUAL`, or the first of helix, neovim, vim, nano and vi there is.
+/// `$EDITOR` comes first: the configs are edited from a terminal program.
 fn editor() -> Option<Vec<String>> {
-    for var in ["VISUAL", "EDITOR"] {
-        if let Ok(v) = std::env::var(var) {
-            let words: Vec<String> = v.split_whitespace().map(str::to_owned).collect();
+    pick_editor(|v| std::env::var_os(v))
+}
+
+/// [`editor`] with the environment as `var`.
+fn pick_editor(var: impl Fn(&str) -> Option<std::ffi::OsString>) -> Option<Vec<String>> {
+    for name in ["EDITOR", "VISUAL"] {
+        if let Some(v) = var(name) {
+            let words: Vec<String> = v
+                .to_string_lossy()
+                .split_whitespace()
+                .map(str::to_owned)
+                .collect();
             if !words.is_empty() {
                 return Some(words);
             }
         }
     }
-    let path = std::env::var_os("PATH")?;
+    let path = var("PATH")?;
     ["hx", "helix", "nvim", "vim", "nano", "vi"]
         .iter()
         .find(|e| std::env::split_paths(&path).any(|d| d.join(e).is_file()))

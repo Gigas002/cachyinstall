@@ -99,7 +99,7 @@ skipped, and `{`/`}` are only for placeholders. `others = true` rules (names, e-
 apply only when the user isn't the owner of `dotfiles_home`. Then paths under
 `dotfiles_home` become the user's home in every text file copied. On the packages page,
 `c` on an item with dotfiles opens them, already fitted, in an editor before the install
-(`$VISUAL`, `$EDITOR`, or helix, neovim, vim, nano, vi); the install copies those edited
+(`$EDITOR`, `$VISUAL`, or helix, neovim, vim, nano, vi); the install copies those edited
 files as they are, and `C` drops the edits.
 
 An item that requires an item above it is drawn under it (`└ helix config`), the way
