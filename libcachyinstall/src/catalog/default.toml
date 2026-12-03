@@ -342,6 +342,18 @@ selected = true
 why = "On: inspects and tunes network cards (Wake-on-LAN, speeds); tiny"
 
 [[category.item]]
+id = "iwd"
+description = "Internet Wireless Daemon"
+selected = true
+why = "On: the Wi-Fi daemon; scans and connects faster than wpa_supplicant, and NetworkManager uses it as its backend"
+
+[[category.item]]
+id = "wpa_supplicant"
+description = "A utility providing key negotiation for WPA wireless networks"
+why = "Off: iwd does its job; networkmanager still pulls it in as a dependency"
+superseded_by = ["network/iwd"]
+
+[[category.item]]
 id = "modemmanager"
 description = "Mobile broadband modem management service"
 why = "Off: only for mobile broadband (LTE) modems"
@@ -358,6 +370,16 @@ description = "Network connection manager and user applications"
 services = ["NetworkManager"]
 selected = true
 why = "On: manages wired, Wi-Fi and VPN connections; nmtui configures it"
+
+[[category.item]]
+id = "networkmanager-iwd"
+name = "NetworkManager iwd backend"
+description = "NetworkManager drives Wi-Fi through iwd (/etc/NetworkManager/conf.d/wifi_backend.conf)"
+packages = []
+requires = ["network/networkmanager", "network/iwd"]
+commands = [["sh", "-c", "mkdir -p /etc/NetworkManager/conf.d && printf '[device]\\nwifi.backend=iwd\\n' > /etc/NetworkManager/conf.d/wifi_backend.conf"]]
+selected = true
+why = "On: without it NetworkManager uses wpa_supplicant even when iwd is installed"
 
 [[category.item]]
 id = "networkmanager-openvpn"
@@ -401,18 +423,6 @@ id = "wireless-regdb"
 description = "Central Regulatory Domain Database"
 selected = true
 why = "On: tells the Wi-Fi driver the legal channels and power for the country"
-
-[[category.item]]
-id = "wpa_supplicant"
-description = "A utility providing key negotiation for WPA wireless networks"
-selected = true
-why = "On: NetworkManager's Wi-Fi backend"
-
-[[category.item]]
-id = "iwd"
-description = "Internet Wireless Daemon"
-why = "Off: wpa_supplicant is NetworkManager's default Wi-Fi backend; iwd is the faster alternative (set wifi.backend=iwd)"
-superseded_by = ["network/wpa_supplicant"]
 
 [[category.item]]
 id = "xl2tpd"

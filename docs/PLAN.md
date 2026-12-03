@@ -220,3 +220,6 @@ Each step is one commit that leaves `scripts/gates.sh` green.
   units (found: the pool wasn't exported at the end, fixed in 856b2ae). Not run: the `c`
   editor and `f`/`i` lookups in the TUI on the live ISO (tested in unit tests and against
   this machine's pacman and the AUR).
+- [x] iwd instead of wpa_supplicant (feature/iwd): iwd ticked, wpa_supplicant under it
+  unticked, NetworkManager's `wifi.backend=iwd` as a ticked catalog item. Checked with a
+  unit test and the dry-run plan; not run in a VM with Wi-Fi hardware.
