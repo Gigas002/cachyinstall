@@ -628,3 +628,23 @@ fn tuigreet_starts_the_login_shell_without_a_desktop() {
     assert!(cmd.starts_with("tuigreet "), "{cmd}");
     assert!(cmd.contains("--cmd '$SHELL'"), "{cmd}");
 }
+
+#[test]
+fn networkmanager_uses_iwd_for_wifi_by_default() {
+    // iwd replaces wpa_supplicant by default; NetworkManager only uses it with
+    // wifi.backend=iwd, so the backend item is picked along with both.
+    let c = Catalog::builtin();
+    let defaults = c.defaults();
+    assert!(defaults.contains(&ItemRef::new("network", "iwd")));
+    assert!(!defaults.contains(&ItemRef::new("network", "wpa_supplicant")));
+    let r = c.resolve(&defaults).unwrap();
+    assert!(r.packages.contains("iwd"));
+    let backend = c
+        .item(&ItemRef::new("network", "networkmanager-iwd"))
+        .unwrap();
+    assert!(backend.repo_packages().is_empty());
+    let cmd = backend.commands[0].join(" ");
+    assert!(cmd.contains("wifi.backend=iwd"), "{cmd}");
+    assert!(cmd.contains("/etc/NetworkManager/conf.d/"), "{cmd}");
+    assert!(r.commands.iter().any(|c| c.join(" ") == cmd));
+}

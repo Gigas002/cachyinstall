@@ -314,3 +314,16 @@ arguments stay for anything else. XFS's `reflink`, `bigtime` and `rmapbt` are pa
 explicitly (on), so the result doesn't depend on the xfsprogs version. btrfs compression
 is a mount option, so it lives with the format options; ZFS keeps CachyOS's pool layout
 and only its properties (ashift, compression, recordsize, atime) are editable.
+
+## 2026-12-03 iwd as the Wi-Fi backend
+
+**Context**: wpa_supplicant was ticked as NetworkManager's Wi-Fi backend and iwd was an
+unticked alternative.
+**Decision** (user: prefer iwd): iwd is ticked and wpa_supplicant is drawn under it,
+unticked. Arch's networkmanager depends on wpa_supplicant, so it stays installed; it just
+isn't used. NetworkManager only talks to iwd with `wifi.backend=iwd`, so a package-less
+`networkmanager-iwd` item (requires networkmanager and iwd, ticked) writes
+`/etc/NetworkManager/conf.d/wifi_backend.conf`, as the Arch wiki describes. iwd.service is
+not enabled: NetworkManager starts iwd through D-Bus activation, and an enabled iwd
+next to it would only matter for iwd without NetworkManager. iwd's own network
+configuration stays off (its default), so NetworkManager keeps DHCP and DNS.
