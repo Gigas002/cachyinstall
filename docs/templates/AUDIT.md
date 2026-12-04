@@ -7,10 +7,11 @@ this comment.
 
 # Audit
 
-A whole-application audit of <name> (<YYYY-MM-DD>, from <base commit>) in five parts:
-bugs (§2), performance (§3), security and robustness (§4), usability (§5), and code quality,
-tests and project hygiene (§6). §7 lists what was left open, and §8 is the checklist to
-re-run the audit.
+A whole-application audit of <name> (<YYYY-MM-DD>, from <base commit>) in six parts:
+bugs (§2), performance (§3), security and robustness (§4), usability (§5), code quality,
+tests and project hygiene (§6), and architecture and layers (§7, against
+docs/ARCHITECTURE.md and docs/CRATES.md). §8 lists what was left open, and §9 is the
+checklist to re-run the audit.
 
 Each finding says what was found, how serious it is, and what was done: **fixed** (with
 the commit), **accepted** (with the reason), or **OK** (checked, nothing to do). Every fix
@@ -65,12 +66,23 @@ Not measured: <what, and why>.
 | Gates | <fmt, typos, deny, clippy and tests at three levels, docs: pass on every commit? Which failed at the base, until which commit?> | OK |
 | Flaky tests | <`scripts/stress.sh 20` at the base and after each commit.> | OK |
 
-## 7. Left open
+## 7. Architecture and layers
+
+| Area | Finding | Status |
+| ---- | ------- | ------ |
+| Crate rules | <`scripts/check_crates.py`; does docs/CRATES.md's "who owns what" match the code?> | <...> |
+| Domain | <IO, a clock, file formats or UI in the core?> | <...> |
+| Use cases | <Loading, saving, sessions only in the app crate, never copied into a frontend?> | <...> |
+| UI | <Screens as state + view model + view; views read only their view model; widgets as props + render; no IO or clock in them; the design system free of domain types; the look only in tokens.> | <...> |
+| Ports and fakes | <Time, input, terminal, network behind ports with hand-written fakes; no mock library.> | <...> |
+| Docs | <ARCHITECTURE.md, docs/CRATES.md, each crate's README, DECISIONS.md agree with the code and each other.> | <...> |
+
+## 8. Left open
 
 - **<Topic>.** <What the problem is, the options, and why it's the user's decision or not
   worth it now.>
 
-## 8. Re-running the audit
+## 9. Re-running the audit
 
 ```sh
 scripts/gates.sh

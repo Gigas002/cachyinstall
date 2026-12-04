@@ -32,9 +32,25 @@ you generate (in the scratch dir, never real user data), measured on the base bi
 
 ## 2. Read everything
 
-Read every source file, the docs, the examples, the CI workflows and the manifests. For
-each module, ask the questions below; note every suspicion with a file and line. The list
-comes from defects that real audits of projects built from this template found.
+Read [`ARCHITECTURE.md`](../ARCHITECTURE.md) and [`docs/CRATES.md`](../CRATES.md)
+first: they define what a violation is. Then read every source file, the docs, the
+examples, the CI workflows and the manifests. For each module, ask the questions below;
+note every suspicion with a file and line. The list comes from defects that real audits of
+projects built from this template found.
+
+**Architecture and layers**
+- Code in the wrong layer: IO, a clock or a file format in the domain crate; use-case
+  logic (loading, saving, a session) in a frontend, or copied between two frontends;
+  domain types or rules in a design system.
+- UI: a screen that draws straight from state instead of through a view model; a view
+  that reads anything but its view model; IO or the clock called from a screen or widget;
+  a widget in the design system that knows the domain; a look (colour, style) set outside
+  the tokens.
+- Ports: time, input, a terminal or a network used directly where a test needs a fake; a
+  mock library instead of hand-written fakes.
+- `scripts/check_crates.py` passing, and `docs/CRATES.md` saying what the code does
+  (owners, restricted libraries).
+- Docs that contradict the code or each other (AGENTS.md rule 12).
 
 **Bugs**
 - Inputs that panic: `expect`/`unwrap`/indexing on data from outside; map lookups that
@@ -105,7 +121,9 @@ Most severe first, one commit per finding:
 
 Not everything gets fixed. A finding is **accepted** when fixing it is a product decision
 (which the user makes), or costs more than it's worth; the report says why. Ask the user
-only when a fix would change behaviour they may rely on.
+(in the QA selector, AGENTS.md rule 9, all at once before fixing) when a fix would change
+behaviour they may rely on, or when an architecture finding has more than one reasonable
+fix.
 
 ## 5. Measure after
 

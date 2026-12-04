@@ -1,9 +1,33 @@
 # Architecture
 
-How projects made from this template are structured, and what must hold before any change
-is committed. These are rules, not suggestions: "must" means a reviewer (or an audit) treats
-a violation as a defect. When a rule doesn't fit a project, change this document in the same
-commit and record why in [`DECISIONS.md`](DECISIONS.md).
+How cachyinstall is structured, and what must hold before any change is committed. These are
+rules, not suggestions: "must" means a reviewer (or an audit) treats a violation as a
+defect. When a rule doesn't fit, change this document in the same commit and record why in
+[`DECISIONS.md`](DECISIONS.md). The rules come from the rust template; §0 says how they map
+onto this repository, and what doesn't follow them yet.
+
+## 0. This repository
+
+| Crate | Layer | Status | Owns |
+| ----- | ----- | ------ | ---- |
+| `libcachyinstall` | Domain and use cases | exists | The installer: answers, the plan, disks and bcachefs, mkfs, pacman, stages and the runner; headless |
+| `cachyinstall-tui-ui` | Design system | planned | The terminal's look: `tokens/` (the theme), `atoms/`, `molecules/`, from plain values |
+| `cachyinstall` | Frontend | exists | The binary: cli, config, settings, logger, and behind `tui` the terminal UI: screens (state, view model, view) and widgets |
+
+What each may depend on, and who owns what: [CRATES.md](CRATES.md). The crates sit at the
+repository root, not in `crates/` (§2).
+
+### Migration pending
+
+The code predates these rules; the refactor that brings it here comes next (the user,
+2026-12-05). Until it lands, this is what differs. Nothing here excuses new code from a rule:
+new code follows the rules, and a change that touches an item below moves it toward them.
+
+- **New crates** to create: `cachyinstall-tui-ui`.
+- **Manifests against [CRATES.md](CRATES.md)**: none break it (2026-12-05), apart from the planned crates.
+- **UI** (§4.1): the look moves into the design system crate (tokens, atoms, molecules); each screen splits into state (`mod.rs`), `view_model/` and `view/`; widgets become `Props` + `props(...)` + `render`; the loop takes its clock and key source as ports; UI tests by layer (§7.8).
+- **Tooling** from the template: `scripts/check_crates.py` (the `crates` gate). Until then, the commands in AGENTS.md.
+- **Tests**: hand-written fakes at ports (§7.7) wherever a test needs time, input, a terminal or a service.
 
 ---
 
@@ -11,17 +35,32 @@ commit and record why in [`DECISIONS.md`](DECISIONS.md).
 
 ### 1.1 Separation of concerns
 
-Each module owns one responsibility, and the boundaries are explicit:
+Each crate and each module owns one responsibility, and the boundaries are explicit. A
+project is built in layers, each a crate (or several), and dependencies point down only:
 
-- **Library crates** hold domain logic, types and APIs: no CLI parsing, no process
-  lifecycle, no config files, no UI rendering, no logging setup.
-- **Binary crates** wire things together: parse the command line, resolve settings once,
-  start logging, then hand off to the application layer.
+| Layer | Crate | Holds | Never |
+| ----- | ----- | ----- | ----- |
+| **Domain** | `<name>-core` (or `lib<name>`) | rules, types, state, algorithms | IO of any kind, UI, file formats, a clock |
+| **Use cases** | `<name>-app` | what a frontend does with the domain: load, run a session, save; IO on paths and values it is given; the **ports** frontends inject (`Clock`, ...) | parse a command line, read a config file, draw |
+| **Design system** | `<name>-tui-ui`, `<name>-gui-ui` ... | one per UI toolkit: the look and reusable widgets, taking plain values | know the domain: it never depends on the core or the use cases |
+| **Platform** (GUI) | `<name>-wayland` ... | the connection to a display server: surfaces, buffers, outputs, input events, behind ports | know the domain or the look |
+| **Frontends** | `<name>` (CLI), `<name>-tui`, `<name>-gui` ... | the binaries: command line, config, settings, logging, screens, input | hold domain rules or use-case logic |
+
+- **Headless first**: everything the project does runs without a UI, through the use
+  cases, so the command line, the tests and every frontend share it and behave the same. A
+  frontend only reads input and draws.
+- **A second frontend reuses, never copies**: loading, saving, a session's logic go in the
+  use-case layer the moment a second frontend (or a tool) needs them.
 - **Cross-cutting infrastructure** (logging, config loading, settings resolution) lives in
-  its own modules, never mixed into business logic or UI code.
+  its own modules of the binary, never mixed into domain or UI code.
+- Small projects merge layers they don't need yet (the use cases may live in `lib<name>`
+  until a second frontend exists), but never a design system with the domain, and never
+  domain rules in a frontend.
 
-Don't reach across layers: a UI module doesn't read environment variables, a library
-doesn't parse flags.
+Which crate may depend on which, and which may use the libraries that decide a terminal, a
+toolkit, a command line or a file format, is a rule table in
+[`docs/CRATES.md`](CRATES.md), checked by a gate (§11, §14). Don't reach across
+layers: a UI module doesn't read environment variables, a library doesn't parse flags.
 
 ### 1.2 Slim `main`
 
@@ -59,7 +98,8 @@ on a slimmer package.
 - Gate optional code at **module boundaries** with `#[cfg(feature = "...")]`; the module
   keeps the `mod.rs` + `tests.rs` layout, and its tests run only with the feature.
 - A feature that needs another says so: `b = ["a"]`.
-- The binary forwards library features: `extra = ["lib<name>/extra"]`.
+- A crate forwards the features of the crate below it: `extra = ["<name>-app/extra"]` in
+  a binary, `extra = ["<name>-core/extra"]` in the use cases.
 
 Everything must build, lint and test at **three levels**: `--no-default-features`
 (minimal), default, and `--all-features` (full). The gates (§11) run all three; a feature
@@ -74,8 +114,8 @@ README.md               # for users: what it is, install, usage, configuration
 CHANGELOG.md            # Keep a Changelog; every change adds a line under Unreleased
 Cargo.toml              # workspace: members, metadata, every dependency version, lints
 deny.toml               # licenses, advisories, bans, sources
-.github/workflows/      # build, lint, test (+codecov), doc, typos, deny (+daily), deploy (tags)
-scripts/                # gates.sh, stress.sh, coverage.sh, measure.py
+.github/workflows/      # build, lint (+crates), test (+codecov), doc, typos, deny (+daily), deploy (tags)
+scripts/                # gates.sh, check_crates.py, stress.sh, coverage.sh, measure.py
 examples/               # example config files, fixtures; each one tested (§7.5)
 docs/
   ARCHITECTURE.md       # this file
@@ -86,27 +126,36 @@ docs/
   templates/            # PLAN.md and AUDIT.md skeletons
 AGENTS.md, CLAUDE.md,   # optional: entry points for coding agents; the project doesn't
   .claude/              #   depend on them, delete them if unused
-lib<name>/              # library crate
-  src/
-    lib.rs              # module list and re-exports only
-    error/              # the crate's error type
-    <module>/
-      mod.rs
-      tests.rs
-<name>/                 # binary crate
-  src/
-    main.rs             # slim entry point (§1.2)
-    cli/                # argument definitions (clap)
-    config/             # TOML discovery, read, deserialize
-    settings/           # cli > config > defaults → Settings
-    logger/             # tracing subscriber setup
-    app/                # application logic; sees Settings only
-    ui/                 # interactive apps only (§4.1)
-  tests/                # integration tests: run the real binary (§7.3)
+crates/
+  README.md             # the crate rules: graph, table, owners (§14); checked by a gate
+  <name>-core/          # domain library (§1.1), each crate with its own README.md
+    src/
+      lib.rs            # module list and re-exports only
+      error/            # the crate's error type
+      <module>/
+        mod.rs
+        tests.rs
+  <name>-app/           # use cases and ports
+  <name>/               # the command line (binary)
+    src/
+      main.rs           # slim entry point (§1.2)
+      cli/              # argument definitions (clap)
+      config/           # TOML discovery, read, deserialize
+      settings/         # cli > config > defaults → Settings
+      logger/           # tracing subscriber setup
+      app/              # application logic; sees Settings only
+      commands/         # subcommand handlers, when there are several
+    tests/              # integration tests: run the real binary (§7.3)
+  <name>-tui-ui/        # a design system (§4.1): tokens/, atoms/, molecules/
+  <name>-tui/           # a UI frontend (binary, §4.1): the binary modules above, and
+    src/                #   ui/ (the loop, input), screens/, widgets/
 ```
 
-Shared dependency versions live in `[workspace.dependencies]`, the internal library
-included; crates use `name.workspace = true`. Every crate has `[lints] workspace = true`.
+Names are the project's: an existing `lib<name>` or `<name>-cli` keeps its name, as long as
+the layers stay apart. **This repository** keeps its crates at the root, not in `crates/`:
+§0 lists them. Shared dependency versions live in `[workspace.dependencies]`, the
+workspace's own crates included; crates use `name.workspace = true`. Every crate has
+`[lints] workspace = true`.
 
 ---
 
@@ -157,11 +206,76 @@ flowchart LR
 
 ## 4. User-facing binaries (CLI / TUI / GUI)
 
-### 4.1 UI code
+### 4.1 UI architecture
 
-All UI code lives under `ui/`, one file per element (`header.rs`, `status_bar.rs`, ...), with
-`tests.rs` alongside. Rendering, event handling and layout for a TUI or GUI belong there,
-not in `app/` or `main.rs`. `app/` coordinates domain logic and UI but doesn't render.
+An interactive frontend (TUI or GUI) is two crates over the use cases: a **design system**
+and the **frontend**. The rust template's TUI crates are a working example of every part
+below; a GUI follows the same shape with its toolkit.
+
+**The design system** (`<name>-tui-ui`): the look and the reusable widgets, with no domain
+logic. It depends on no workspace crate, only on its toolkit, and every widget takes plain
+values (strings, numbers, flags), so it is previewed and tested on its own. Three levels,
+each built only from those below it:
+
+| Level | Module | What |
+| ----- | ------ | ---- |
+| tokens | `tokens/` | colours, styles, spacing, type: the one place the look is set |
+| atoms | `atoms/<name>/` | one element each: a key hint, a meter, a label |
+| molecules | `molecules/<name>/` | atoms composed: a line of hints, a dialog |
+
+There is no bigger level: anything that knows the domain is a widget of the frontend. Paths
+name the level (`<name>_tui_ui::atoms::meter::Meter`); the crate root re-exports nothing.
+
+**The frontend** (`<name>-tui`): a binary with the modules of §4.2, plus:
+
+- `ui/`: the loop and input. The loop drives a `Screen` (bring it up to a time, hand it a
+  key) and draws through a function it is given. **The clock and the key source are
+  injected** (`Clock`, `Events`), so the loop runs in tests without a terminal or waiting
+  (§7.7). `input/` turns the toolkit's events into the few keys the screens read; only
+  presses count.
+- `screens/<name>/`: one whole screen (or overlay), Elm-like, in three parts:
+  - `mod.rs`: the screen's **state** and what keys do. No drawing.
+  - `view_model/`: a **pure** `build` from the state (and the use cases' values) to a plain
+    struct (`HomeVm`: strings, numbers, flags, widget props). All wording, formatting and
+    what's enabled is decided here, and tested here without a terminal.
+  - `view/`: a **pure** `draw` from that struct to the frame; it reads nothing else. Tested
+    with the toolkit's test backend (ratatui's `TestBackend`) from a view model built by
+    hand, so layout tests need no state.
+- `widgets/<name>/`: a piece of a screen that knows the domain, built from the design
+  system: `Props` (plain values), a pure `props(...)` from domain values, and `render`.
+- `app/`: checks for a terminal (or display), sets it up, runs the loop, restores it on
+  every path. Errors before the screen (bad config, missing files, no terminal) are
+  reported like the CLI's (§4.3), so scripts see them.
+
+Rules:
+
+- Screens and widgets **never call IO or the clock** directly: time comes into `update`,
+  data from the use cases. A frontend holds no domain rules: what the program does is the
+  same from every frontend and from the tests.
+- The frontend's logs go to a file (`--log-file`), never to the screen it draws on.
+- A screen's sketch (ASCII for a TUI) heads its `mod.rs`, so the code and its intended
+  look sit together.
+- A GUI frontend keeps toolkit-specific asset IO (fonts, images, sounds) in the frontend
+  or a crate of its own; domain data never goes through a toolkit's asset system, so the
+  headless parts never need the toolkit.
+
+**A GUI on a display protocol** (Wayland, X11), without a toolkit that owns the window:
+the protocol work is a **platform crate** of its own (`<name>-wayland`), a library that is
+neither the headless domain nor the frontend. It owns the connection, the surfaces and
+layer-shell roles, buffers and their pixels' memory, outputs and scaling, and turns input
+into plain events; it knows neither the domain nor the look. The design system
+(`<name>-gui-ui`) draws atoms and molecules from plain values onto a pixel canvas it is
+given (no surface, no protocol), so it is tested on an in-memory canvas. The frontend
+binary wires them: it gets events from the platform crate, runs its screens (state, view
+model, view) and has the view draw through the design system onto the platform's buffer.
+The platform crate's events and surfaces reach the screens through ports, so screens and
+the loop are tested without a compositor.
+
+```text
+<name> (frontend: screens, widgets, loop) ──> <name>-gui-ui (look) ──> canvas library
+       │                                └──> <name>-wayland (platform) ──> wayland-client
+       └──> lib<name> / <name>-app (headless)
+```
 
 ### 4.2 Modules
 
@@ -171,9 +285,11 @@ not in `app/` or `main.rs`. `app/` coordinates domain logic and UI but doesn't r
 | `config/`   | TOML discovery, read, deserialize                            |
 | `settings/` | Merge cli + config + defaults → `Settings`                   |
 | `logger/`   | `tracing` subscriber from `Settings`                         |
-| `app/`      | The application: state, orchestration, I/O; writes to a `Write` it's given |
-| `ui/`       | Interactive rendering and input                              |
+| `app/`      | The application: runs the use cases; writes to a `Write` it's given |
 | `commands/` | Subcommand handlers, one sub-folder each, when there are several |
+| `ui/`       | UI frontends: the loop and `input/` (§4.1)                   |
+| `screens/`  | UI frontends: one folder per screen, `mod.rs` + `view_model/` + `view/` (§4.1) |
+| `widgets/`  | UI frontends: domain-aware widgets, `Props` + `props` + `render` (§4.1) |
 
 ### 4.3 Output and exit codes
 
@@ -201,6 +317,7 @@ Use the **`tracing`** ecosystem.
 - `logger/` installs the subscriber once, from `Settings`, writing to stderr.
 - Libraries emit events and spans; they never install subscribers.
 - `println!` is for program output only, never for diagnostics.
+- A UI frontend logs to a file only: the screen has no room for logs.
 - Levels: `error` (the operation failed), `warn` (suspicious, continuing), `info` (what
   happens), `debug` (how), `trace` (everything). Put identifiers and counts in fields.
 - Never log secrets: tokens and keys are wrapped in a type whose `Debug`/`Display` redact.
@@ -271,6 +388,32 @@ defaults, fixtures are used by the tests that need them.
 public API and every error path get tests. Coverage shouldn't drop; there's no percentage
 target for its own sake.
 
+### 7.7 Fakes at ports, no mock library
+
+What a test can't use for real (time, input, a terminal, a disk, a network) sits behind a
+port: a small trait or a value the code takes. Tests give it a **hand-written fake** that
+behaves like the real thing: `ManualClock` for `Clock`, scripted keys for `Events`,
+ratatui's `TestBackend` for the terminal, an in-memory database, a temp dir, a local mock
+server. No mock library (`mockall` and the like): expectations on calls pin how the code
+works inside, so every refactor breaks them while the behaviour is unchanged. Assert on
+results and state instead. Fakes shared by a crate's tests live in its `testing.rs`
+(`#[cfg(test)]`); a fake other crates' tests need (`ManualClock`) is public in the crate
+that owns the port.
+
+### 7.8 UI tests
+
+A UI is tested at each layer, never only through the screen:
+
+| What | How |
+| ---- | --- |
+| What a screen says and enables | its view model, from a state built in the test; no terminal |
+| How it's laid out | its view, from a view model built by hand, on the test backend |
+| What keys do | the screen's state: a key in, the state or the use case's result out |
+| The loop | scripted keys and a manual clock; no waiting |
+| The binary | run without a terminal: errors before the screen and the "needs a terminal" exit (§7.4) |
+
+The design system's atoms and molecules are tested on their own, on a buffer.
+
 ---
 
 ## 8. Robustness and security
@@ -337,7 +480,8 @@ Recurring defects found by audits of projects built this way. Check new code aga
 
 Use the latest stable release of every dependency; versions live in
 `[workspace.dependencies]` as the major version (`"1"`, or `"0.30"` before 1.0);
-Cargo.lock pins the exact one. Cargo's default release profile is used. Dependabot proposes updates weekly; apply them once CI passes.
+Cargo.lock pins the exact one. Cargo's default release profile is used. Dependabot
+proposes updates weekly; apply them once CI passes.
 
 ### 10.2 Active crates only
 
@@ -369,6 +513,7 @@ run the same commands in CI.
 | ---- | ------- |
 | Formatting | `cargo fmt --all -- --check` |
 | Spelling | `typos` |
+| Crate rules ([docs/CRATES.md](CRATES.md)) | `python3 scripts/check_crates.py` |
 | Licenses, advisories, sources | `cargo deny check` |
 | Clippy ×3 levels | `cargo clippy --workspace --all-targets <level> -- -D warnings` |
 | Tests ×3 levels | `cargo test --workspace <level>` |
@@ -391,7 +536,8 @@ advisory, a new clippy lint), fix it in its own commit first.
 
 Docs are part of the change that makes them true:
 
-- **README.md**: what the program does, install, usage, configuration, exit codes.
+- **README.md**: what the program does, install, usage, configuration, exit codes. Each
+  crate's own README says what it is for, what it may depend on, and how to use it.
 - **CHANGELOG.md**: every user-visible change gets a line under `## [Unreleased]`, in
   Added / Changed / Deprecated / Removed / Fixed / Security. Write for users: what changed
   for them, not which function. No release date until the release is tagged.
@@ -406,7 +552,7 @@ Docs are part of the change that makes them true:
 ## 13. Versioning
 
 - Semantic versioning. Before 1.0, a breaking change bumps the minor version.
-- One version for the workspace, in `[workspace.package]` and in the internal crate's
+- One version for the workspace, in `[workspace.package]` and in each workspace crate's
   `[workspace.dependencies]` entry.
 - The version is bumped in its own commit before tagging; pushing a `v*` tag runs
   `.github/workflows/deploy.yml`.
@@ -417,21 +563,37 @@ Docs are part of the change that makes them true:
 
 | Layer | Responsibility | Typical dependencies |
 | ----- | -------------- | -------------------- |
-| **Library** | Domain types, algorithms, protocols, I/O on paths it's given | `thiserror`, `tracing` (events), `serde` if needed |
-| **Binary** | CLI, config, settings, logging, app wiring, UI | the library, `clap`, `toml`, `dirs`, `tracing-subscriber`, UI crates |
+| **Domain** | Types, rules, state, algorithms, protocols; no IO | `thiserror`, `tracing` (events), `serde` (derive only) if needed |
+| **Use cases** | What frontends do with the domain; IO on paths it's given; ports | the domain, `thiserror`, `tracing`, format and backend crates it owns |
+| **Design system** | The look and reusable widgets of one toolkit | the toolkit (`ratatui`) or a canvas library only |
+| **Platform** (GUI) | A display protocol: connection, surfaces, buffers, input as events | the protocol's crates (`wayland-client`, `smithay-client-toolkit`) only |
+| **Frontend** | CLI, config, settings, logging, wiring; for a UI the loop, screens, widgets | the use cases, its design system, `clap`, `toml`, `dirs`, `tracing-subscriber` |
+
+[`docs/CRATES.md`](CRATES.md) is the rule: the
+graph, a table of what each crate may depend on (workspace crates, those its tests add, and the **restricted
+libraries**: those that decide a terminal, a toolkit, a command line or a file format), and
+who owns what. `scripts/check_crates.py` fails the gates on any manifest that breaks it, or
+on a diagram that disagrees with the table. A new crate or edge lands there first, with the
+user's agreement.
 
 Forbidden crossings:
 
-- Libraries don't depend on `clap`, UI frameworks or subscriber setup, and don't read
-  config files or environment variables.
-- `app/` and `ui/` don't parse the command line or read config files.
-- Library tests don't need the binary.
+- Libraries don't depend on `clap`, UI toolkits or subscriber setup, and don't read config
+  files or environment variables.
+- The domain does no IO; the design system never sees the domain or the use cases; a
+  platform crate never sees the domain or the look.
+- `app/`, `ui/`, `screens/` and `widgets/` don't parse the command line or read config
+  files.
+- Library tests don't need a binary.
 
 ---
 
 ## 15. Checklist for every change
 
 - [ ] Modules are folders with `mod.rs` + `tests.rs`; `main.rs` stays slim.
+- [ ] Code sits in its layer (§1.1); `docs/CRATES.md` allows every dependency.
+- [ ] UI: screens are state + view model + view, widgets are props + render, built from
+      the design system; no IO or clock in them (§4.1).
 - [ ] Only `Settings` passes below the resolver; config structs deny unknown fields.
 - [ ] Optional capabilities are features; all three levels pass.
 - [ ] Errors name their input; nothing panics on input (§6, §8).

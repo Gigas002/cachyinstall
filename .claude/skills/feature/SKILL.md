@@ -9,10 +9,12 @@ Follow `docs/agents/WORKFLOW.md` phases 0, 2, 3, 4, 5 and 8. Read it, with
 `docs/ARCHITECTURE.md`.
 
 1. Orient: `git status`, `git log`, `docs/PLAN.md` if present, `scripts/gates.sh` once.
-2. Clarify only what changes what the user gets; otherwise decide and record in
-   `docs/DECISIONS.md`.
+2. Clarify before building, in the QA selector (AGENTS.md rule 9), all at once: what
+   changes what the user gets, anything you are unsure of, any change with several
+   reasonable implementations. Decide the rest and record it in `docs/DECISIONS.md`.
 3. Add a milestone to `docs/PLAN.md` (create it from `docs/templates/PLAN.md` if missing):
-   interface changes, modules touched, Cargo feature if the capability is optional, steps.
+   interface changes, modules touched and their layer (`docs/CRATES.md`), screens with
+   sketches for UI work, Cargo feature if the capability is optional, steps.
 4. Build step by step: tests first, implement, README/examples/CHANGELOG, gates, stress new
    tests, measure if it touches a hot path, commit, tick Progress.
 5. Verify by running the release binary in a scratch HOME, as the README says to use it.

@@ -1,6 +1,6 @@
 ---
 name: new-project
-description: Build a new application or library from this Rust template, starting from a one-line idea, asking the license first ("I want an app that does X", "make me a CLI for Y", "a library to parse Z"). Bootstraps the project with scripts/init.sh, asks the few decisions that are the user's, writes docs/PLAN.md, implements it step by step with tests and quality gates, verifies it by hand, audits it, and prepares the release.
+description: Build a new application or library from this Rust template, starting from a one-line idea, asking the license and the UI first (in the QA selector) ("I want an app that does X", "make me a CLI for Y", "a library to parse Z"). Bootstraps the project with scripts/init.sh, asks the few decisions that are the user's, writes docs/PLAN.md, implements it step by step with tests and quality gates, verifies it by hand, audits it, and prepares the release.
 ---
 
 # New project
@@ -11,14 +11,16 @@ Follow `docs/agents/WORKFLOW.md`, phases 0 to 8, in order. Read it now, with
 Checklist:
 
 1. Orient: `git status`, `git log`, `scripts/gates.sh` once.
-2. License: ask the user first (MIT, `MIT OR Apache-2.0`, Apache-2.0, MPL-2.0,
-   GPL-3.0-only, or any SPDX expression) and wait for the answer; never pick one yourself.
-3. Bootstrap: `scripts/init.sh <name> --description "<line>" --license "<SPDX>"` (for a
-   library only, then delete `<name>/` and its entries); for anything but MIT, put the
-   license's official text in `LICENSE`; gates, commit.
-4. Clarify: one batch of questions, only for decisions that are the user's (interface,
-   scope, platforms, external effects), each with a recommendation. Skip if the request is
-   clear; record the rest in `docs/DECISIONS.md`.
+2. Ask first, in the QA selector (AGENTS.md rule 9: options with pros and cons, the
+   recommended one first), all in one batch: the license (MIT, `MIT OR Apache-2.0`,
+   Apache-2.0, MPL-2.0, GPL-3.0-only, or any SPDX expression), the UI (`--ui tui` or
+   `none`), and the phase 2 decisions (interface, screens, scope, platforms, external
+   effects). Wait for the answers; never pick these yourself.
+3. Bootstrap: `scripts/init.sh <name> --ui <tui|none> --description "<line>" --license
+   "<SPDX>"` (for a library only, `--ui none`, then delete `crates/<name>/` and its
+   entries); for anything but MIT, put the license's official text in `LICENSE`; gates,
+   commit.
+4. Record the engineering choices you made in `docs/DECISIONS.md`.
 5. Plan: `docs/PLAN.md` from `docs/templates/PLAN.md`; commit; summarise it to the user;
    continue.
 6. Build: per step, tests first, implement, docs + CHANGELOG, `scripts/gates.sh`,

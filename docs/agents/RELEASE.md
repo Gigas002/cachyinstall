@@ -9,16 +9,18 @@ asks for that.
 Semantic versioning. Before 1.0: a breaking change (CLI, config format, library API) bumps
 the minor version (`0.3.0` → `0.4.0`), anything else the patch.
 
-The version appears in two places; change both:
+The version appears in `[workspace.package]` and in each workspace crate's entry of
+`[workspace.dependencies]`; change them all:
 
 ```toml
 # Cargo.toml
 [workspace.package]
 version = "0.4.0"
 
-# <name>/Cargo.toml
-[dependencies]
-lib<name> = { path = "../lib<name>", version = "0.4.0" }
+[workspace.dependencies]
+<name>-core = { path = "crates/<name>-core", version = "0.4.0" }
+<name>-app = { path = "crates/<name>-app", version = "0.4.0" }
+# ... every crate listed there
 ```
 
 Then `cargo build` (which updates `Cargo.lock`), `scripts/gates.sh`, and commit
@@ -53,8 +55,9 @@ git push origin v0.4.0
 
 1. Builds, strips and archives each crate in `BINARY_CRATES` (x86_64 Linux).
 2. Creates the GitHub release with the archives and generated release notes.
-3. Publishes each crate in `PUBLISH_CRATES`, in that order, to crates.io
-   (`CARGO_REGISTRY_TOKEN`).
+3. Publishes each crate in `PUBLISH_CRATES`, in that order (dependencies first:
+   [`docs/CRATES.md`](../CRATES.md)'s graph from the bottom up), to crates.io
+   (`CARGO_REGISTRY_TOKEN`). A crate with `publish = false` is left out of the list.
 
 `workflow_dispatch` builds the archives without releasing, to try the pipeline.
 

@@ -8,7 +8,7 @@ description: Prepare a release of a project made from this Rust template - versi
 Follow `docs/agents/RELEASE.md`.
 
 1. Pick the version (semver; before 1.0 a breaking change bumps the minor).
-2. Bump the version (root `Cargo.toml` and the binary's dependency on the library), `cargo build`, gates, commit
+2. Bump the version (root `Cargo.toml`: `[workspace.package]` and every workspace crate in `[workspace.dependencies]`), `cargo build`, gates, commit
    `chore: bump crates to X.Y.Z`.
 3. Review `CHANGELOG.md`'s `## [Unreleased]` section as a user would; keep the heading
    (no date: the maintainer sets it).
