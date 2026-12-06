@@ -20,7 +20,7 @@ flowchart TD
         cachyinstall[cachyinstall]
     end
     subgraph l1 [Design system: no domain logic]
-        cachyinstall_tui_ui[cachyinstall-tui-ui: planned]
+        cachyinstall_tui_ui[cachyinstall-tui-ui]
     end
     subgraph l2 [Domain and use cases]
         libcachyinstall[libcachyinstall]
@@ -58,7 +58,7 @@ flowchart TD
 | Crate | Layer | Owns | Never |
 | ----- | ----- | ---- | ----- |
 | `libcachyinstall` | Domain and use cases | The installer: answers, the plan, disks and bcachefs, mkfs, pacman, stages and the runner; headless | the terminal, argument parsing |
-| `cachyinstall-tui-ui` (planned) | Design system | The terminal's look: `tokens/` (the theme), `atoms/`, `molecules/`, from plain values | domain types; it never depends on a workspace crate |
+| `cachyinstall-tui-ui` | Design system | The terminal's look: `tokens/` (the theme), `atoms/`, `molecules/`, from plain values | domain types; it never depends on a workspace crate |
 | `cachyinstall` | Frontend | The binary: cli, config, settings, logger, and behind `tui` the terminal UI: screens (state, view model, view) and widgets | installer logic |
 
 **Headless first**: everything cachyinstall does runs without a UI, so every frontend and the

@@ -13,7 +13,7 @@ env:
   CARGO_TERM_COLOR: always
   # Crates to build, and to publish in dependency order.
   BINARY_CRATES: '["cachyinstall"]'
-  PUBLISH_CRATES: '["libcachyinstall", "cachyinstall"]'
+  PUBLISH_CRATES: '["libcachyinstall", "cachyinstall-tui-ui", "cachyinstall"]'
 
 jobs:
   configure:

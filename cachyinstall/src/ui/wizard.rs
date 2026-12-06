@@ -87,13 +87,8 @@ pub const REQUIRED: &str = "required";
 /// Single-choice lists longer than this are shown as a grid.
 const GRID_FROM: usize = 24;
 
-/// Columns of a grid picker on a screen `width` wide: as many cells of the longest
-/// option as fit in the popup.
-pub fn grid_columns(options: &[String], width: u16) -> usize {
-    let cell = options.iter().map(|o| o.chars().count()).max().unwrap_or(1) + 2;
-    let inner = usize::from(width.saturating_sub(6));
-    (inner / cell.max(1)).max(1)
-}
+/// Columns of a grid picker on a screen `width` wide.
+pub use cachyinstall_tui_ui::molecules::grid::columns as grid_columns;
 
 impl Picker {
     /// Indexes into `options` that match the filter.

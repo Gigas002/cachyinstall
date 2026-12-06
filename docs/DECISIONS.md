@@ -375,3 +375,17 @@ weekly pull request, and every GitHub Actions update into another. **Why**: one 
 request a week to review, and the lockfile moves as a whole. **Alternatives**: majors in
 pull requests of their own (more pull requests). **Cost**: a major that breaks the build
 holds the whole group until it's fixed in that pull request.
+
+### The design system: what it holds
+
+**Decision** (2026-12-06): `cachyinstall-tui-ui` holds the theme (five colours as `Tone`s,
+the highlight and the three bars), the atoms every page shares (the titled block, centred
+and overlay areas, truncation and word wrapping, the `[x]`/`(*)`/step markers, the
+one-line hint, status, prompt, key bar and key–value row) and the molecules built from
+them (title bar, menu, form row, dialog, text view, list popup, grid, with the grid's
+column count). What the rows say (catalog tags, the summary's facts, log line colours by
+their prefix) stays in the binary: it reads installer types. **Why**: the template's
+design-system layer (ARCHITECTURE.md §4.1), with nothing of the installer in it.
+**Alternatives**: a molecule per page (the packages panes, the progress page): they would
+take the catalog's or the runner's types, or a copy of them.
+

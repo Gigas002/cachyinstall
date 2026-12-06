@@ -10,10 +10,11 @@ repository.workspace = true
 [features]
 default = ["tui"]
 # The interactive installer.
-tui = ["dep:ratatui"]
+tui = ["dep:ratatui", "dep:cachyinstall-tui-ui"]
 
 [dependencies]
 libcachyinstall.workspace = true
+cachyinstall-tui-ui = { workspace = true, optional = true }
 
 clap.workspace = true
 dirs.workspace = true

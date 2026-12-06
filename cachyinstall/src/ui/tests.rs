@@ -585,16 +585,6 @@ fn install_screen_shows_the_log_tail() {
 }
 
 #[test]
-fn wrap_words_wraps() {
-    assert_eq!(
-        render::wrap_words("a bb ccc dddd", 6),
-        ["a bb", "ccc", "dddd"]
-    );
-    assert_eq!(render::wrap_words("", 5), [""]);
-    assert_eq!(render::wrap_words("toolongword x", 4), ["toolongword", "x"]);
-}
-
-#[test]
 fn ext4_and_xfs_take_their_own_extra_mkfs_arguments() {
     use libcachyinstall::answers::Filesystem;
     let mut w = ready();

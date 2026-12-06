@@ -1,0 +1,16 @@
+[package]
+name = "cachyinstall-tui-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "cachyinstall's terminal design system: tokens, atoms, molecules; no installer logic"
+keywords.workspace = true
+repository.workspace = true
+readme = "README.md"
+categories = ["command-line-utilities"]
+
+[dependencies]
+ratatui.workspace = true
+
+[lints]
+workspace = true

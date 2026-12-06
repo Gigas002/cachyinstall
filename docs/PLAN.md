@@ -186,7 +186,7 @@ versions, majors included; dependabot groups all updates into one pull request.
 
 - [x] 7.1 Dependencies updated, dependabot grouped (2154248).
 - [x] 7.2 Workspace lints (`missing_docs`); crate READMEs.
-- [ ] 7.3 `cachyinstall-tui-ui`: tokens, atoms, molecules, each tested on its own; the views
+- [x] 7.3 `cachyinstall-tui-ui`: tokens, atoms, molecules, each tested on its own; the views
       draw with it. Done when the captures are identical.
 - [ ] 7.4 The loop with its ports in `ui/`, `screens/wizard` as state + view model + view,
       `widgets/`, the fakes. Done when the captures are identical.
@@ -256,4 +256,8 @@ versions, majors included; dependabot groups all updates into one pull request.
   unticked, NetworkManager's `wifi.backend=iwd` as a ticked catalog item. Checked with a
   unit test and the dry-run plan; not run in a VM with Wi-Fi hardware.
 - [x] 7.1 (2154248): lockfile only; every direct dependency was on its latest major.
-- [x] 7.2: `missing_docs` warns; no item was undocumented. A README per crate.
+- [x] 7.2 916006f: `missing_docs` warns; no item was undocumented. A README per crate.
+- [x] 7.3: `cachyinstall-tui-ui` with tokens (`Tone`, the bars), atoms (titled block,
+  centred and overlay areas, truncate and wrap, markers, one-line messages) and molecules
+  (title bar, menu, form row, dialog, text view, list popup, grid), 24 tests; render.rs
+  draws with it; the grid's column count moved there. The 11550 captures are identical.

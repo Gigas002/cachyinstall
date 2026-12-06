@@ -1,31 +1,32 @@
 //! Drawing. Only the 16 basic colours and ASCII markers, so it looks the same on the
 //! Linux console as in a terminal emulator.
 
+use cachyinstall_tui_ui::atoms::block::titled as block;
+use cachyinstall_tui_ui::atoms::lines;
+use cachyinstall_tui_ui::atoms::marker::{self, Progress};
+use cachyinstall_tui_ui::atoms::popup::overlay;
+use cachyinstall_tui_ui::atoms::text::{truncate, wrap_words};
+use cachyinstall_tui_ui::molecules::dialog::Dialog;
+use cachyinstall_tui_ui::molecules::form_row::{Row, form_row};
+use cachyinstall_tui_ui::molecules::grid::{self, Grid};
+use cachyinstall_tui_ui::molecules::list_popup::ListPopup;
+use cachyinstall_tui_ui::molecules::menu::{Entry, Menu};
+use cachyinstall_tui_ui::molecules::text_view::TextView;
+use cachyinstall_tui_ui::molecules::title_bar::TitleBar;
+use cachyinstall_tui_ui::tokens::theme::{self, Tone};
 use libcachyinstall::answers::{Layout as DiskLayout, RootLogin};
 use libcachyinstall::catalog::{Choice, ItemRef};
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::style::{Color, Modifier, Style};
+use ratatui::style::Style;
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, Borders, Clear, List, ListItem, ListState, Paragraph, Wrap};
+use ratatui::widgets::{List, ListItem, ListState, Paragraph, Wrap};
 
 use super::fields::{Field, Kind, Page};
-use super::wizard::{EditTarget, Picker, Popup, REQUIRED, StepState, Wizard, grid_columns};
-
-const ACCENT: Color = Color::Cyan;
-const WARN: Color = Color::Yellow;
-const BAD: Color = Color::Red;
-const GOOD: Color = Color::Green;
-const DIM: Color = Color::DarkGray;
+use super::wizard::{EditTarget, Picker, Popup, REQUIRED, StepState, Wizard};
 
 fn hl() -> Style {
-    Style::new().fg(Color::Black).bg(ACCENT)
-}
-
-fn block(title: &str) -> Block<'_> {
-    Block::new()
-        .borders(Borders::ALL)
-        .title(format!(" {title} "))
+    theme::highlight()
 }
 
 /// Draws the whole screen.
@@ -36,31 +37,19 @@ pub fn draw(f: &mut Frame, w: &Wizard) {
         Constraint::Length(2),
     ])
     .areas(f.area());
-    let mode = if w.session.demo {
-        Span::styled(
-            " DEMO: fake disks, nothing runs ",
-            Style::new().fg(Color::Black).bg(WARN),
-        )
+    let badge = if w.session.demo {
+        Some("DEMO: fake disks, nothing runs")
     } else if w.session.dry_run {
-        Span::styled(
-            " DRY RUN: the plan is printed, nothing runs ",
-            Style::new().fg(Color::Black).bg(WARN),
-        )
+        Some("DRY RUN: the plan is printed, nothing runs")
     } else {
-        Span::raw("")
+        None
     };
     f.render_widget(
-        Paragraph::new(Line::from(vec![
-            Span::styled(
-                " cachyinstall ",
-                Style::new()
-                    .fg(Color::Black)
-                    .bg(ACCENT)
-                    .add_modifier(Modifier::BOLD),
-            ),
-            Span::raw(" minimal CachyOS  "),
-            mode,
-        ])),
+        TitleBar {
+            name: "cachyinstall",
+            tagline: "minimal CachyOS",
+            badge,
+        },
         top,
     );
     let [side, main] =
@@ -79,21 +68,26 @@ pub fn draw(f: &mut Frame, w: &Wizard) {
 }
 
 fn draw_sidebar(f: &mut Frame, w: &Wizard, area: Rect) {
-    let items: Vec<ListItem> = Page::ALL
+    let entries = Page::ALL
         .iter()
         .map(|p| {
-            let marker = if *p == w.page { ">" } else { " " };
-            let style = if *p == w.page {
-                hl()
+            let entry = if *p == w.page {
+                Entry::Current
             } else if *p == Page::Install && w.install.is_none() {
-                Style::new().fg(DIM)
+                Entry::Closed
             } else {
-                Style::new()
+                Entry::Plain
             };
-            ListItem::new(format!("{marker} {}", p.name())).style(style)
+            (p.name(), entry)
         })
         .collect();
-    f.render_widget(List::new(items).block(block("Steps")), area);
+    f.render_widget(
+        Menu {
+            title: "Steps",
+            entries,
+        },
+        area,
+    );
 }
 
 fn intro(w: &Wizard) -> Vec<Line<'static>> {
@@ -111,13 +105,13 @@ fn intro(w: &Wizard) -> Vec<Line<'static>> {
                 v.push(t(""));
                 v.push(Line::from(vec![
                     Span::raw("Network: "),
-                    Span::styled(w.network.clone(), Style::new().fg(ACCENT)),
+                    Span::styled(w.network.clone(), Tone::Accent.style()),
                 ]));
             }
             if !w.session.hardware.uefi {
                 v.push(Line::styled(
                     "This machine did not boot in UEFI mode: the installer needs UEFI.",
-                    Style::new().fg(BAD),
+                    Tone::Bad.style(),
                 ));
             }
             v
@@ -135,25 +129,16 @@ fn intro(w: &Wizard) -> Vec<Line<'static>> {
 }
 
 fn field_line(fld: &Field, selected: bool, width: usize) -> ListItem<'static> {
-    if fld.kind == Kind::Heading {
-        return ListItem::new(Line::styled(
-            format!("-- {} --", fld.label),
-            Style::new().fg(ACCENT).add_modifier(Modifier::BOLD),
-        ));
-    }
-    let label_w = 26.min(width / 2);
-    let value = match &fld.kind {
-        Kind::Choice { options, .. } if options.len() > 1 => format!("< {} >", fld.value),
-        Kind::Button => format!("[ {} ]", fld.label),
-        _ => fld.value.clone(),
+    let row = match &fld.kind {
+        Kind::Heading => Row::Heading(&fld.label),
+        Kind::Button => Row::Button(&fld.label),
+        kind => Row::Value {
+            label: &fld.label,
+            value: &fld.value,
+            cycles: matches!(kind, Kind::Choice { options, .. } if options.len() > 1),
+        },
     };
-    let text = if fld.kind == Kind::Button {
-        value
-    } else {
-        format!("{:<label_w$} {value}", fld.label)
-    };
-    let style = if selected { hl() } else { Style::new() };
-    ListItem::new(text).style(style)
+    form_row(&row, selected, width)
 }
 
 fn draw_form(f: &mut Frame, w: &Wizard, area: Rect, intro: &[Line<'static>]) {
@@ -181,25 +166,6 @@ fn draw_form(f: &mut Frame, w: &Wizard, area: Rect, intro: &[Line<'static>]) {
     f.render_stateful_widget(List::new(items), list, &mut state);
 }
 
-/// Words of `text` in lines of at most `width` columns (a longer word gets its own line).
-pub fn wrap_words(text: &str, width: usize) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut line = String::new();
-    for word in text.split_whitespace() {
-        if !line.is_empty() && line.chars().count() + 1 + word.chars().count() > width {
-            out.push(std::mem::take(&mut line));
-        }
-        if !line.is_empty() {
-            line.push(' ');
-        }
-        line.push_str(word);
-    }
-    if !line.is_empty() || out.is_empty() {
-        out.push(line);
-    }
-    out
-}
-
 const KEY_W: usize = 14;
 
 fn summary_lines(w: &Wizard, width: usize) -> Vec<Line<'static>> {
@@ -208,15 +174,8 @@ fn summary_lines(w: &Wizard, width: usize) -> Vec<Line<'static>> {
     let value_w = width.saturating_sub(KEY_W).max(10);
     let kv = |v: &mut Vec<Line<'static>>, k: &str, val: String| {
         for (i, part) in wrap_words(&val, value_w).into_iter().enumerate() {
-            let key = if i == 0 {
-                format!("{k:<KEY_W$}")
-            } else {
-                " ".repeat(KEY_W)
-            };
-            v.push(Line::from(vec![
-                Span::styled(key, Style::new().fg(ACCENT)),
-                Span::raw(part),
-            ]));
+            let key = if i == 0 { k } else { "" };
+            v.push(lines::key_value(key, KEY_W, part));
         }
     };
     let l = &a.locale;
@@ -296,11 +255,11 @@ fn summary_lines(w: &Wizard, width: usize) -> Vec<Line<'static>> {
     v.push(Line::from(""));
     let problems = w.problems();
     if problems.is_empty() {
-        v.push(Line::styled("Ready to install.", Style::new().fg(GOOD)));
+        v.push(Line::styled("Ready to install.", Tone::Good.style()));
     } else {
         v.push(Line::styled(
             format!("{} problem(s) to fix first:", problems.len()),
-            Style::new().fg(BAD),
+            Tone::Bad.style(),
         ));
         for p in problems {
             for (i, part) in wrap_words(&p, width.saturating_sub(4).max(10))
@@ -308,7 +267,7 @@ fn summary_lines(w: &Wizard, width: usize) -> Vec<Line<'static>> {
                 .enumerate()
             {
                 let lead = if i == 0 { "  - " } else { "    " };
-                v.push(Line::styled(format!("{lead}{part}"), Style::new().fg(BAD)));
+                v.push(Line::styled(format!("{lead}{part}"), Tone::Bad.style()));
             }
         }
     }
@@ -358,7 +317,7 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
             let style = if i == p.category && !p.on_items && !filtering {
                 hl()
             } else if i == p.category {
-                Style::new().add_modifier(Modifier::BOLD)
+                Tone::Plain.strong()
             } else {
                 Style::new()
             };
@@ -391,10 +350,8 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
             let mark = match (cat.id == REQUIRED || item.locked, cat.is_choice(item), on) {
                 (true, ..) if cat.id == REQUIRED && item.repo_packages().is_empty() => "[-]",
                 (true, ..) => "[#]",
-                (false, true, true) => "(*)",
-                (false, true, false) => "( )",
-                (false, false, true) => "[x]",
-                (false, false, false) => "[ ]",
+                (false, true, on) => marker::radio(on),
+                (false, false, on) => marker::check(on),
             };
             let mut tags = String::new();
             if !item.aur.is_empty() {
@@ -436,13 +393,13 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
                 hl()
             } else if item.locked {
                 // Greyed: nothing to change.
-                Style::new().fg(DIM)
+                Tone::Dim.style()
             } else {
                 Style::new()
             };
             ListItem::new(Line::from(vec![
                 Span::raw(format!("{mark} {name}")),
-                Span::styled(tags, Style::new().fg(WARN)),
+                Span::styled(tags, Tone::Warning.style()),
             ]))
             .style(style)
         })
@@ -484,13 +441,13 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
             if item.locked {
                 lines.push(Line::styled(
                     "Always installed: the base system depends on it, so it can't be unpicked",
-                    Style::new().fg(DIM),
+                    Tone::Dim.style(),
                 ));
             } else if !item.why.is_empty() {
                 let on = if item.selected { "On" } else { "Off" };
                 lines.push(Line::styled(
                     format!("{on} by default: {}", item.why),
-                    Style::new().fg(ACCENT),
+                    Tone::Accent.style(),
                 ));
             }
             if !item.superseded_by.is_empty() {
@@ -511,7 +468,7 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
                     .collect();
                 lines.push(Line::styled(
                     format!("superseded by: {}", by.join(", ")),
-                    Style::new().fg(DIM),
+                    Tone::Dim.style(),
                 ));
             }
             if !item.members.is_empty() {
@@ -520,7 +477,7 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
                         "Installs {} packages, listed under it: picked, they come as its dependencies",
                         item.members.len()
                     ),
-                    Style::new().fg(DIM),
+                    Tone::Dim.style(),
                 ));
             }
             for m in cat.metas_of(&item.id) {
@@ -531,24 +488,24 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
                 };
                 lines.push(Line::styled(
                     format!("Part of {} ({state})", m.display_name()),
-                    Style::new().fg(DIM),
+                    Tone::Dim.style(),
                 ));
             }
             if item.gui && !picked {
                 lines.push(Line::styled(
                     "Recommended with a graphical session",
-                    Style::new().fg(DIM),
+                    Tone::Dim.style(),
                 ));
             }
             if w.config_edited(item) {
                 lines.push(Line::styled(
                     "Config edited: the edited copy is installed (C drops it)",
-                    Style::new().fg(ACCENT),
+                    Tone::Accent.style(),
                 ));
             } else if !item.dotfiles.is_empty() {
                 lines.push(Line::styled(
                     "c opens its files, fitted to this machine, in an editor",
-                    Style::new().fg(DIM),
+                    Tone::Dim.style(),
                 ));
             }
         }
@@ -567,7 +524,7 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
         if !pk.is_empty() {
             lines.push(Line::styled(
                 format!("packages: {}", pk.join(" ")),
-                Style::new().fg(DIM),
+                Tone::Dim.style(),
             ));
         }
         if !item.services.is_empty() || !item.user_services.is_empty() {
@@ -575,7 +532,7 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
             s.extend(item.user_services.iter().map(|u| format!("{u} (user)")));
             lines.push(Line::styled(
                 format!("enables: {}", s.join(" ")),
-                Style::new().fg(DIM),
+                Tone::Dim.style(),
             ));
         }
     } else if let Some(cat) = shown.get(p.category) {
@@ -585,14 +542,14 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
     if !extra.is_empty() {
         lines.push(Line::styled(
             format!("extra packages: {}", extra.join(" ")),
-            Style::new().fg(ACCENT),
+            Tone::Accent.style(),
         ));
     }
     let extra_aur = &w.session.answers.packages.extra_aur;
     if !extra_aur.is_empty() {
         lines.push(Line::styled(
             format!("extra AUR packages: {}", extra_aur.join(" ")),
-            Style::new().fg(ACCENT),
+            Tone::Accent.style(),
         ));
     }
     f.render_widget(
@@ -603,16 +560,6 @@ fn draw_packages(f: &mut Frame, w: &Wizard, area: Rect) {
     );
 }
 
-fn truncate(s: &str, n: usize) -> String {
-    if s.chars().count() <= n {
-        s.to_owned()
-    } else {
-        let mut t: String = s.chars().take(n.saturating_sub(1)).collect();
-        t.push('~');
-        t
-    }
-}
-
 fn draw_install(f: &mut Frame, w: &Wizard, area: Rect) {
     let Some(i) = &w.install else { return };
     let [left, right] =
@@ -621,12 +568,12 @@ fn draw_install(f: &mut Frame, w: &Wizard, area: Rect) {
         .steps
         .iter()
         .map(|(t, s)| {
-            let (m, st) = match s {
-                StepState::Waiting => ("[ ]", Style::new().fg(DIM)),
-                StepState::Running => ("[>]", Style::new().fg(ACCENT).add_modifier(Modifier::BOLD)),
-                StepState::Done => ("[x]", Style::new().fg(GOOD)),
-                StepState::Failed => ("[!]", Style::new().fg(BAD).add_modifier(Modifier::BOLD)),
-            };
+            let (m, st) = marker::progress(match s {
+                StepState::Waiting => Progress::Waiting,
+                StepState::Running => Progress::Running,
+                StepState::Done => Progress::Done,
+                StepState::Failed => Progress::Failed,
+            });
             ListItem::new(format!("{m} {}", truncate(t, 36))).style(st)
         })
         .collect();
@@ -644,15 +591,15 @@ fn draw_install(f: &mut Frame, w: &Wizard, area: Rect) {
         .iter()
         .map(|l| {
             let st = if l.starts_with("==>") {
-                Style::new().fg(ACCENT).add_modifier(Modifier::BOLD)
+                Tone::Accent.strong()
             } else if l.starts_with("warning:") {
-                Style::new().fg(WARN)
+                Tone::Warning.style()
             } else if l.starts_with("error:") {
-                Style::new().fg(BAD)
+                Tone::Bad.style()
             } else if l.starts_with("  ->") {
                 Style::new()
             } else {
-                Style::new().fg(DIM)
+                Tone::Dim.style()
             };
             Line::styled(l.clone(), st)
         })
@@ -677,18 +624,9 @@ fn draw_bottom(f: &mut Frame, w: &Wizard, area: Rect) {
             EditTarget::Confirm => "type yes",
             EditTarget::Search => "find package (repositories and AUR)",
         };
-        Line::from(vec![
-            Span::styled(
-                format!(" {what}: "),
-                Style::new().fg(Color::Black).bg(ACCENT),
-            ),
-            Span::raw(format!(" {shown}_")),
-        ])
+        lines::prompt(what, &shown)
     } else if let Some((m, err)) = &w.status {
-        Line::styled(
-            format!(" {m}"),
-            Style::new().fg(if *err { BAD } else { GOOD }),
-        )
+        lines::status(m, *err)
     } else {
         let help = match w.page {
             Page::Packages | Page::Install | Page::Summary => String::new(),
@@ -697,7 +635,7 @@ fn draw_bottom(f: &mut Frame, w: &Wizard, area: Rect) {
                 .get(w.cursor[w.page.index()])
                 .map_or(String::new(), |x| x.help.to_string()),
         };
-        Line::styled(format!(" {help}"), Style::new().fg(DIM))
+        lines::hint(&help)
     };
     f.render_widget(Paragraph::new(first), l1);
     let keys = if w.edit.is_some() {
@@ -718,83 +656,76 @@ fn draw_bottom(f: &mut Frame, w: &Wizard, area: Rect) {
             }
         }
     };
-    f.render_widget(
-        Paragraph::new(Line::styled(
-            format!(" {keys}"),
-            Style::new().fg(Color::Black).bg(Color::Gray),
-        )),
-        l2,
-    );
-}
-
-fn centered(area: Rect, w: u16, h: u16) -> Rect {
-    let w = w.min(area.width);
-    let h = h.min(area.height);
-    Rect::new(
-        area.x + (area.width - w) / 2,
-        area.y + (area.height - h) / 2,
-        w,
-        h,
-    )
+    f.render_widget(Paragraph::new(lines::key_bar(keys)), l2);
 }
 
 fn draw_popup(f: &mut Frame, w: &Wizard, p: &Popup) {
     let area = f.area();
     match p {
         Popup::ConfirmQuit => {
-            let r = centered(area, 44, 5);
-            f.render_widget(Clear, r);
             let text = if w.install.as_ref().is_some_and(|i| i.result == Some(Ok(()))) {
                 "Quit to the shell? (y/n)"
             } else {
                 "Quit without installing? (y/n)"
             };
-            f.render_widget(Paragraph::new(text).block(block("Quit")), r);
+            f.render_widget(
+                Dialog {
+                    title: "Quit",
+                    width: 44,
+                    height: 5,
+                    lines: vec![Line::from(text)],
+                },
+                area,
+            );
         }
         Popup::ConfirmPrivate { name, path, .. } => {
-            let r = centered(area, 76, 10);
-            f.render_widget(Clear, r);
             let lines = vec![
                 Line::from(" This is one of the private PKGBUILDs. Picking it clones their"),
                 Line::from(" repository into the new home and, with paru, adds a local"),
                 Line::from(format!(
                     " [{name}] repository to paru.conf so paru updates them:"
                 )),
-                Line::styled(format!("   {path}"), Style::new().fg(ACCENT)),
+                Line::styled(format!("   {path}"), Tone::Accent.style()),
                 Line::from(" (the folder is set on the User page)"),
                 Line::from(""),
                 Line::from(" Go ahead? (y/n)"),
             ];
-            f.render_widget(Paragraph::new(lines).block(block("private PKGBUILDs")), r);
+            f.render_widget(
+                Dialog {
+                    title: "private PKGBUILDs",
+                    width: 76,
+                    height: 10,
+                    lines,
+                },
+                area,
+            );
         }
         Popup::ConfirmMultilib { needs, .. } => {
-            let r = centered(area, 72, needs.len() as u16 + 8);
-            f.render_widget(Clear, r);
             let mut lines = vec![
                 Line::from(" You're going to install packages that need the multilib"),
                 Line::from(" repository (32-bit libraries), which is off:"),
             ];
-            lines.extend(needs.iter().map(|n| {
-                Line::styled(
-                    format!("   {n}"),
-                    Style::new().fg(WARN).add_modifier(Modifier::BOLD),
-                )
-            }));
+            lines.extend(
+                needs
+                    .iter()
+                    .map(|n| Line::styled(format!("   {n}"), Tone::Warning.strong())),
+            );
             lines.push(Line::from(""));
             lines.push(Line::from(" Turn multilib on and pick them? (y/n)"));
-            f.render_widget(Paragraph::new(lines).block(block("multilib")), r);
+            f.render_widget(
+                Dialog {
+                    title: "multilib",
+                    width: 72,
+                    height: needs.len() as u16 + 8,
+                    lines,
+                },
+                area,
+            );
         }
         Popup::ConfirmInstall { warnings, .. } => {
-            let r = centered(area, 64, warnings.len() as u16 + 7);
-            f.render_widget(Clear, r);
             let mut lines: Vec<Line> = warnings
                 .iter()
-                .map(|x| {
-                    Line::styled(
-                        format!(" {x}"),
-                        Style::new().fg(BAD).add_modifier(Modifier::BOLD),
-                    )
-                })
+                .map(|x| Line::styled(format!(" {x}"), Tone::Bad.strong()))
                 .collect();
             lines.push(Line::from(""));
             lines.push(Line::from(" Type yes and Enter to install; Esc cancels."));
@@ -806,76 +737,74 @@ fn draw_popup(f: &mut Frame, w: &Wizard, p: &Popup) {
                 .map_or("", |e| e.buffer.as_str());
             lines.push(Line::from(vec![
                 Span::raw(" > "),
-                Span::styled(
-                    format!("{typed}_"),
-                    Style::new().fg(ACCENT).add_modifier(Modifier::BOLD),
-                ),
+                Span::styled(format!("{typed}_"), Tone::Accent.strong()),
             ]));
-            f.render_widget(Paragraph::new(lines).block(block("Confirm")), r);
+            f.render_widget(
+                Dialog {
+                    title: "Confirm",
+                    width: 64,
+                    height: warnings.len() as u16 + 7,
+                    lines,
+                },
+                area,
+            );
         }
         Popup::Text {
             title,
             lines,
             scroll,
-        } => {
-            let r = centered(
-                area,
-                area.width.saturating_sub(4),
-                area.height.saturating_sub(2),
-            );
-            f.render_widget(Clear, r);
-            let b =
-                block(title).title_bottom(" Up/Down/PgUp/PgDn/g/G scroll, any other key closes ");
-            let text: Vec<Line> = lines
-                .iter()
-                .skip(*scroll)
-                .map(|l| Line::from(l.clone()))
-                .collect();
-            f.render_widget(Paragraph::new(text).block(b), r);
-        }
+        } => f.render_widget(
+            TextView {
+                title,
+                footer: " Up/Down/PgUp/PgDn/g/G scroll, any other key closes ",
+                lines: lines.iter().map(|l| Line::from(l.as_str())).collect(),
+                scroll: *scroll,
+            },
+            area,
+        ),
         Popup::Search {
             query,
             results,
             picked,
             index,
         } => {
-            let r = centered(
-                area,
-                area.width.saturating_sub(4),
-                area.height.saturating_sub(2),
-            );
-            f.render_widget(Clear, r);
-            let width = usize::from(r.width.saturating_sub(4));
-            let rows: Vec<ListItem> = results
+            let width = usize::from(overlay(area).width.saturating_sub(4));
+            let items: Vec<ListItem> = results
                 .iter()
                 .zip(picked)
                 .map(|(x, on)| {
-                    let mark = if *on { "[x]" } else { "[ ]" };
                     let src = if x.aur { " AUR" } else { "" };
-                    let head = format!("{mark} {} {}", x.name, x.version);
+                    let head = format!("{} {} {}", marker::check(*on), x.name, x.version);
                     let room = width.saturating_sub(head.chars().count() + src.len() + 3);
                     ListItem::new(Line::from(vec![
                         Span::raw(head),
-                        Span::styled(src, Style::new().fg(WARN)),
+                        Span::styled(src, Tone::Warning.style()),
                         Span::styled(
                             format!("  {}", truncate(&x.description, room)),
-                            Style::new().fg(DIM),
+                            Tone::Dim.style(),
                         ),
                     ]))
                 })
                 .collect();
             let title = format!("Search \"{query}\": {} found", results.len());
-            let b = block(&title)
-                .title_bottom(" Space pick, Enter done, Esc cancel; AUR ones need an AUR helper ");
-            let mut st = ListState::default().with_selected(Some(*index));
-            f.render_stateful_widget(List::new(rows).block(b).highlight_style(hl()), r, &mut st);
+            f.render_widget(
+                ListPopup {
+                    title: &title,
+                    footer: Some(
+                        " Space pick, Enter done, Esc cancel; AUR ones need an AUR helper ",
+                    ),
+                    size: None,
+                    items,
+                    selected: *index,
+                    highlight: true,
+                },
+                area,
+            );
         }
         Popup::Picker(pk) if pk.grid => draw_grid(f, pk),
         Popup::Picker(pk) => {
             let visible = pk.visible();
             let h = (visible.len() as u16 + 3).clamp(6, area.height.saturating_sub(4));
-            let r = centered(area, 70, h);
-            f.render_widget(Clear, r);
             let title = if pk.filter.is_empty() {
                 format!("{} (type to filter)", pk.title)
             } else {
@@ -886,16 +815,24 @@ fn draw_popup(f: &mut Frame, w: &Wizard, p: &Popup) {
                 .enumerate()
                 .map(|(row, &o)| {
                     let mark = match &pk.picked {
-                        Some(picked) if picked[o] => "[x] ",
-                        Some(_) => "[ ] ",
-                        None => "",
+                        Some(picked) => format!("{} ", marker::check(picked[o])),
+                        None => String::new(),
                     };
                     let st = if row == pk.index { hl() } else { Style::new() };
                     ListItem::new(format!("{mark}{}", pk.options[o])).style(st)
                 })
                 .collect();
-            let mut s = ListState::default().with_selected(Some(pk.index));
-            f.render_stateful_widget(List::new(items).block(block(&title)), r, &mut s);
+            f.render_widget(
+                ListPopup {
+                    title: &title,
+                    footer: None,
+                    size: Some((70, h)),
+                    items,
+                    selected: pk.index,
+                    highlight: false,
+                },
+                area,
+            );
         }
     }
 }
@@ -903,15 +840,7 @@ fn draw_popup(f: &mut Frame, w: &Wizard, p: &Popup) {
 /// A long single-choice list in columns, filling the screen: type to narrow it.
 fn draw_grid(f: &mut Frame, pk: &Picker) {
     let area = f.area();
-    let r = centered(
-        area,
-        area.width.saturating_sub(4),
-        area.height.saturating_sub(2),
-    );
-    f.render_widget(Clear, r);
     let visible = pk.visible();
-    let cols = grid_columns(&pk.options, area.width);
-    let cell = usize::from(r.width.saturating_sub(2)) / cols;
     let title = if pk.filter.is_empty() {
         format!("{} (type to filter; arrows move)", pk.title)
     } else {
@@ -923,41 +852,14 @@ fn draw_grid(f: &mut Frame, pk: &Picker) {
             pk.options.len()
         )
     };
-    let b = block(&title).title_bottom(" Enter picks  Esc cancels  Backspace edits the filter ");
-    let inner = b.inner(r);
-    f.render_widget(b, r);
-    let height = usize::from(inner.height).max(1);
-    let sel_row = pk.index / cols;
-    let first = sel_row.saturating_sub(height - 1);
-    let lines: Vec<Line> = visible
-        .chunks(cols)
-        .enumerate()
-        .skip(first)
-        .take(height)
-        .map(|(row, chunk)| {
-            Line::from(
-                chunk
-                    .iter()
-                    .enumerate()
-                    .map(|(c, &o)| {
-                        let text = format!(
-                            " {:<w$}",
-                            truncate(&pk.options[o], cell.saturating_sub(2)),
-                            w = cell.saturating_sub(1)
-                        );
-                        if row * cols + c == pk.index {
-                            Span::styled(text, hl())
-                        } else {
-                            Span::raw(text)
-                        }
-                    })
-                    .collect::<Vec<_>>(),
-            )
-        })
-        .collect();
-    if lines.is_empty() {
-        f.render_widget(Paragraph::new(" nothing matches"), inner);
-    } else {
-        f.render_widget(Paragraph::new(lines), inner);
-    }
+    f.render_widget(
+        Grid {
+            title: &title,
+            footer: " Enter picks  Esc cancels  Backspace edits the filter ",
+            cells: visible.iter().map(|&o| pk.options[o].as_str()).collect(),
+            columns: grid::columns(&pk.options, area.width),
+            selected: pk.index,
+        },
+        area,
+    );
 }
