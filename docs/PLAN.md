@@ -185,7 +185,7 @@ versions, majors included; dependabot groups all updates into one pull request.
 | The split changes what is drawn or asked for | 9 states (blank, the example answers, the summary, a dry run, the install at 4 points, a failure) × 1155 key scripts over every page and popup × 5 terminal sizes: 11550 captures of each key's request, the answers, the page, the status, and the last frame with its styles, taken before (2289 distinct frames at 120×40) | Nothing ships until identical |
 
 - [x] 7.1 Dependencies updated, dependabot grouped (2154248).
-- [ ] 7.2 Workspace lints (`missing_docs`); crate READMEs.
+- [x] 7.2 Workspace lints (`missing_docs`); crate READMEs.
 - [ ] 7.3 `cachyinstall-tui-ui`: tokens, atoms, molecules, each tested on its own; the views
       draw with it. Done when the captures are identical.
 - [ ] 7.4 The loop with its ports in `ui/`, `screens/wizard` as state + view model + view,
@@ -256,3 +256,4 @@ versions, majors included; dependabot groups all updates into one pull request.
   unticked, NetworkManager's `wifi.backend=iwd` as a ticked catalog item. Checked with a
   unit test and the dry-run plan; not run in a VM with Wi-Fi hardware.
 - [x] 7.1 (2154248): lockfile only; every direct dependency was on its latest major.
+- [x] 7.2: `missing_docs` warns; no item was undocumented. A README per crate.

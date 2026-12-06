@@ -77,6 +77,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Every public item is documented, and the build warns about one that isn't (`missing_docs`).
 - Dependencies updated within their versions; dependabot groups its updates into one
   weekly pull request.
 - Wi-Fi goes through iwd by default: iwd is ticked, wpa_supplicant unticked (networkmanager still depends on it), and a new "NetworkManager iwd backend" item under NetworkManager writes `wifi.backend=iwd` to `/etc/NetworkManager/conf.d/wifi_backend.conf`
