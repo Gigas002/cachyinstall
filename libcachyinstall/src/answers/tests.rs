@@ -473,3 +473,21 @@ fn journal_size_and_split_lock_files() {
     assert!(p.iter().any(|m| m.contains("journal size `lots`")), "{p:?}");
     assert!(p.iter().any(|m| m.contains("amd_pstate `fast`")), "{p:?}");
 }
+
+/// Extra package names went to `pacman -Syu` and the AUR helper unchecked, so one starting
+/// with `-` was read as an option (`--overwrite=*`, `--root`). They must be package names.
+#[test]
+fn extra_packages_must_be_package_names() {
+    let mut a = valid();
+    a.packages.extra = vec!["lib32-mesa".into(), "gtk+3".into(), "python3.12".into()];
+    a.packages.extra_aur = vec!["paru-bin".into(), "font@x_y".into()];
+    assert_eq!(problems(&a), Vec::<String>::new());
+    for bad in ["--overwrite=*", "-x", ".hidden", "a b", "", "x;y"] {
+        let mut a = valid();
+        a.packages.extra = vec![bad.into()];
+        has(&problems(&a), "is not a package name");
+        let mut a = valid();
+        a.packages.extra_aur = vec![bad.into()];
+        has(&problems(&a), "is not a package name");
+    }
+}
