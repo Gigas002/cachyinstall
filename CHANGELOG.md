@@ -77,6 +77,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Dependencies updated within their versions; dependabot groups its updates into one
+  weekly pull request.
 - Wi-Fi goes through iwd by default: iwd is ticked, wpa_supplicant unticked (networkmanager still depends on it), and a new "NetworkManager iwd backend" item under NetworkManager writes `wifi.backend=iwd` to `/etc/NetworkManager/conf.d/wifi_backend.conf`
 - ext4, XFS, btrfs and ZFS have format menus like bcachefs's (ext4: block and inode size, reserved blocks, journal, fast commit; XFS: block size, reflink, bigtime, rmapbt; btrfs: compression, checksum, profiles, node size; ZFS: ashift, compression, record size, atime), besides the extra mkfs arguments
 - bcachefs defaults: background compression `zstd:15` (data moved in the background is recompressed harder) and `siphash` as the string hash
