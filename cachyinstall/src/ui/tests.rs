@@ -1306,3 +1306,30 @@ fn boot_page_tunes_the_kernel_and_the_journal() {
     crate::ui::fields::set_choice(&mut w, f.id, options, 2);
     assert_eq!(w.session.answers.boot.amd_pstate, "active");
 }
+
+/// A real install that finished: Enter leaves the TUI to reboot at once, q leaves to the
+/// shell without rebooting.
+#[test]
+fn after_a_real_install_enter_reboots_and_q_does_not() {
+    let finished = || {
+        let mut w = ready();
+        w.session.demo = false;
+        w.go(Page::Summary);
+        focus(&mut w, FieldId::Install);
+        press(&mut w, KeyCode::Enter);
+        typing(&mut w, "yes");
+        press(&mut w, KeyCode::Enter);
+        assert!(matches!(w.request.take(), Some(Request::Install(_))));
+        w.finished(Ok(()));
+        w
+    };
+    let mut w = finished();
+    press(&mut w, KeyCode::Enter);
+    assert!(w.quit, "Enter must leave the loop, which then reboots");
+    assert_eq!(w.request, Some(Request::Reboot));
+
+    let mut w = finished();
+    press(&mut w, KeyCode::Char('q'));
+    assert!(w.quit);
+    assert_eq!(w.request, None);
+}

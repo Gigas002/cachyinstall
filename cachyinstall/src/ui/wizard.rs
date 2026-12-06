@@ -864,6 +864,7 @@ impl Wizard {
                     self.quit = true;
                 } else {
                     self.request = Some(Request::Reboot);
+                    self.quit = true;
                 }
             }
             KeyCode::Char('q') | KeyCode::Esc if i.result.is_some() => self.quit = true,
