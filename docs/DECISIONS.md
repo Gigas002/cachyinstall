@@ -327,3 +327,80 @@ isn't used. NetworkManager only talks to iwd with `wifi.backend=iwd`, so a packa
 not enabled: NetworkManager starts iwd through D-Bus activation, and an enabled iwd
 next to it would only matter for iwd without NetworkManager. iwd's own network
 configuration stays off (its default), so NetworkManager keeps DHCP and DNS.
+
+---
+
+## 2026-12-05 The target architecture, from the rust template
+
+### Layers and crate rules
+
+**Decision** (the user, through the QA selector): cachyinstall follows the rust template's
+layers (ARCHITECTURE.md §1.1): `libcachyinstall` holds the domain and the use cases
+together (one frontend shares them, so a separate use-case crate would add nothing yet);
+the look is the design system `cachyinstall-tui-ui`. The crate rules are
+[CRATES.md](CRATES.md), checked by the template's `scripts/check_crates.py`; the crates
+stay at the repository root and keep their names. **Why**: the frontends only read input
+and draw, so behaviour is the same everywhere and tested without a UI; the compiler
+enforces the boundaries. **Alternatives**: moving every crate into `crates/` (path churn
+for CI and packaging), a use-case crate in every repository (busywork for one frontend).
+**Cost**: the refactor in ARCHITECTURE.md §0.
+
+### UI: design system, screens as state + view model + view
+
+**Decision** (the user): the UI's look lives in its own design system crate (tokens, atoms,
+molecules; plain values, no domain), and each screen is state, a pure view model and a pure
+view; widgets are props and render (ARCHITECTURE.md §4.1). **Why**: what a screen says is
+tested without a terminal, its layout from a view model built by hand; the look is set in
+one place. **Alternatives**: a design-system module inside the frontend (nothing stops
+domain types leaking in), draw functions reading state directly (every test through the
+screen).
+
+### Fakes at ports, no mock library
+
+**Decision**: what tests can't use for real (time, input, a terminal, a service) sits behind
+a port with a hand-written fake (ARCHITECTURE.md §7.7). **Why**: mocks pin how code works
+inside and break on every refactor; fakes are asserted on results.
+
+### Questions through the QA selector, up front
+
+**Decision** (the user): agents ask every open question before a job, in the question
+selector, each option with its pros and cons, the recommended one first (AGENTS.md rule
+9); a point enters the docs only once agreed there (rule 12). **Why**: the user decides
+what matters once, with the trade-offs in view, instead of finding a guess in the code.
+
+### Dependabot: one grouped pull request
+
+**Decision** (the user): dependabot groups every Cargo update, majors included, into one
+weekly pull request, and every GitHub Actions update into another. **Why**: one pull
+request a week to review, and the lockfile moves as a whole. **Alternatives**: majors in
+pull requests of their own (more pull requests). **Cost**: a major that breaks the build
+holds the whole group until it's fixed in that pull request.
+
+### The design system: what it holds
+
+**Decision** (2026-12-06): `cachyinstall-tui-ui` holds the theme (five colours as `Tone`s,
+the highlight and the three bars), the atoms every page shares (the titled block, centred
+and overlay areas, truncation and word wrapping, the `[x]`/`(*)`/step markers, the
+one-line hint, status, prompt, key bar and key–value row) and the molecules built from
+them (title bar, menu, form row, dialog, text view, list popup, grid, with the grid's
+column count). What the rows say (catalog tags, the summary's facts, log line colours by
+their prefix) stays in the binary: it reads installer types. **Why**: the template's
+design-system layer (ARCHITECTURE.md §4.1), with nothing of the installer in it.
+**Alternatives**: a molecule per page (the packages panes, the progress page): they would
+take the catalog's or the runner's types, or a copy of them.
+
+### The TUI's loop over two ports
+
+**Decision** (2026-12-06): `ui::run` drives the wizard through two ports. `Terminal`:
+its width, drawing, a key within a timeout, and handing the plain terminal to a program.
+`System`: the network's state, a foreground program (nmtui, cfdisk then `udevadm
+settle`, an editor), the disks, package lookups, staging a config, the editor to use,
+the install in the background and its reports. The loop keeps the old order (width, draw,
+install reports, key, request) and the demo's choices (no nmtui, no cfdisk); printing the
+plan and rebooting happen after the terminal is restored, in `app/tui`. The wizard keeps
+crossterm's `KeyEvent` as its input: it is the frontend's toolkit, and a key type of its
+own would only copy it. **Why**: the template's TUI architecture (ARCHITECTURE.md §4.1,
+§7.7): the loop is tested with fakes, without a terminal, processes or waiting.
+**Alternatives**: a port per outside program (seven traits for one loop); the demo's
+canned lookups behind the port instead of in `Session` (they are what the demo is).
+

@@ -43,7 +43,7 @@ jobs:
       fail-fast: false
       matrix:
         # The crates to report coverage for.
-        package: [cachyinstall, libcachyinstall]
+        package: [cachyinstall, cachyinstall-tui-ui, libcachyinstall]
 
     name: codecov (${{ matrix.package }})
     runs-on: ubuntu-latest

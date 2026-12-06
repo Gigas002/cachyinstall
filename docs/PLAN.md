@@ -161,6 +161,38 @@ Each step is one commit that leaves `scripts/gates.sh` green.
 - [x] 6.2 README and examples match the program
 - [x] 6.3 Audit (docs/agents/AUDIT.md) → docs/AUDIT.md
 
+### 7. The layered architecture
+
+Bring cachyinstall onto the layers of [ARCHITECTURE.md](ARCHITECTURE.md) (§0, "Migration
+pending") without changing anything a user sees: the same commands, exit codes, keys,
+screens cell for cell and style for style, and the same requests to the run loop. Asked
+(the user, 2026-12-05, QA selector): the full migration; dependencies to their latest
+versions, majors included; dependabot groups all updates into one pull request.
+
+| Crate | Module | Responsibility |
+| ----- | ------ | -------------- |
+| libcachyinstall | all | As today |
+| cachyinstall-tui-ui | `tokens/` | The 16-colour theme: accent, warning, bad, good, dim, the highlight |
+| cachyinstall-tui-ui | `atoms/` | A titled block, a centred popup area, truncation and word wrapping, a step marker |
+| cachyinstall-tui-ui | `molecules/` | A popup frame, a scrolling text view, a grid picker, a key-hint line |
+| cachyinstall | `cli/`, `config/`, `settings/`, `logger/`, `app/` | As today; `app/` also starts the TUI with the real ports |
+| cachyinstall | `ui/` | The loop over the terminal, key, install-work and system ports (feature `tui`) |
+| cachyinstall | `screens/wizard/` | State and keys (the requests they raise); `fields/`; `view_model/`; `view/` |
+| cachyinstall | `widgets/` | The sidebar, a form, the packages panes, the summary, the progress page, the bottom line, the popups |
+
+| Risk | Check | Decides |
+| ---- | ----- | ------- |
+| The split changes what is drawn or asked for | 9 states (blank, the example answers, the summary, a dry run, the install at 4 points, a failure) × 1155 key scripts over every page and popup × 5 terminal sizes: 11550 captures of each key's request, the answers, the page, the status, and the last frame with its styles, taken before (2289 distinct frames at 120×40) | Nothing ships until identical |
+
+- [x] 7.1 Dependencies updated, dependabot grouped (2154248).
+- [x] 7.2 Workspace lints (`missing_docs`); crate READMEs.
+- [x] 7.3 `cachyinstall-tui-ui`: tokens, atoms, molecules, each tested on its own; the views
+      draw with it. Done when the captures are identical.
+- [x] 7.4 The loop with its ports in `ui/`, `screens/wizard` as state + view model + view,
+      `widgets/`, the fakes. Done when the captures are identical.
+- [x] 7.5 The template's scripts and the `crates` gate in CI; AGENTS.md's commands; §0's
+      Migration pending emptied.
+
 ## Verification
 
 | Milestone | Checked by hand | Measured |
@@ -223,3 +255,20 @@ Each step is one commit that leaves `scripts/gates.sh` green.
 - [x] iwd instead of wpa_supplicant (feature/iwd): iwd ticked, wpa_supplicant under it
   unticked, NetworkManager's `wifi.backend=iwd` as a ticked catalog item. Checked with a
   unit test and the dry-run plan; not run in a VM with Wi-Fi hardware.
+- [x] 7.1 (2154248): lockfile only; every direct dependency was on its latest major.
+- [x] 7.2 916006f: `missing_docs` warns; no item was undocumented. A README per crate.
+- [x] 7.3 bf082e7: `cachyinstall-tui-ui` with tokens (`Tone`, the bars), atoms (titled block,
+  centred and overlay areas, truncate and wrap, markers, one-line messages) and molecules
+  (title bar, menu, form row, dialog, text view, list popup, grid), 24 tests; the views
+  draw with it; the grid's column count moved there. The 11550 captures are identical.
+- [x] f64d2b7 (found while planning 7.4): after a real install Enter did nothing and q
+  rebooted; fixed with a regression test.
+- [x] 7.4 ec57e61: `screens/wizard` (state; `keys/`; `fields/`; `view_model/`; `view/`), 8 widgets
+  as `Props` + `props` + `render`, `ui::run` over the `Terminal` and `System` ports,
+  `app/tui` with the real ones, `testing.rs` with the fakes. New tests: loop 11, widgets
+  15, view model 1, view 2. The 11550 captures are identical; in a pty, the old and new
+  release binaries draw the same 45 screens (two demo walks, one through the whole
+  install; the generated UUIDs masked) and exit 0.
+- [x] 7.5: the template's gates.sh (with the `crates` gate) and check_crates.py; the crates
+  job in CI; release binaries stripped; §0's Migration pending emptied; AGENTS.md's
+  commands.

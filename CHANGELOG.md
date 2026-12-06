@@ -77,6 +77,12 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Release binaries are stripped of debug symbols (smaller).
+- The TUI is one screen (state, view model, view), widgets, and a loop over two ports (the terminal, the machine), tested with fakes; nothing on screen changes.
+- The TUI's look (colours, frames, popups, markers) is a crate of its own, `cachyinstall-tui-ui`; nothing on screen changes.
+- Every public item is documented, and the build warns about one that isn't (`missing_docs`).
+- Dependencies updated within their versions; dependabot groups its updates into one
+  weekly pull request.
 - Wi-Fi goes through iwd by default: iwd is ticked, wpa_supplicant unticked (networkmanager still depends on it), and a new "NetworkManager iwd backend" item under NetworkManager writes `wifi.backend=iwd` to `/etc/NetworkManager/conf.d/wifi_backend.conf`
 - ext4, XFS, btrfs and ZFS have format menus like bcachefs's (ext4: block and inode size, reserved blocks, journal, fast commit; XFS: block size, reflink, bigtime, rmapbt; btrfs: compression, checksum, profiles, node size; ZFS: ashift, compression, record size, atime), besides the extra mkfs arguments
 - bcachefs defaults: background compression `zstd:15` (data moved in the background is recompressed harder) and `siphash` as the string hash
@@ -101,6 +107,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- After a real install, Enter ("Enter reboot") did nothing, and q ("quit to the shell") then rebooted the machine; Enter now reboots and q quits without rebooting
 - tuigreet starts the user's login shell (`--cmd '$SHELL'`): with no desktop installed it said "No command configured" and nobody could log in; it also remembers the user and their session now
 - `c` opens the config in an editor in demo mode too (it only printed what it would open): the demo stages configs under `$XDG_RUNTIME_DIR/cachyinstall-demo`. `$EDITOR` is preferred over `$VISUAL`
 - base-devel, less and systemd-boot-manager are no longer also catalog items: base-devel showed twice under Always installed and a third time in Devtools

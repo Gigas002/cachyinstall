@@ -10,9 +10,12 @@ Start from [`templates/PLAN.md`](../templates/PLAN.md).
 2. **Interface**: everything a user sees, decided before code: commands and flags, config
    keys with defaults, output formats, exit codes, files it reads and writes. It becomes the
    README.
-3. **Architecture mapping**: which modules go in the library and which in the binary,
-   which Cargo features exist (one per optional capability), and the dependencies, each
-   with a reason and checked against ARCHITECTURE.md §10.
+3. **Architecture mapping**: which modules go in which crate and layer (domain, use
+   cases, design system, frontends; [`docs/CRATES.md`](../CRATES.md)), which
+   Cargo features exist (one per optional capability), and the dependencies, each with a
+   reason and checked against ARCHITECTURE.md §10. For a UI: every screen with an ASCII
+   sketch, its view model's fields, the widgets it uses and the design-system atoms they
+   need (ARCHITECTURE.md §4.1).
 4. **Risks and unknowns**: anything that could change the design (an API you haven't used,
    a format you don't know, a performance requirement). Each gets a spike step early: a
    small experiment whose result decides the design, recorded in `DECISIONS.md`.
@@ -51,7 +54,9 @@ while it's cheap.
 
 ## Sizing the questions
 
-Planning surfaces decisions. Those that change what the user gets (scope, interface,
-platforms, external effects) go to the user, in one batch (WORKFLOW.md phase 2). The rest
-are engineering choices: make them, write them in `DECISIONS.md`, and list the notable
-ones in the summary so the user can overrule them.
+Planning surfaces decisions. Those that change what the user gets (scope, interface, UI,
+platforms, external effects), and any where you are unsure what the user means or see
+several reasonable implementations, go to the user in one batch, up front, in the QA
+selector (WORKFLOW.md phase 2, AGENTS.md rule 9). The rest are engineering choices with
+one sensible answer: make them, write them in `DECISIONS.md`, and list the notable ones in
+the summary so the user can overrule them.

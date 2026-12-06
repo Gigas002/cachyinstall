@@ -1,55 +1,166 @@
-//! The interactive installer: a wizard of pages, then a progress page.
-
-mod fields;
-mod render;
-mod wizard;
+//! The TUI's loop: [`run`] drives the wizard from two ports, the [`Terminal`] (draws,
+//! reads keys, hands itself to a program like nmtui) and the [`System`] (the network,
+//! disks, package lookups, configs to edit, the install in the background), so it is
+//! tested without a terminal, processes or waiting.
+//!
+//! Each turn draws the wizard, applies what the install reported meanwhile, waits up to
+//! [`INPUT_POLL`] for a key, then carries out the request the key raised.
 
 use std::io;
-use std::process::Command;
-use std::sync::mpsc;
+use std::path::PathBuf;
 use std::time::Duration;
 
-use libcachyinstall::runner::{self, Event};
-use ratatui::DefaultTerminal;
-use ratatui::crossterm::event::{self, Event as TermEvent, KeyEventKind};
+use libcachyinstall::answers::Answers;
+use libcachyinstall::catalog::Item;
+use libcachyinstall::hardware::Disk;
+use libcachyinstall::plan::Plan;
+use libcachyinstall::query::{Found, PackageInfo};
+use libcachyinstall::runner::Event;
+use ratatui::crossterm::event::KeyEvent;
 
 use crate::app::Session;
-use wizard::{Request, Wizard};
+use crate::screens::wizard::{Request, Wizard};
 
-/// What the install thread sends.
-enum Msg {
+#[cfg(test)]
+mod tests;
+
+/// How long a turn waits for a key before it looks at the install again.
+pub const INPUT_POLL: Duration = Duration::from_millis(80);
+
+/// What the install in the background reports.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Update {
+    /// A step, an action, output or a warning.
     Event(Event),
+    /// It ended: how.
     Done(Result<(), String>),
 }
 
-/// Runs the TUI until the user quits, then carries out what's left (print, reboot).
-pub fn run(session: Session) -> io::Result<()> {
-    let mut w = Wizard::new(session);
-    w.network = network_state(w.session.demo);
-    let mut term = ratatui::try_init()?;
-    let res = event_loop(&mut term, &mut w);
-    ratatui::try_restore()?;
-    res?;
-    match w.request.take() {
-        Some(Request::PrintAndQuit(script)) => print!("{script}"),
-        Some(Request::Reboot) => {
-            let _ = Command::new("systemctl").arg("reboot").status();
-        }
-        _ => {}
-    }
-    Ok(())
+/// A program that takes the whole terminal until the user leaves it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Foreground {
+    /// nmtui, to connect.
+    Network,
+    /// cfdisk on this disk; the kernel has read the new table when it returns.
+    Partition(String),
+    /// An editor (its command line) on these files.
+    Edit {
+        /// The editor and its arguments.
+        editor: Vec<String>,
+        /// The files to open.
+        files: Vec<PathBuf>,
+    },
 }
 
-fn event_loop(term: &mut DefaultTerminal, w: &mut Wizard) -> io::Result<()> {
-    let (tx, rx) = mpsc::channel::<Msg>();
+/// The terminal the wizard is drawn on.
+pub trait Terminal {
+    /// Its width in columns.
+    ///
+    /// # Errors
+    ///
+    /// When it can't be asked.
+    fn width(&mut self) -> io::Result<u16>;
+
+    /// Draws `w`.
+    ///
+    /// # Errors
+    ///
+    /// When the terminal can't be written.
+    fn draw(&mut self, w: &Wizard) -> io::Result<()>;
+
+    /// The next key pressed within `timeout`, if any.
+    ///
+    /// # Errors
+    ///
+    /// When the input can't be read.
+    fn poll_key(&mut self, timeout: Duration) -> io::Result<Option<KeyEvent>>;
+
+    /// Hands the plain terminal to `run`, then takes it back.
+    ///
+    /// # Errors
+    ///
+    /// When the terminal can't be handed over or taken back.
+    fn suspend(&mut self, run: &mut dyn FnMut()) -> io::Result<()>;
+}
+
+/// The machine around the wizard.
+pub trait System {
+    /// The network's state, in words ("connected", ...).
+    fn network(&mut self) -> String;
+
+    /// Runs `command` in the plain terminal until the user leaves it.
+    ///
+    /// # Errors
+    ///
+    /// Why it couldn't start.
+    fn foreground(&mut self, command: &Foreground) -> Result<(), String>;
+
+    /// The disks, read again.
+    ///
+    /// # Errors
+    ///
+    /// Why they couldn't be read.
+    fn disks(&mut self) -> Result<Vec<Disk>, String>;
+
+    /// What `packages` depend on.
+    ///
+    /// # Errors
+    ///
+    /// Why the lookup failed.
+    fn package_info(
+        &mut self,
+        session: &Session,
+        packages: &[String],
+    ) -> Result<Vec<PackageInfo>, String>;
+
+    /// The packages matching `query`, in the repositories and the AUR.
+    ///
+    /// # Errors
+    ///
+    /// Why the search failed.
+    fn package_search(&mut self, session: &Session, query: &str) -> Result<Vec<Found>, String>;
+
+    /// Copies `item`'s configs to the live system, fitted to the machine; the files to edit.
+    ///
+    /// # Errors
+    ///
+    /// Why they couldn't be copied.
+    fn stage(
+        &mut self,
+        session: &mut Session,
+        item: &Item,
+        answers: &Answers,
+    ) -> Result<Vec<PathBuf>, String>;
+
+    /// The editor to open configs with, if there is one.
+    fn editor(&mut self) -> Option<Vec<String>>;
+
+    /// Starts running `plan` in the background; it reports through [`System::updates`].
+    fn install(&mut self, plan: Plan, session: &Session);
+
+    /// What the install reported since the last call, oldest first.
+    fn updates(&mut self) -> Vec<Update>;
+}
+
+/// Runs until the user quits; the request left to carry out once the terminal is
+/// restored (print the plan, reboot).
+///
+/// # Errors
+///
+/// The terminal's, when it can't be drawn, read, handed over or taken back.
+pub fn run(
+    w: &mut Wizard,
+    terminal: &mut dyn Terminal,
+    system: &mut dyn System,
+) -> io::Result<Option<Request>> {
     while !w.quit {
-        w.width = term.size()?.width;
-        term.draw(|f| render::draw(f, w))?;
+        w.width = terminal.width()?;
+        terminal.draw(w)?;
         // Install events arrive in bursts; take them all before redrawing.
-        while let Ok(m) = rx.try_recv() {
-            match m {
-                Msg::Event(e) => w.event(&e),
-                Msg::Done(r) => {
+        for update in system.updates() {
+            match update {
+                Update::Event(e) => w.event(&e),
+                Update::Done(r) => {
                     match &r {
                         Ok(()) => tracing::info!("install finished"),
                         Err(e) => tracing::error!("install failed: {e}"),
@@ -58,10 +169,7 @@ fn event_loop(term: &mut DefaultTerminal, w: &mut Wizard) -> io::Result<()> {
                 }
             }
         }
-        if event::poll(Duration::from_millis(80))?
-            && let TermEvent::Key(k) = event::read()?
-            && k.kind == KeyEventKind::Press
-        {
+        if let Some(k) = terminal.poll_key(INPUT_POLL)? {
             w.key(k);
         }
         match w.request.take() {
@@ -69,12 +177,9 @@ fn event_loop(term: &mut DefaultTerminal, w: &mut Wizard) -> io::Result<()> {
                 if w.session.demo {
                     w.network = "demo: nmtui is not started".into();
                 } else {
-                    ratatui::try_restore()?;
-                    let r = Command::new("nmtui").status();
-                    *term = ratatui::try_init()?;
-                    term.clear()?;
+                    let r = foreground(terminal, system, &Foreground::Network)?;
                     w.network = match r {
-                        Ok(_) => network_state(false),
+                        Ok(()) => system.network(),
                         Err(e) => format!("cannot run nmtui: {e}"),
                     };
                 }
@@ -83,58 +188,56 @@ fn event_loop(term: &mut DefaultTerminal, w: &mut Wizard) -> io::Result<()> {
                 if w.session.demo {
                     w.status = Some((format!("demo: cfdisk {disk} is not started"), false));
                 } else {
-                    ratatui::try_restore()?;
-                    let r = Command::new("cfdisk").arg(&disk).status();
-                    // The kernel may still be rereading the table.
-                    let _ = Command::new("udevadm").arg("settle").status();
-                    *term = ratatui::try_init()?;
-                    term.clear()?;
-                    match (r, libcachyinstall::hardware::probe_disks()) {
+                    let r = foreground(terminal, system, &Foreground::Partition(disk))?;
+                    match (r, system.disks()) {
                         (Err(e), _) => w.status = Some((format!("cannot run cfdisk: {e}"), true)),
-                        (_, Err(e)) => w.status = Some((e.to_string(), true)),
-                        (Ok(_), Ok(disks)) => w.disks_changed(disks),
+                        (_, Err(e)) => w.status = Some((e, true)),
+                        (Ok(()), Ok(disks)) => w.disks_changed(disks),
                     }
                 }
             }
             Some(Request::Install(plan)) => {
-                let tx = tx.clone();
-                let target = w.session.context.target.clone();
-                let mut r = w.session.runner(Duration::from_millis(60));
                 tracing::info!(
                     steps = plan.steps.len(),
                     actions = plan.len(),
                     demo = w.session.demo,
                     "install starts"
                 );
-                std::thread::spawn(move || {
-                    let res = runner::execute(&plan, &target, r.as_mut(), &mut |e| {
-                        tracing::info!("{}", crate::app::event_line(&e));
-                        let _ = tx.send(Msg::Event(e));
-                    });
-                    let _ = tx.send(Msg::Done(res.map_err(|e| e.to_string())));
-                });
+                system.install(*plan, &w.session);
             }
             Some(Request::Info(title, pkgs)) => {
-                term.draw(|f| render::draw(f, w))?;
-                let found = w.session.package_info(&pkgs);
+                terminal.draw(w)?;
+                let found = system.package_info(&w.session, &pkgs);
                 w.show_info(&title, found);
             }
             Some(Request::Search(q)) => {
-                term.draw(|f| render::draw(f, w))?;
-                let found = w.session.package_search(&q);
+                terminal.draw(w)?;
+                let found = system.package_search(&w.session, &q);
                 w.show_search(q, found);
             }
-            Some(Request::EditConfig(r)) => edit_config(term, w, &r)?,
+            Some(Request::EditConfig(r)) => edit_config(w, terminal, system, &r)?,
             other => w.request = other,
         }
     }
-    Ok(())
+    Ok(w.request.take())
+}
+
+/// Runs `command` with the terminal handed over: its own result inside the terminal's.
+fn foreground(
+    terminal: &mut dyn Terminal,
+    system: &mut dyn System,
+    command: &Foreground,
+) -> io::Result<Result<(), String>> {
+    let mut result = Ok(());
+    terminal.suspend(&mut || result = system.foreground(command))?;
+    Ok(result)
 }
 
 /// Stages an item's configs and opens them in an editor, outside the TUI.
 fn edit_config(
-    term: &mut DefaultTerminal,
     w: &mut Wizard,
+    terminal: &mut dyn Terminal,
+    system: &mut dyn System,
     r: &libcachyinstall::catalog::ItemRef,
 ) -> io::Result<()> {
     let Some(item) = w.session.catalog.item(r).cloned() else {
@@ -145,89 +248,29 @@ fn edit_config(
         "copying the config (cloning it the first time)...".into(),
         false,
     ));
-    term.draw(|f| render::draw(f, w))?;
+    terminal.draw(w)?;
     let answers = w.answers();
-    let s = &mut w.session;
-    let files = match libcachyinstall::stage::stage(
-        &s.catalog,
-        &item,
-        &answers,
-        &s.hardware,
-        &mut s.context,
-    ) {
+    let files = match system.stage(&mut w.session, &item, &answers) {
         Ok(f) => f,
         Err(e) => {
-            w.status = Some((e.to_string(), true));
+            w.status = Some((e, true));
             return Ok(());
         }
     };
-    let Some(editor) = editor() else {
+    let Some(editor) = system.editor() else {
         w.status = Some(("no editor found (set EDITOR)".into(), true));
         return Ok(());
     };
-    ratatui::try_restore()?;
-    let res = Command::new(&editor[0])
-        .args(&editor[1..])
-        .args(&files)
-        .status();
-    *term = ratatui::try_init()?;
-    term.clear()?;
+    let name = editor[0].clone();
+    let res = foreground(terminal, system, &Foreground::Edit { editor, files })?;
     let picked = w.answers().selection(&w.session.catalog).contains(r);
     w.status = Some(match res {
-        Err(e) => (format!("cannot run {}: {e}", editor[0]), true),
-        Ok(_) if picked => ("edited: this copy is installed (C drops it)".into(), false),
-        Ok(_) => (
+        Err(e) => (format!("cannot run {name}: {e}"), true),
+        Ok(()) if picked => ("edited: this copy is installed (C drops it)".into(), false),
+        Ok(()) => (
             "edited: pick the item to install it (C drops the edits)".into(),
             false,
         ),
     });
     Ok(())
 }
-
-/// `$EDITOR`, `$VISUAL`, or the first of helix, neovim, vim, nano and vi there is.
-/// `$EDITOR` comes first: the configs are edited from a terminal program.
-fn editor() -> Option<Vec<String>> {
-    pick_editor(|v| std::env::var_os(v))
-}
-
-/// [`editor`] with the environment as `var`.
-fn pick_editor(var: impl Fn(&str) -> Option<std::ffi::OsString>) -> Option<Vec<String>> {
-    for name in ["EDITOR", "VISUAL"] {
-        if let Some(v) = var(name) {
-            let words: Vec<String> = v
-                .to_string_lossy()
-                .split_whitespace()
-                .map(str::to_owned)
-                .collect();
-            if !words.is_empty() {
-                return Some(words);
-            }
-        }
-    }
-    let path = var("PATH")?;
-    ["hx", "helix", "nvim", "vim", "nano", "vi"]
-        .iter()
-        .find(|e| std::env::split_paths(&path).any(|d| d.join(e).is_file()))
-        .map(|e| vec![(*e).to_owned()])
-}
-
-/// "connected" / "no connection", from NetworkManager.
-fn network_state(demo: bool) -> String {
-    if demo {
-        return "demo".into();
-    }
-    match Command::new("nmcli")
-        .args(["-t", "-f", "CONNECTIVITY", "general"])
-        .output()
-    {
-        Ok(o) if o.status.success() => match String::from_utf8_lossy(&o.stdout).trim() {
-            "full" => "connected".into(),
-            "none" => "not connected: open Network to connect".into(),
-            s => format!("{s} (open Network to check)"),
-        },
-        _ => "unknown (NetworkManager is not running)".into(),
-    }
-}
-
-#[cfg(test)]
-mod tests;

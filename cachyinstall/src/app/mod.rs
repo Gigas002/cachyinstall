@@ -13,6 +13,9 @@ use libcachyinstall::runner::{self, DemoRunner, Event, Runner, SystemRunner};
 
 use crate::settings::{Settings, Task};
 
+#[cfg(feature = "tui")]
+mod tui;
+
 /// How the program failed; decides the exit code.
 #[derive(Debug, thiserror::Error)]
 pub enum AppError {
@@ -159,7 +162,7 @@ fn interactive(session: Session) -> Result<(), AppError> {
             "the installer needs root (try --demo to look around)".into(),
         ));
     }
-    crate::ui::run(session).map_err(|e| AppError::Failed(format!("terminal: {e}")))
+    tui::run(session).map_err(|e| AppError::Failed(format!("terminal: {e}")))
 }
 
 #[cfg(not(feature = "tui"))]

@@ -39,8 +39,23 @@ each, so the user can overrule them>.
 
 | Crate | Module | Responsibility |
 | ----- | ------ | -------------- |
-| lib<name> | `<module>/` | <...> |
+| <name>-core | `<module>/` | <domain rules and state, no IO> |
+| <name>-app | `<module>/` | <use cases, IO on given paths, ports> |
 | <name> | `app/` | <...> |
+| <name>-tui | `screens/<screen>/` | <...> |
+
+**Crate rules**: <changes to docs/CRATES.md, if any: new crates, edges, restricted
+libraries>.
+
+**Screens** (UI only; ARCHITECTURE.md §4.1): one entry each.
+
+```text
+<screen>: <what it is for; from → to>
+┌ <title> ───────────────┐
+│ <ASCII sketch>          │
+└─────────────────────────┘
+view model: <fields>; widgets: <...>; design system: <atoms/molecules needed>
+```
 
 **Features**: `default = [<...>]`; `<feature>`: <capability, optional dependencies>.
 

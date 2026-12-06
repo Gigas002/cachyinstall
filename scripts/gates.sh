@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Quality gates (docs/ARCHITECTURE.md §11): the checks of the lint, typos, deny, test and
-# doc workflows, run locally, so a green local run means green CI. Nothing may be
-# committed while a gate fails.
+# Quality gates (docs/ARCHITECTURE.md §11): the checks of the lint (with the crate rules),
+# typos, deny, test and doc workflows, run locally, so a green local run means green CI.
+# Nothing may be committed while a gate fails.
 #
 #   scripts/gates.sh                 every gate, every feature level
 #   scripts/gates.sh STEP [LEVEL]    one gate, e.g. `clippy full` or `test minimal`
 #
-# Steps:  fmt typos deny clippy test doc
+# Steps:  fmt typos crates deny clippy test doc
 # Levels: minimal (--no-default-features), default, full (--all-features); clippy and
 #         test run all three when LEVEL is omitted.
 set -uo pipefail
@@ -48,6 +48,7 @@ step() {
     case "$step" in
         fmt) run fmt cargo fmt --all -- --check ;;
         typos) need typos "cargo install typos-cli" && run typos typos ;;
+        crates) need python3 "a Python 3 install" && run crates python3 scripts/check_crates.py ;;
         deny) need cargo-deny "cargo install cargo-deny" && run deny cargo deny check ;;
         clippy)
             for level in "${levels[@]}"; do
@@ -62,12 +63,12 @@ step() {
                 run "test $level" cargo test "${LOCKED[@]}" --workspace $flag
             done ;;
         doc) RUSTDOCFLAGS="${RUSTDOCFLAGS:--D warnings}" run doc cargo doc "${LOCKED[@]}" --workspace --no-deps --all-features ;;
-        *) echo "unknown step '$step' (fmt typos deny clippy test doc)" >&2; exit 2 ;;
+        *) echo "unknown step '$step' (fmt typos crates deny clippy test doc)" >&2; exit 2 ;;
     esac
 }
 
 if [ $# -eq 0 ]; then
-    for s in fmt typos deny clippy test doc; do step "$s"; done
+    for s in fmt typos crates deny clippy test doc; do step "$s"; done
 else
     step "$@"
 fi

@@ -15,8 +15,9 @@ in what order to work.
 | "Prepare a release" | [`RELEASE.md`](RELEASE.md) |
 | "Continue" / a new session in the middle of work | 0, then the next unchecked step of `docs/PLAN.md` |
 
-Work autonomously through the phases: don't stop for approval between steps. Stop and ask
-only for the decisions in phase 2, when something blocks the plan, or before anything
+Work autonomously through the phases: don't stop for approval between steps. Ask before
+the job starts, in the QA selector (AGENTS.md rule 9): the decisions of phases 1 and 2,
+all at once. Stop and ask again only when something blocks the plan, or before anything
 outward-facing (§ Hard limits).
 
 ---
@@ -37,41 +38,51 @@ Before changing anything:
 
 ## 1. Bootstrap (raw template only)
 
-1. **Ask the license first**, before anything else and even when the request is otherwise
-   clear: it's the user's decision alone, never a default you pick. Offer the common ones
-   with a one-line note each: MIT (permissive; the template has its text),
-   `MIT OR Apache-2.0` (the Rust ecosystem's convention, adds a patent grant), Apache-2.0,
-   MPL-2.0 (file-level copyleft), GPL-3.0-only (strong copyleft). Any SPDX expression
-   works. Wait for the answer; if you already have phase 2 questions, ask them in the same
-   message.
+1. **Ask the license and the UI first**, in the QA selector, before anything else and even
+   when the request is otherwise clear: they are the user's decisions alone, never
+   defaults you pick. License options, each with its pros and cons: MIT (permissive; the
+   template has its text), `MIT OR Apache-2.0` (the Rust ecosystem's convention, adds a
+   patent grant), Apache-2.0, MPL-2.0 (file-level copyleft), GPL-3.0-only (strong
+   copyleft); any SPDX expression works. UI options: a terminal UI (`--ui tui`: the
+   design system and frontend crates, ARCHITECTURE.md §4.1) or none (`--ui none`: a
+   command line or library). Wait for the answers; ask the phase 2 questions in the same
+   batch.
 2. Choose the project name: the user's, else a short lowercase name derived from the
-   request (`imgshrink`, `todo-sync`). It becomes the binary's name and the library's
-   (`lib<name>`).
-3. `scripts/init.sh <name> --description "<one line>" --license "<SPDX>"`. For a library
-   only, delete `<name>/` afterwards and its entries in `Cargo.toml`, `deploy.yml` and
-   `test.yml`. Check the output for warnings, and `git status`.
+   request (`imgshrink`, `todo-sync`). It names the crates: `<name>-core`, `<name>-app`,
+   `<name>` (the command line) and, with a UI, `<name>-tui-ui` and `<name>-tui`.
+3. `scripts/init.sh <name> --ui <tui|none> --description "<one line>" --license "<SPDX>"`.
+   For a library only, use `--ui none`, then delete `crates/<name>/` and its entries in
+   `docs/CRATES.md`, `deploy.yml` and `test.yml`. Check the output for warnings, and
+   `git status`.
 4. For any license but MIT, `init.sh` leaves `LICENSE` as a TODO: put the license's
    official, unmodified text there (the SPDX license list links it), never a version
    written from memory. For a choice like `MIT OR Apache-2.0`, use one file per license
    (`LICENSE-MIT`, `LICENSE-APACHE`) instead of `LICENSE`.
 5. `scripts/gates.sh`, then commit: `chore: initialise <name> from the template`.
 
-The greeting code in the template's crates is a placeholder. Replace it as the plan's first steps
-implement real behaviour; delete what's left of it once nothing uses it.
+The counter and greeting code in the template's crates is a placeholder; so is the TUI's
+`home` screen and `counter_panel` widget, kept as the pattern to copy. Replace them as the
+plan's first steps implement real behaviour; delete what's left once nothing uses it.
 
 ## 2. Clarify
 
 Collect the decisions that are the user's to make and ask them **once, together, up
-front**, each with a recommended answer. Typical ones:
+front**, in the QA selector (AGENTS.md rule 9): selectable options, the recommended one
+first, each with its pros and cons, a preview where designs are compared. Ask whenever you
+are unsure what the user means or a change has several reasonable implementations; never
+build on a guess. Typical ones:
 
 - The interface: CLI, TUI or GUI; one command or subcommands.
+- For a UI: the screens, and how a user moves between them (an ASCII sketch of each as
+  the option's preview).
 - Scope of the first version: what's in, what's explicitly out.
 - Platforms (Linux only? Windows?), and whether it's published to crates.io.
 - Anything with outside effects: which external services, accounts or files it touches.
 
-Everything else (crate choices, module layout, file formats, defaults) is yours to decide:
-choose sensibly, and record it in [`DECISIONS.md`](../DECISIONS.md). If the request is
-clear enough, skip the questions and say which defaults you chose.
+Everything else with one sensible answer (crate choices, module layout, file formats,
+defaults) is yours to decide: choose it, and record it in
+[`DECISIONS.md`](../DECISIONS.md). If nothing is open, skip the questions and say which
+defaults you chose.
 
 ## 3. Plan
 
@@ -79,7 +90,9 @@ Write `docs/PLAN.md` from [`templates/PLAN.md`](../templates/PLAN.md), following
 [`PLANNING.md`](PLANNING.md). In short:
 
 - The goal and the user-visible interface (commands, flags, config keys, output, exit codes).
-- How it maps onto the architecture: modules per crate, Cargo features, dependencies.
+- How it maps onto the architecture: modules per crate and layer
+  ([`docs/CRATES.md`](../CRATES.md)), Cargo features, dependencies; for a UI,
+  each screen with its sketch, view model and widgets.
 - Risks and unknowns, each with a spike step early in the plan.
 - Milestones, each a working program, split into steps of one commit each.
 
@@ -91,8 +104,10 @@ decisions you made), and carry on with the first step unless they asked to revie
 For each step of the plan:
 
 1. **Tests first** where the behaviour is clear: write the test, see it fail.
-2. **Implement**, following ARCHITECTURE.md: module folders with `tests.rs`, errors that
-   name their input, nothing that panics on input, `Settings` only below the resolver.
+2. **Implement**, following ARCHITECTURE.md: each piece in its layer (domain rules in the
+   core, use cases in the app crate, look in the design system, screens as state + view
+   model + view), module folders with `tests.rs`, errors that name their input, nothing
+   that panics on input, `Settings` only below the resolver.
 3. **Docs in the same change**: README, `examples/` (and their tests), `CHANGELOG.md`
    under Unreleased, `DECISIONS.md` for any new dependency or design choice.
 4. **Gates**: `scripts/gates.sh`. Fix everything it reports; never skip a gate.
@@ -114,6 +129,9 @@ When a milestone is complete, use the program the way a user would:
   pointed at a temporary directory), never against the user's real config or data.
 - Go through the README's usage section command by command: the output, `--help`, the
   error messages, the exit codes, piping (`| head`).
+- A TUI: run it in a pseudo-terminal (`script -qfec "<binary>" /dev/null`, keys piped
+  in) or ask the user to try it; check every screen against its sketch, resizing, Esc and
+  Ctrl-C, and the "needs a terminal" error without one.
 - Fix what's wrong as new steps (test first, as in phase 4).
 
 ## 6. Audit
