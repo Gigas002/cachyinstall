@@ -188,7 +188,7 @@ versions, majors included; dependabot groups all updates into one pull request.
 - [x] 7.2 Workspace lints (`missing_docs`); crate READMEs.
 - [x] 7.3 `cachyinstall-tui-ui`: tokens, atoms, molecules, each tested on its own; the views
       draw with it. Done when the captures are identical.
-- [ ] 7.4 The loop with its ports in `ui/`, `screens/wizard` as state + view model + view,
+- [x] 7.4 The loop with its ports in `ui/`, `screens/wizard` as state + view model + view,
       `widgets/`, the fakes. Done when the captures are identical.
 - [ ] 7.5 The template's scripts and the `crates` gate in CI; AGENTS.md's commands; §0's
       Migration pending emptied.
@@ -257,7 +257,15 @@ versions, majors included; dependabot groups all updates into one pull request.
   unit test and the dry-run plan; not run in a VM with Wi-Fi hardware.
 - [x] 7.1 (2154248): lockfile only; every direct dependency was on its latest major.
 - [x] 7.2 916006f: `missing_docs` warns; no item was undocumented. A README per crate.
-- [x] 7.3: `cachyinstall-tui-ui` with tokens (`Tone`, the bars), atoms (titled block,
+- [x] 7.3 bf082e7: `cachyinstall-tui-ui` with tokens (`Tone`, the bars), atoms (titled block,
   centred and overlay areas, truncate and wrap, markers, one-line messages) and molecules
-  (title bar, menu, form row, dialog, text view, list popup, grid), 24 tests; render.rs
-  draws with it; the grid's column count moved there. The 11550 captures are identical.
+  (title bar, menu, form row, dialog, text view, list popup, grid), 24 tests; the views
+  draw with it; the grid's column count moved there. The 11550 captures are identical.
+- [x] f64d2b7 (found while planning 7.4): after a real install Enter did nothing and q
+  rebooted; fixed with a regression test.
+- [x] 7.4: `screens/wizard` (state; `keys/`; `fields/`; `view_model/`; `view/`), 8 widgets
+  as `Props` + `props` + `render`, `ui::run` over the `Terminal` and `System` ports,
+  `app/tui` with the real ones, `testing.rs` with the fakes. New tests: loop 11, widgets
+  15, view model 1, view 2. The 11550 captures are identical; in a pty, the old and new
+  release binaries draw the same 45 screens (two demo walks, one through the whole
+  install; the generated UUIDs masked) and exit 0.

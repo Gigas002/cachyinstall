@@ -77,6 +77,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- The TUI is one screen (state, view model, view), widgets, and a loop over two ports (the terminal, the machine), tested with fakes; nothing on screen changes.
 - The TUI's look (colours, frames, popups, markers) is a crate of its own, `cachyinstall-tui-ui`; nothing on screen changes.
 - Every public item is documented, and the build warns about one that isn't (`missing_docs`).
 - Dependencies updated within their versions; dependabot groups its updates into one

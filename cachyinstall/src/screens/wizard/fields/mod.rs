@@ -15,7 +15,7 @@ use std::borrow::Cow;
 use libcachyinstall::catalog::{Category, Choice, Item, ItemRef};
 use libcachyinstall::hardware::{Disk, Partition};
 
-use super::wizard::Wizard;
+use super::Wizard;
 
 /// Wizard pages, in order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]

@@ -8,9 +8,15 @@ mod app;
 mod cli;
 mod config;
 mod logger;
+#[cfg(feature = "tui")]
+mod screens;
 mod settings;
+#[cfg(all(test, feature = "tui"))]
+mod testing;
 #[cfg(feature = "tui")]
 mod ui;
+#[cfg(feature = "tui")]
+mod widgets;
 
 fn main() -> ExitCode {
     let cli = cli::Cli::parse();

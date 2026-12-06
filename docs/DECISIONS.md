@@ -389,3 +389,18 @@ design-system layer (ARCHITECTURE.md §4.1), with nothing of the installer in it
 **Alternatives**: a molecule per page (the packages panes, the progress page): they would
 take the catalog's or the runner's types, or a copy of them.
 
+### The TUI's loop over two ports
+
+**Decision** (2026-12-06): `ui::run` drives the wizard through two ports. `Terminal`:
+its width, drawing, a key within a timeout, and handing the plain terminal to a program.
+`System`: the network's state, a foreground program (nmtui, cfdisk then `udevadm
+settle`, an editor), the disks, package lookups, staging a config, the editor to use,
+the install in the background and its reports. The loop keeps the old order (width, draw,
+install reports, key, request) and the demo's choices (no nmtui, no cfdisk); printing the
+plan and rebooting happen after the terminal is restored, in `app/tui`. The wizard keeps
+crossterm's `KeyEvent` as its input: it is the frontend's toolkit, and a key type of its
+own would only copy it. **Why**: the template's TUI architecture (ARCHITECTURE.md §4.1,
+§7.7): the loop is tested with fakes, without a terminal, processes or waiting.
+**Alternatives**: a port per outside program (seven traits for one loop); the demo's
+canned lookups behind the port instead of in `Session` (they are what the demo is).
+
