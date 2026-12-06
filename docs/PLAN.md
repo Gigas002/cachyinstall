@@ -190,7 +190,7 @@ versions, majors included; dependabot groups all updates into one pull request.
       draw with it. Done when the captures are identical.
 - [x] 7.4 The loop with its ports in `ui/`, `screens/wizard` as state + view model + view,
       `widgets/`, the fakes. Done when the captures are identical.
-- [ ] 7.5 The template's scripts and the `crates` gate in CI; AGENTS.md's commands; §0's
+- [x] 7.5 The template's scripts and the `crates` gate in CI; AGENTS.md's commands; §0's
       Migration pending emptied.
 
 ## Verification
@@ -263,9 +263,12 @@ versions, majors included; dependabot groups all updates into one pull request.
   draw with it; the grid's column count moved there. The 11550 captures are identical.
 - [x] f64d2b7 (found while planning 7.4): after a real install Enter did nothing and q
   rebooted; fixed with a regression test.
-- [x] 7.4: `screens/wizard` (state; `keys/`; `fields/`; `view_model/`; `view/`), 8 widgets
+- [x] 7.4 ec57e61: `screens/wizard` (state; `keys/`; `fields/`; `view_model/`; `view/`), 8 widgets
   as `Props` + `props` + `render`, `ui::run` over the `Terminal` and `System` ports,
   `app/tui` with the real ones, `testing.rs` with the fakes. New tests: loop 11, widgets
   15, view model 1, view 2. The 11550 captures are identical; in a pty, the old and new
   release binaries draw the same 45 screens (two demo walks, one through the whole
   install; the generated UUIDs masked) and exit 0.
+- [x] 7.5: the template's gates.sh (with the `crates` gate) and check_crates.py; the crates
+  job in CI; release binaries stripped; §0's Migration pending emptied; AGENTS.md's
+  commands.

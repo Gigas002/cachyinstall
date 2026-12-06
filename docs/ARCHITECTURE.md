@@ -4,27 +4,18 @@ How cachyinstall is structured, and what must hold before any change is committe
 rules, not suggestions: "must" means a reviewer (or an audit) treats a violation as a
 defect. When a rule doesn't fit, change this document in the same commit and record why in
 [`DECISIONS.md`](DECISIONS.md). The rules come from the rust template; §0 says how they map
-onto this repository, and what doesn't follow them yet.
+onto this repository.
 
 ## 0. This repository
 
-| Crate | Layer | Status | Owns |
-| ----- | ----- | ------ | ---- |
-| `libcachyinstall` | Domain and use cases | exists | The installer: answers, the plan, disks and bcachefs, mkfs, pacman, stages and the runner; headless |
-| `cachyinstall-tui-ui` | Design system | exists | The terminal's look: `tokens/` (the theme), `atoms/`, `molecules/`, from plain values |
-| `cachyinstall` | Frontend | exists | The binary: cli, config, settings, logger, and behind `tui` the terminal UI: screens (state, view model, view) and widgets |
+| Crate | Layer | Owns |
+| ----- | ----- | ---- |
+| `libcachyinstall` | Domain and use cases | The installer: answers, the plan, disks and bcachefs, mkfs, pacman, stages and the runner; headless |
+| `cachyinstall-tui-ui` | Design system | The terminal's look: `tokens/` (the theme), `atoms/`, `molecules/`, from plain values |
+| `cachyinstall` | Frontend | The binary: cli, config, settings, logger, and behind `tui` the terminal UI: screens (state, view model, view) and widgets |
 
 What each may depend on, and who owns what: [CRATES.md](CRATES.md). The crates sit at the
 repository root, not in `crates/` (§2).
-
-### Migration pending
-
-The code predates these rules; the refactor that brings it here comes next (the user,
-2026-12-05). Until it lands, this is what differs. Nothing here excuses new code from a rule:
-new code follows the rules, and a change that touches an item below moves it toward them.
-
-- **Manifests against [CRATES.md](CRATES.md)**: none break it (2026-12-06).
-- **Tooling** from the template: `scripts/check_crates.py` (the `crates` gate). Until then, the commands in AGENTS.md.
 
 ---
 
@@ -477,7 +468,7 @@ Recurring defects found by audits of projects built this way. Check new code aga
 
 Use the latest stable release of every dependency; versions live in
 `[workspace.dependencies]` as the major version (`"1"`, or `"0.30"` before 1.0);
-Cargo.lock pins the exact one. Cargo's default release profile is used. Dependabot
+Cargo.lock pins the exact one. The release profile strips debug symbols. Dependabot
 proposes all updates in one weekly pull request (one for Cargo, one for GitHub Actions);
 apply it once CI passes, fixing what a major breaks in the same pull request.
 

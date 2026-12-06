@@ -9,7 +9,7 @@ the links it gives for the task at hand.
 | -------------- | ---- |
 | Build something from a request ("I want X") | [docs/agents/WORKFLOW.md](docs/agents/WORKFLOW.md) |
 | Write or update the plan | [docs/agents/PLANNING.md](docs/agents/PLANNING.md), [docs/templates/PLAN.md](docs/templates/PLAN.md) |
-| Know how code must be structured (always), and what doesn't follow it yet (§0) | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| Know how code must be structured (always), and this repository's crates (§0) | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Know the crates and what may depend on what (a rule, checked by a gate) | [docs/CRATES.md](docs/CRATES.md), each crate's `README.md` |
 | Build or change a UI (screens, widgets, the design system) | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) §4.1, §7.8 |
 | Know the project's own topics | [docs/CATALOG.md](docs/CATALOG.md) |
@@ -22,13 +22,12 @@ the links it gives for the task at hand.
 ## Commands
 
 ```sh
-scripts/gates.sh                 # all quality gates (fmt, typos, deny, clippy x3, test x3, doc;
-                                 #   the crates gate arrives with the refactor: ARCHITECTURE.md §0)
+scripts/gates.sh                 # all quality gates (fmt, typos, crates, deny, clippy x3, test x3, doc)
 scripts/gates.sh test full       # one gate at one level: minimal | default | full
 scripts/stress.sh 20             # every test binary 20x in parallel: catches flaky tests
 scripts/coverage.sh              # coverage summary (cargo-llvm-cov)
 scripts/measure.py -n 30 'a=CMD' 'b=CMD'   # time and peak memory, before vs after
-cargo run -p cachyinstall -- --help
+cargo run -p cachyinstall -- --help    # the binary
 ```
 
 Tools the gates need: `typos` (`cargo install typos-cli`), `cargo-deny`, Python 3
