@@ -308,7 +308,11 @@ pub fn render(p: &Props<'_>, area: Rect, buf: &mut Buffer) {
             .render(area, buf);
         }
         Props::Picker { title, rows, index } => {
-            let h = (rows.len() as u16 + 3).clamp(6, area.height.saturating_sub(4));
+            // At least 6 rows, but never more than the screen leaves (`clamp` panics when
+            // that is under 6).
+            let h = (rows.len() as u16 + 3)
+                .max(6)
+                .min(area.height.saturating_sub(4));
             let items: Vec<ListItem> = rows
                 .iter()
                 .enumerate()
