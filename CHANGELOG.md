@@ -107,6 +107,8 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- `packages.extra` and `packages.extra_aur` must hold package names: one starting with `-`
+  reached pacman or the AUR helper as an option.
 - A picker (kernels, bootloader, and the like) no longer crashes the installer in a terminal
   under 10 rows.
 - After a real install, Enter ("Enter reboot") did nothing, and q ("quit to the shell") then rebooted the machine; Enter now reboots and q quits without rebooting

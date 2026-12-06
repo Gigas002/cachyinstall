@@ -1215,6 +1215,19 @@ impl Answers {
     }
 
     fn check_packages(&self, catalog: &Catalog, p: &mut Vec<String>) {
+        // pacman's rule: letters, digits and `@._+-`, not starting with `-` or `.`. A name
+        // starting with `-` would reach pacman and the AUR helper as an option.
+        let package_name = |n: &str| {
+            !n.is_empty()
+                && !n.starts_with(['-', '.'])
+                && n.bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"@._+-".contains(&b))
+        };
+        for n in self.packages.extra.iter().chain(&self.packages.extra_aur) {
+            if !package_name(n) {
+                p.push(format!("`{n}` is not a package name"));
+            }
+        }
         if let Some(list) = &self.packages.selected {
             for s in list {
                 if ItemRef::parse(s).is_none() {
