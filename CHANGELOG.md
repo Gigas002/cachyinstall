@@ -107,6 +107,8 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- A password with a line break is refused: chpasswd read the text after it as another
+  account's `user:password` line.
 - `packages.extra` and `packages.extra_aur` must hold package names: one starting with `-`
   reached pacman or the AUR helper as an option.
 - A picker (kernels, bootloader, and the like) no longer crashes the installer in a terminal

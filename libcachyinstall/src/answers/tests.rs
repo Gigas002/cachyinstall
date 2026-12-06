@@ -491,3 +491,19 @@ fn extra_packages_must_be_package_names() {
         has(&problems(&a), "is not a package name");
     }
 }
+
+/// chpasswd reads `user:password` lines, so a newline in a password ended the user's line
+/// and the rest set another account's password ("x\nroot:y" gave root the password y).
+#[test]
+fn a_password_cant_hold_a_newline() {
+    for field in ["password", "root_password"] {
+        let mut a = valid();
+        a.user.root = RootLogin::Separate;
+        a.user.root_password = Secret::new("fine");
+        match field {
+            "password" => a.user.password = Secret::new("x\nroot:y"),
+            _ => a.user.root_password = Secret::new("x\r\nroot:y"),
+        }
+        has(&problems(&a), "can't contain a line break");
+    }
+}

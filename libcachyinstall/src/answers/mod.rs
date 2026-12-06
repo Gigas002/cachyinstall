@@ -1034,6 +1034,15 @@ impl Answers {
         if u.password.is_empty() && u.password_hash.is_none() {
             p.push("the user needs a password".into());
         }
+        // chpasswd reads one `user:password` per line: a line break would end the line.
+        for (what, pw) in [
+            ("password", &u.password),
+            ("root_password", &u.root_password),
+        ] {
+            if pw.expose().contains(['\n', '\r']) {
+                p.push(format!("{what} can't contain a line break"));
+            }
+        }
         if u.root == RootLogin::Separate
             && u.root_password.is_empty()
             && u.root_password_hash.is_none()
