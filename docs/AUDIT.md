@@ -127,3 +127,21 @@ scripts/measure.py -n 30 --env HOME="$scratch/home" \
 VM installs: boot a cachyos-bcachefs-iso ISO with OVMF, KVM and `console=ttyS0`. Put the
 release binary and an answers file on a FAT image attached as a second virtio disk, run
 `cachyinstall --answers … --yes`, then boot the installed disk (docs/PLAN.md, 5.2).
+
+## 9. Audit pass after the architecture refactor (2026-12-07)
+
+Covers what the refactor (milestone 7 of [PLAN.md](PLAN.md)) wrote or moved: the
+cachyinstall-tui-ui crate, the wizard screen and its widgets, the TUI loop over its ports;
+and a second checklist read of how answers reach the commands run as root. Gates green at
+the three feature levels (207, 286 and 286 tests); `scripts/stress.sh 20`: 20 × 4 binaries,
+0 failures; coverage 85.97 % of lines (79.71 % in §6). A probe (not committed) drew every
+page, with Enter and typing on every field and the quit confirmation, at widths 0 to 80 and
+heights 0 to 13.
+
+| Finding | Severity | Status |
+| ------- | -------- | ------ |
+| A picker (kernels, bootloader…) sized itself with `(rows + 3).clamp(6, height - 4)`, which panics when the terminal has under 10 rows. | medium | Fixed (8c797b3) |
+| A password holding a line break reached chpasswd, which reads one `user:password` per line, so `x\nroot:y` set root's password to `y`. Validation refuses line breaks. | low | Fixed (bdf9c15) |
+| `packages.extra` and `packages.extra_aur` went to pacman and the AUR helper unchecked, so a name starting with `-` was an option to them. They must be package names now. | low | Fixed (de77937) |
+| Every `sh -c` in the plan passes answers as positional arguments (`"$1"`), never inside the script; passwords go through chpasswd's stdin, never argv; the hostname, user name and full name were already validated. | — | OK |
+| Version: still 0.1.0, as §7 says: nothing is released. | — | Accepted |
