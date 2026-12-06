@@ -107,6 +107,8 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- A picker (kernels, bootloader, and the like) no longer crashes the installer in a terminal
+  under 10 rows.
 - After a real install, Enter ("Enter reboot") did nothing, and q ("quit to the shell") then rebooted the machine; Enter now reboots and q quits without rebooting
 - tuigreet starts the user's login shell (`--cmd '$SHELL'`): with no desktop installed it said "No command configured" and nobody could log in; it also remembers the user and their session now
 - `c` opens the config in an editor in demo mode too (it only printed what it would open): the demo stages configs under `$XDG_RUNTIME_DIR/cachyinstall-demo`. `$EDITOR` is preferred over `$VISUAL`
