@@ -15,11 +15,6 @@ dotfiles_repo = "https://github.com/u/dots.git"   # where items' dotfiles come f
 dotfiles_root = "dotfiles"                        # their directory in it
 dotfiles_home = "/home/u"                         # the home they were written in
 
-[private_repo]                 # PKGBUILDs paru gets as a local repository
-name = "private"               # its paru.conf section
-repo = "https://github.com/u/dots.git"
-path = "PKGBUILDs/private"
-
 [[category]]
 id = "network"                 # lowercase letters, digits, - . _
 name = "Network"
@@ -34,9 +29,10 @@ description = "One line."      # what it does
 why = "Pulled in by pacman anyway; ticked to keep it explicit"   # why on (or off) by default
 superseded_by = ["chwd"]       # what does its job instead: items or always-installed packages
 gui = true                     # worth it with a graphical session (shown, not picked)
-packages = ["networkmanager"]  # repo packages or groups; absent means [id] (unless aur/pkgbuilds is set)
+packages = ["networkmanager"]  # repo packages or groups; absent means [id] (unless aur/pkgbuilds/paru_repos is set)
 aur = ["abar-git"]             # AUR packages; need an item with aur_helper selected
-pkgbuilds = [{ repo = "https://github.com/u/repo.git", path = "PKGBUILDs/x" }]
+pkgbuilds = [{ repo = "https://github.com/u/repo.git", path = "private/x" }]
+paru_repos = [{ name = "my-aur", url = "https://github.com/u/aur.git", path = "aur", skip_review = true }]
 replaces = ["sudo"]            # base packages to leave out; this item's packages go into pacstrap
 services = ["NetworkManager"]  # systemctl enable
 user_services = []             # systemctl --global enable
@@ -113,7 +109,8 @@ PKGBUILDs are cloned to `~/<repositories folder>/<repo>` (`repos_dir` in answers
 `documents/repos` by default: checkouts kept for `git pull`) and built with `paru -Bi` or
 `yay -Bi` when one of those is the AUR helper, else with `makepkg --syncdeps --install`.
 
-A picked PKGBUILD under `private_repo`'s `path` (the TUI asks first) also adds
-`[<name>]` with `Path = ~/<repositories folder>/<repo>/<path>` to paru.conf when paru is
-the helper: to `~/.config/paru/paru.conf` when the user's paru config is picked, else to
-`/etc/paru.conf`. yay and aura have no local repositories.
+Picked items with `paru_repos` register each remote `[<name>]` (`Url =`, optional `Path =`,
+optional `SkipReview`) in `/etc/paru.conf` and sync them via `paru -Sy --noconfirm --pkgbuilds`
+before AUR packages are installed (when `paru` is the helper). If the user's own `paru.conf`
+is also copied by `dotfiles`, the same sections are appended there after `dotfiles` so paru
+keeps them in effect. `yay` and `aura` have no PKGBUILD repositories.

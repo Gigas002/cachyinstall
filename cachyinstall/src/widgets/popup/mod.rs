@@ -42,13 +42,6 @@ pub enum Props<'a> {
         /// The question.
         text: &'static str,
     },
-    /// "This item makes paru a local repository; fine?"
-    Private {
-        /// The repository's name.
-        name: &'a str,
-        /// Where its PKGBUILDs will be.
-        path: &'a str,
-    },
     /// "These need multilib; turn it on?"
     Multilib {
         /// What needs it.
@@ -111,7 +104,6 @@ pub fn props(w: &Wizard) -> Option<Props<'_>> {
                 "Quit without installing? (y/n)"
             },
         },
-        Popup::ConfirmPrivate { name, path, .. } => Props::Private { name, path },
         Popup::ConfirmMultilib { needs, .. } => Props::Multilib { needs },
         Popup::ConfirmInstall { warnings, .. } => Props::Confirm {
             warnings,
@@ -205,23 +197,6 @@ pub fn render(p: &Props<'_>, area: Rect, buf: &mut Buffer) {
             width: 44,
             height: 5,
             lines: vec![Line::from(*text)],
-        }
-        .render(area, buf),
-        Props::Private { name, path } => Dialog {
-            title: "private PKGBUILDs",
-            width: 76,
-            height: 10,
-            lines: vec![
-                Line::from(" This is one of the private PKGBUILDs. Picking it clones their"),
-                Line::from(" repository into the new home and, with paru, adds a local"),
-                Line::from(format!(
-                    " [{name}] repository to paru.conf so paru updates them:"
-                )),
-                Line::styled(format!("   {path}"), Tone::Accent.style()),
-                Line::from(" (the folder is set on the User page)"),
-                Line::from(""),
-                Line::from(" Go ahead? (y/n)"),
-            ],
         }
         .render(area, buf),
         Props::Multilib { needs } => {

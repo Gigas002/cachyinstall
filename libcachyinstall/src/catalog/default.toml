@@ -8,12 +8,6 @@ dotfiles_root = "dotfiles"
 # The home they were written in: paths under it become the new user's.
 dotfiles_home = "/home/gigas"
 
-# PKGBUILDs from here make paru a local repository of them, so it updates them too.
-[private_repo]
-name = "private"
-repo = "https://github.com/Gigas002/software-and-services.git"
-path = "PKGBUILDs/private"
-
 [[category]]
 id = "aur-helper"
 name = "AUR helper"
@@ -30,6 +24,18 @@ id = "paru"
 description = "Feature packed AUR helper"
 aur_helper = "paru"
 why = "On: builds from the AUR (unreviewed code, so check PKGBUILDs); the helper the installer prefers, with local PKGBUILD repositories"
+selected = true
+
+[[category.item]]
+id = "gigas-aur"
+name = "gigas-aur PKGBUILD repos"
+description = "Register Gigas002/gigas-aur (aur and private) in paru.conf and sync with paru -Sy --pkgbuilds"
+requires = ["aur-helper/paru"]
+paru_repos = [
+    { name = "gigas-aur", url = "https://github.com/Gigas002/gigas-aur.git", path = "aur", skip_review = true },
+    { name = "gigas-private", url = "https://github.com/Gigas002/gigas-aur.git", path = "private", skip_review = true },
+]
+why = "On: adds Gigas002's vetted aur/ and private/ PKGBUILD repositories to paru so packages in them build from there before the AUR"
 selected = true
 
 [[category.item]]
@@ -179,13 +185,13 @@ hidden = true
 [[category.item]]
 id = "linux-cachyos-bcachefs"
 description = "linux-cachyos with bcachefs built in (no DKMS), with headers. Slow: builds a whole kernel"
-pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/linux-cachyos-bcachefs" }]
+pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/linux-cachyos-bcachefs" }]
 why = "Off: building a kernel takes an hour or more; the packaged kernels with bcachefs-dkms do the same job"
 
 [[category.item]]
 id = "linux-cachyos-bcachefs-nvidia"
 description = "linux-cachyos-bcachefs plus its nvidia-open modules (Turing and newer). Slow: builds a whole kernel"
-pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/linux-cachyos-bcachefs-nvidia" }]
+pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/linux-cachyos-bcachefs-nvidia" }]
 why = "Off: builds a whole kernel; only for NVIDIA cards on the source-built kernel"
 
 [[category]]
@@ -2560,7 +2566,7 @@ why = "Off: no GUI by default; a GPU terminal"
 [[category.item]]
 id = "alacritty-kitty-git"
 description = "A cross-platform, GPU-accelerated terminal emulator (with kitty graphics protocol support)"
-pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/alacritty-kitty-git" }]
+pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/alacritty-kitty-git" }]
 why = "Off: a source-built alacritty that also shows kitty images"
 superseded_by = ["terminals/alacritty"]
 
@@ -2789,7 +2795,7 @@ why = "Off: from the AUR; a lighter Discord client"
 [[category.item]]
 id = "concord-client"
 description = "A feature-rich TUI client for Discord"
-pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/concord-client" }]
+pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/concord-client" }]
 why = "Off: a Discord TUI built from its PKGBUILD"
 
 [[category.item]]
@@ -2826,7 +2832,7 @@ why = "Off: only for Telegram clients built on TDLib (tgrs)"
 [[category.item]]
 id = "tgrs-git"
 description = "A simple TUI for Telegram"
-pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/tgrs-git" }]
+pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/tgrs-git" }]
 why = "Off: a Telegram TUI built from its PKGBUILD"
 
 [[category.item]]
@@ -3546,7 +3552,7 @@ why = "Off: only with a DualSense controller"
 [[category.item]]
 id = "dwproton-slim-bin"
 description = "Proton builds with the latest Dawn Winery fixes for gacha games, based on Proton-CachyOS."
-pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/dwproton-slim-bin" }]
+pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/dwproton-slim-bin" }]
 why = "Off: only for gaming"
 
 [[category.item]]
@@ -3568,7 +3574,7 @@ why = "Off: only for gaming"
 [[category.item]]
 id = "kron4ek-wine-tkg-staging-wow64-bin"
 description = "A compatibility layer for running Windows programs (WOW64 with TkG-Staging patches)"
-pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/kron4ek-wine-tkg-staging-wow64-bin" }]
+pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/kron4ek-wine-tkg-staging-wow64-bin" }]
 why = "Off: only to run Windows programs"
 
 [[category.item]]
@@ -3631,7 +3637,7 @@ why = "Off: only for gaming"
 [[category.item]]
 id = "steam-nolib32"
 description = "Steam without lib32 dependencies (also builds steam-devices)"
-pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/steam-nolib32" }]
+pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/steam-nolib32" }]
 why = "Off: only for gaming; Steam without the multilib repository"
 
 [[category.item]]
@@ -3645,7 +3651,7 @@ superseded_by = ["gaming/steam-nolib32"]
 [[category.item]]
 id = "umu-launcher-nolib32"
 description = "The Unified Launcher for Windows Games on Linux, to run Proton with fixes outside of Steam (no lib32 deps)"
-pkgbuilds = [{ repo = "https://github.com/Gigas002/software-and-services.git", path = "PKGBUILDs/private/umu-launcher-nolib32" }]
+pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/umu-launcher-nolib32" }]
 why = "Off: only for gaming"
 
 [[category.item]]

@@ -31,9 +31,10 @@ first-class root filesystem.
   AUR helper (paru, yay, aura), shells, networking, firewall, bluetooth, audio, printing,
   a category per desktop (Hyprland, Sway, niri, Plasma, COSMIC, GNOME), login screens,
   and one category per kind of program (editors, terminals, bars, launchers, browsers,
-  gaming...), with the author's own tools, PKGBUILDs and configs from
-  [software-and-services](https://github.com/Gigas002/software-and-services) among them,
-  each config right under its program.
+  gaming...), with the author's own tools, PKGBUILDs from
+  [gigas-aur](https://github.com/Gigas002/gigas-aur) (registered in `paru` by default) and
+  configs from [software-and-services](https://github.com/Gigas002/software-and-services)
+  among them, each config right under its program.
 - **`--demo`** runs every screen on a fake machine and walks the install without running
   anything.
 

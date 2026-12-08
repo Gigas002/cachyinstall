@@ -135,15 +135,6 @@ pub enum Popup {
     },
     /// "Really quit?"
     ConfirmQuit,
-    /// "This item makes paru a local repository of PKGBUILDs at ...; fine?"
-    ConfirmPrivate {
-        /// The item to pick once confirmed.
-        item: ItemRef,
-        /// The repository's paru.conf section name.
-        name: String,
-        /// Where its PKGBUILDs will be, in the new system.
-        path: String,
-    },
     /// "This item needs multilib; turn it on?"
     ConfirmMultilib {
         /// The item to pick once confirmed.
@@ -233,8 +224,6 @@ pub struct Wizard {
     pub install: Option<Install>,
     /// Network state shown on the welcome page.
     pub network: String,
-    /// The user agreed to the private PKGBUILD repository.
-    pub private_ok: bool,
     /// Terminal width, for grid pickers (set by the run loop).
     pub width: u16,
     /// The loop should exit.
@@ -263,7 +252,6 @@ impl Wizard {
             status: None,
             install: None,
             network: String::new(),
-            private_ok: false,
             width: 80,
             quit: false,
             request: None,
@@ -841,35 +829,6 @@ impl Wizard {
                 false,
             );
             return;
-        }
-        if !self.private_ok
-            && !self.selection.contains(r)
-            && let Some(pr) = &c.private_repo
-        {
-            let from_it = c
-                .with_requirements(&BTreeSet::from([r.clone()]))
-                .iter()
-                .filter_map(|x| c.item(x))
-                .any(|i| i.pkgbuilds.iter().any(|p| pr.holds(p)));
-            if from_it {
-                let a = &self.session.answers;
-                let user = if a.user.name.is_empty() {
-                    "<user>"
-                } else {
-                    &a.user.name
-                };
-                self.popup = Some(Popup::ConfirmPrivate {
-                    item: r.clone(),
-                    name: pr.name.clone(),
-                    path: format!(
-                        "/home/{user}/{}/{}/{}",
-                        a.repos_dir(),
-                        libcachyinstall::plan::repo_dir(&pr.repo),
-                        pr.path
-                    ),
-                });
-                return;
-            }
         }
         if !self.session.answers.multilib && !self.selection.contains(r) {
             let needs: Vec<String> = c

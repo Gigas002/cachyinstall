@@ -26,7 +26,7 @@ All notable changes to this project will be documented in this file.
 - Swap on the Filesystem page (`[swap]`): zram (default, cachyos-settings' file unless its size or compression change), zswap + a swap partition (at the end of an erased disk, or an existing one) or + /swapfile (ext4/XFS), a plain swap partition, or none; other modes turn zram off and set `zswap.enabled`
 - An "NTFS driver" choice next to the filesystem tools: none, ntfs-3g (old, FUSE), ntfs3 (in the kernel since 5.15) or the new experimental in-kernel ntfs driver, each explained; it installs the matching tools and tells udisks which driver to use
 - Environment variables for every session (User page, `environment` in answers), written to /etc/environment.d; `~/.local/bin` is on `PATH` by default
-- Private PKGBUILDs (software-and-services' `PKGBUILDs/private`): picking one asks first, then paru gets them as a local `[private]` repository in paru.conf (the user's own when their paru config is picked); the catalog gained `private_repo`
+- Remote paru PKGBUILD repositories (`paru_repos` on catalog items): `aur-helper/gigas-aur` is on by default under `paru`, registering `[gigas-aur]` (`aur/`) and `[gigas-private]` (`private/`) from `Gigas002/gigas-aur` with `Url =` and `SkipReview` in `paru.conf` and running `paru -Sy --noconfirm --pkgbuilds` before AUR installs (with the public AUR kept as fallback); the 9 private PKGBUILD items now point to `Gigas002/gigas-aur`, replacing `private_repo` and the private-PKGBUILD confirmation popup
 - "Use existing partitions" can partition a disk on the spot: a button runs cfdisk on the picked disk (not the one in use), then reads the partitions again and drops picks that are gone
 - A category per desktop: Hyprland (only hypr-specific pieces), Sway, niri, KDE Plasma, COSMIC and GNOME, each with its config where there is one; shared pieces in "Portals" (xdg-desktop-portal and every backend, termfilechooser), "Qt 6" (Wayland, SVG, image formats, FFmpeg multimedia, connectivity), "Xwayland" (the only X11 piece, and xwayland-satellite) and "Graphics" (Mesa, Vulkan, OpenCL)
 - "Login screen" category: none (default), tuigreet, ratgreet, ReGreet (in cage), Plasma Login Manager, GDM or COSMIC's greeter; greetd greeters get /etc/greetd/config.toml written, with the tuigreet/ratgreet configs as checkboxes under their greeter
@@ -36,7 +36,7 @@ All notable changes to this project will be documented in this file.
 - Media (mpv with its config and its add-ons, imv, imgvwr, ImageMagick, libvips, libjxl, ffmpeg, OBS) and Codecs (GStreamer plugins, image format libraries)
 - Theming (Kvantum, qt6ct with their configs, qt6ct-kde, nwg-look) and the Sweet themes as their own category
 - Bars: waybar, ironbar, ashell, abar with its config, and trayd (tray) with its unit
-- Terminals: foot, kitty, alacritty, alacritty-kitty (PKGBUILD from software-and-services) with its config, ghostty, wezterm
+- Terminals: foot, kitty, alacritty, alacritty-kitty (PKGBUILD from gigas-aur) with its config, ghostty, wezterm
 - Process monitors: bottom with its config, htop, btop, glances (top is always there)
 - Terminal utilities: prompts (starship with its config, oh-my-posh), multiplexers (zellij with its config, tmux), atuin, carapace, fetch tools, calendar-tui, diskonaut-ng; search and disk-usage tools in their own categories
 - Social: Telegram (telegram-desktop, tgrs with its config, TDLib), Discord (discord, concord with its config, acheron, discordo)

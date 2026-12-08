@@ -30,9 +30,13 @@ fn select(a: &mut Answers, refs: &[&str]) {
     let c = Catalog::builtin();
     let mut s = c.defaults();
     for r in refs {
-        // `-<category>/<item>`: unpick a default.
+        // `-<category>/<item>`: unpick a default (and anything that requires it).
         if let Some(off) = r.strip_prefix('-') {
-            s.remove(&ItemRef::parse(off).unwrap());
+            let off = ItemRef::parse(off).unwrap();
+            s.remove(&off);
+            for d in c.dependents(&s, &off) {
+                s.remove(&d);
+            }
             continue;
         }
         let r = ItemRef::parse(r).unwrap();
@@ -93,6 +97,7 @@ fn default_plan_follows_the_calamares_sequence() {
             "Build the initramfs",
             "Install systemd-boot",
             "Enable services",
+            "Initialize paru PKGBUILD repositories",
             "Run package setup commands",
             "Finish",
         ]
@@ -141,8 +146,9 @@ fn default_plan_follows_the_calamares_sequence() {
     has_line(&p, "arch-chroot /mnt sdboot-manage gen");
     // ufw's setup commands from the catalog.
     has_line(&p, "arch-chroot /mnt ufw default deny incoming");
-    // paru comes from the repositories: nothing to build.
-    no_line(&p, "sudoers.d/99-cachyinstall-build");
+    // paru comes from the repositories: no AUR packages built, and sync sudoers is removed.
+    no_line(&p, "paru -S ");
+    has_line(&p, "rm -f /mnt/etc/sudoers.d/99-cachyinstall-build");
     // openssh is installed, its server isn't enabled.
     no_line(&p, "sshd");
 }
@@ -361,10 +367,12 @@ fn aur_and_pkgbuilds_with_paru() {
         .filter(|l| l.contains("git clone"))
         .collect();
     assert_eq!(clones.len(), 1, "one clone per repository: {clones:?}");
-    assert!(clones[0].ends_with("https://github.com/Gigas002/software-and-services.git /home/gigas/documents/repos/software-and-services"));
+    assert!(clones[0].ends_with(
+        "https://github.com/Gigas002/gigas-aur.git /home/gigas/documents/repos/gigas-aur"
+    ));
     has_line(
         &p,
-        "paru -Bi --noconfirm --skipreview /home/gigas/documents/repos/software-and-services/PKGBUILDs/private/tgrs-git",
+        "paru -Bi --noconfirm --skipreview /home/gigas/documents/repos/gigas-aur/private/tgrs-git",
     );
     has_line(&p, "rm -f /mnt/etc/sudoers.d/99-cachyinstall-build");
 }
@@ -379,7 +387,7 @@ fn pkgbuilds_without_a_capable_helper_use_makepkg() {
     let p = plan(&a);
     has_line(
         &p,
-        "env -C /home/gigas/documents/repos/software-and-services/PKGBUILDs/private/tgrs-git makepkg --syncdeps --install --noconfirm",
+        "env -C /home/gigas/documents/repos/gigas-aur/private/tgrs-git makepkg --syncdeps --install --noconfirm",
     );
 }
 
@@ -801,53 +809,76 @@ fn multilib_off_by_default_and_no_x11_drivers() {
 }
 
 #[test]
-fn private_pkgbuilds_become_a_paru_repository() {
-    let mut a = answers();
-    select(&mut a, &["aur-helper/paru", "social/tgrs-git"]);
+fn gigas_aur_paru_repos_initialize_by_default() {
+    let a = answers();
     let p = plan(&a);
-    let l = has_line(&p, "[$2]");
-    assert!(l.starts_with("arch-chroot /mnt sh -c"), "{l}");
-    assert!(l.ends_with("sh /etc/paru.conf private /home/gigas/documents/repos/software-and-services/PKGBUILDs/private"), "{l}");
-    // With their own paru config, it goes there, as the user.
-    let mut a = answers();
-    select(
-        &mut a,
-        &[
-            "aur-helper/paru",
-            "social/tgrs-git",
-            "aur-helper/paru-config",
-        ],
-    );
-    let l = has_line(&plan(&a), "[$2]");
-    assert!(l.starts_with("arch-chroot -u gigas"), "{l}");
+    let pkgs = has_line(&p, "pacman -Syu");
+    assert!(pkgs.split(' ').any(|w| w == "git"), "git not in {pkgs}");
+    let ls = lines(&p);
+    let aur_repo = ls
+        .iter()
+        .find(|l| l.contains("sh /etc/paru.conf gigas-aur"))
+        .expect("gigas-aur entry in /etc/paru.conf");
+    assert!(aur_repo.starts_with("arch-chroot /mnt sh -c"), "{aur_repo}");
     assert!(
-        l.contains("sh /home/gigas/.config/paru/paru.conf private"),
-        "{l}"
+        aur_repo.contains("Url = https://github.com/Gigas002/gigas-aur.git"),
+        "{aur_repo}"
     );
-    // Its config may already list the same directory under another name ([gigas]):
-    // no second repository.
-    assert!(l.contains(r#"grep -qxF "Path = $3" "$1""#), "{l}");
+    assert!(aur_repo.contains("Path = aur"), "{aur_repo}");
+    assert!(aur_repo.contains("SkipReview"), "{aur_repo}");
+    let priv_repo = ls
+        .iter()
+        .find(|l| l.contains("sh /etc/paru.conf gigas-private"))
+        .expect("gigas-private entry in /etc/paru.conf");
+    assert!(priv_repo.contains("Path = private"), "{priv_repo}");
+    has_line(&p, "paru -Sy --noconfirm --pkgbuilds");
+
+    // Initialized before AUR packages are installed.
+    let mut a = answers();
+    select(&mut a, &["bars/abar-git"]);
+    let ls = lines(&plan(&a));
+    let sync_pos = ls
+        .iter()
+        .position(|l| l.contains("paru -Sy --noconfirm --pkgbuilds"))
+        .unwrap();
+    let install_pos = ls
+        .iter()
+        .position(|l| l.contains("paru -S --noconfirm --needed --skipreview abar-git"))
+        .unwrap();
+    assert!(sync_pos < install_pos, "sync must precede paru -S");
+
+    // With their own paru config, also appended to ~/.config/paru/paru.conf after dotfiles.
+    let mut a = answers();
+    select(&mut a, &["aur-helper/paru-config"]);
+    let p = plan(&a);
+    let ls = lines(&p);
+    let user_aur = ls
+        .iter()
+        .find(|l| l.contains("sh /home/gigas/.config/paru/paru.conf gigas-aur"))
+        .expect("gigas-aur in user paru.conf");
+    assert!(user_aur.starts_with("arch-chroot -u gigas"), "{user_aur}");
     has_line(
-        &plan(&a),
+        &p,
         r#""/home/gigas/documents/repos/" -> "/home/gigas/documents/repos/""#,
     );
-    // yay has no local repositories; AUR-only picks have nothing to add.
+
+    // Turning off gigas-aur or switching to yay skips paru repo init.
     let mut a = answers();
-    select(
-        &mut a,
-        &["-aur-helper/paru", "aur-helper/yay", "social/tgrs-git"],
-    );
-    no_line(&plan(&a), "[$2]");
+    select(&mut a, &["-aur-helper/gigas-aur"]);
+    no_line(&plan(&a), "paru -Sy --noconfirm --pkgbuilds");
+    no_line(&plan(&a), "gigas-aur");
+
     let mut a = answers();
-    select(&mut a, &["aur-helper/paru", "bars/abar-git"]);
-    no_line(&plan(&a), "[$2]");
-    // Another repositories folder.
+    select(&mut a, &["-aur-helper/paru", "aur-helper/yay"]);
+    no_line(&plan(&a), "paru -Sy --noconfirm --pkgbuilds");
+
+    // Another repositories folder still applies to PKGBUILD checkouts.
     let mut a = answers();
     a.repos_dir = "src".into();
     select(&mut a, &["aur-helper/paru", "social/tgrs-git"]);
     has_line(
         &plan(&a),
-        "git clone --depth 1 https://github.com/Gigas002/software-and-services.git /home/gigas/src/software-and-services",
+        "git clone --depth 1 https://github.com/Gigas002/gigas-aur.git /home/gigas/src/gigas-aur",
     );
 }
 

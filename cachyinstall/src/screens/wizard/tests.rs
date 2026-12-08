@@ -740,9 +740,7 @@ fn kernels_are_checkboxes_with_module_packages_and_source_builds() {
     assert_eq!(w.session.answers.boot.modules, ["nvidia-open"]);
     focus(&mut w, FieldId::SourceKernel(0));
     press(&mut w, KeyCode::Char(' '));
-    // A private PKGBUILD: asked once.
-    assert!(matches!(w.popup, Some(Popup::ConfirmPrivate { .. })));
-    press(&mut w, KeyCode::Char('y'));
+    assert!(w.popup.is_none());
     assert!(
         w.selection
             .contains(&ItemRef::new("kernel-source", "linux-cachyos-bcachefs"))
@@ -875,29 +873,22 @@ fn multilib_items_ask_before_turning_it_on() {
 }
 
 #[test]
-fn private_pkgbuilds_ask_once_and_show_where_they_go() {
+fn gigas_aur_is_on_by_default_and_repos_dir_follows_documents() {
     let mut w = blank();
     w.session.answers.user.name = "gigas".into();
+    let paru = ItemRef::new("aur-helper", "paru");
+    let gigas_aur = ItemRef::new("aur-helper", "gigas-aur");
+    assert!(w.selection.contains(&paru) && w.selection.contains(&gigas_aur));
+    // Unpicking paru also unpicks gigas-aur.
+    w.toggle_item(&paru);
+    assert!(!w.selection.contains(&paru) && !w.selection.contains(&gigas_aur));
+    // Picking gigas-aur brings paru back.
+    w.toggle_item(&gigas_aur);
+    assert!(w.selection.contains(&paru) && w.selection.contains(&gigas_aur));
+    // Picking a PKGBUILD shows the repositories folder on the User page, without any popup.
     let tgrs = ItemRef::new("social", "tgrs-git");
     w.toggle_item(&tgrs);
-    let Some(Popup::ConfirmPrivate { path, name, .. }) = &w.popup else {
-        panic!("{:?}", w.popup)
-    };
-    assert_eq!(name, "private");
-    assert_eq!(
-        path,
-        "/home/gigas/documents/repos/software-and-services/PKGBUILDs/private"
-    );
-    press(&mut w, KeyCode::Char('n'));
-    assert!(!w.selection.contains(&tgrs));
-    w.toggle_item(&tgrs);
-    press(&mut w, KeyCode::Char('y'));
-    assert!(w.selection.contains(&tgrs));
-    // Not asked again.
-    let concord = ItemRef::new("social", "concord-client");
-    w.toggle_item(&concord);
-    assert!(w.popup.is_none() && w.selection.contains(&concord));
-    // The folder is on the User page, and follows the documents folder by default.
+    assert!(w.popup.is_none() && w.selection.contains(&tgrs));
     w.go(Page::User);
     assert_eq!(value(&w, FieldId::ReposDir), "~/documents/repos");
     w.session.answers.home_dirs.documents = "docs".into();

@@ -404,3 +404,24 @@ own would only copy it. **Why**: the template's TUI architecture (ARCHITECTURE.m
 **Alternatives**: a port per outside program (seven traits for one loop); the demo's
 canned lookups behind the port instead of in `Session` (they are what the demo is).
 
+
+---
+
+## 2026-12-08 Default `gigas-aur` PKGBUILD repositories in paru
+
+**Decision** (the user, through the QA selector): replace top-level `[private_repo]`
+(local `software-and-services/PKGBUILDs/private` checkout + `ConfirmPrivate` TUI popup)
+with item-level `paru_repos` (`name`, `url`, optional `path`, `skip_review`) and a
+default-on `aur-helper/gigas-aur` item requiring `aur-helper/paru`. It registers
+`[gigas-aur]` (`Path = aur`) and `[gigas-private]` (`Path = private`) pointing at
+`https://github.com/Gigas002/gigas-aur.git` with `SkipReview` in `/etc/paru.conf` (and in
+`~/.config/paru/paru.conf` after dotfiles if `aur-helper/paru-config` is picked), syncs
+with `paru -Sy --noconfirm --pkgbuilds` before AUR builds, and keeps the public AUR
+enabled as a fallback (no `Mode = rp`). The 9 private PKGBUILD items in `default.toml`
+now point at `Gigas002/gigas-aur` (`private/...`). **Why**: PKGBUILDs moved out of
+`software-and-services` into `gigas-aur`; paru manages remote `Url =` repos directly via
+`-Sy --pkgbuilds` without cluttering `~/<repos>`, and making it a toggleable default-on
+catalog item under `paru` keeps it visible and opt-out in the TUI and answers files.
+**Alternatives**: local checkout under `~/<repos>/gigas-aur`, setting `Mode = rp` (breaks
+catalog/extra AUR packages absent from `gigas-aur`), or an untoggleable automatic hook on
+`paru`.

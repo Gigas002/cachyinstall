@@ -9,7 +9,7 @@
 use std::fmt::Write as _;
 
 use crate::answers::{Answers, Bootloader, Filesystem, RootLogin, Secret, SwapMode, XDG_USER_DIRS};
-use crate::catalog::{AurHelper, Catalog, Resolved};
+use crate::catalog::{AurHelper, Catalog, ParuRepo, Resolved};
 use crate::disk;
 use crate::error::{Error, Result};
 use crate::hardware::{Hardware, IsaLevel};
@@ -363,13 +363,16 @@ impl Builder<'_> {
         steps.push(self.initramfs());
         steps.push(self.bootloader());
         steps.push(self.services());
+        if let Some(step) = self.paru_repos() {
+            steps.push(step);
+        }
         if let Some(step) = self.aur() {
             steps.push(step);
         }
         if let Some(step) = self.dotfiles() {
             steps.push(step);
         }
-        if let Some(step) = self.private_repo() {
+        if let Some(step) = self.user_paru_repos() {
             steps.push(step);
         }
         if let Some(step) = self.commands() {
@@ -879,7 +882,9 @@ impl Builder<'_> {
                 pkgs.push(p.clone());
             }
         }
-        let clones = !self.r.pkgbuilds.is_empty() || !self.r.dotfiles.is_empty();
+        let clones = !self.r.pkgbuilds.is_empty()
+            || !self.r.dotfiles.is_empty()
+            || (self.r.aur_helper == Some(AurHelper::Paru) && !self.r.paru_repos.is_empty());
         if clones && !pkgs.iter().any(|p| p == "git") {
             pkgs.push("git".into());
         }
@@ -1258,42 +1263,62 @@ impl Builder<'_> {
         )
     }
 
-    /// paru gets the private PKGBUILD repository as a local repository, in the paru.conf
-    /// it will read: the user's (from their config) or the system's.
-    fn private_repo(&self) -> Option<Step> {
-        let pr = self.r.private_repo.as_ref()?;
-        if self.r.aur_helper != Some(AurHelper::Paru) {
+    /// Registers remote PKGBUILD repositories in `/etc/paru.conf` and syncs them via
+    /// `paru -Sy --noconfirm --pkgbuilds` before AUR packages are built.
+    fn paru_repos(&self) -> Option<Step> {
+        if self.r.aur_helper != Some(AurHelper::Paru) || self.r.paru_repos.is_empty() {
             return None;
         }
         let user = &self.a.user.name;
+        let sudoers = self.t("/etc/sudoers.d/99-cachyinstall-build");
+        let mut actions = Vec::new();
+        for pr in &self.r.paru_repos {
+            actions.push(optional(append_paru_repo("/etc/paru.conf", pr)));
+        }
+        actions.push(Action::Write {
+            path: sudoers.clone(),
+            content: Content::Text(format!("{user} ALL=(ALL) NOPASSWD: ALL\n")),
+            mode: 0o440,
+        });
+        actions.push(optional(retry(
+            as_user(
+                chroot(s(&["paru", "-Sy", "--noconfirm", "--pkgbuilds"])),
+                user,
+            ),
+            2,
+        )));
+        actions.push(Action::Remove { path: sudoers });
+        Some(Step {
+            title: "Initialize paru PKGBUILD repositories".into(),
+            actions,
+        })
+    }
+
+    /// When the user's own `paru.conf` is copied by `dotfiles`, paru reads it instead of
+    /// `/etc/paru.conf`, so also ensure the selected PKGBUILD repositories are listed there.
+    fn user_paru_repos(&self) -> Option<Step> {
+        if self.r.aur_helper != Some(AurHelper::Paru) || self.r.paru_repos.is_empty() {
+            return None;
+        }
         let own = self
             .r
             .dotfiles
             .iter()
             .any(|d| d.starts_with("HOME/.config/paru"));
-        let conf = if own {
-            format!("/home/{user}/.config/paru/paru.conf")
-        } else {
-            "/etc/paru.conf".into()
-        };
-        let path = format!("{}/{}", self.clone_dir(&pr.repo), pr.path);
-        let add = chroot(vec![
-            "sh".into(),
-            "-c".into(),
-            r#"grep -qxF "[$2]" "$1" 2>/dev/null || grep -qxF "Path = $3" "$1" 2>/dev/null || printf '
-[%s]
-Path = %s
-Depth = 2
-' "$2" "$3" >> "$1""#
-                .into(),
-            "sh".into(),
-            conf,
-            pr.name.clone(),
-            path,
-        ]);
+        if !own {
+            return None;
+        }
+        let user = &self.a.user.name;
+        let conf = format!("/home/{user}/.config/paru/paru.conf");
+        let actions = self
+            .r
+            .paru_repos
+            .iter()
+            .map(|pr| optional(as_user(append_paru_repo(&conf, pr), user)))
+            .collect();
         Some(Step {
-            title: format!("Add the {} PKGBUILD repository to paru", pr.name),
-            actions: vec![optional(if own { as_user(add, user) } else { add })],
+            title: "Add PKGBUILD repositories to user paru.conf".into(),
+            actions,
         })
     }
 
@@ -1589,6 +1614,29 @@ fn script_line(a: &Action, target: &str) -> String {
         Action::Remove { path } => format!("rm -f {}", shell_quote(path)),
         Action::SaveLog { dest } => format!("cp /var/log/cachyinstall.log {}", shell_quote(dest)),
     }
+}
+
+fn paru_repo_section(pr: &ParuRepo) -> String {
+    let mut out = format!("\n[{}]\nUrl = {}\n", pr.name, pr.url);
+    if !pr.path.is_empty() {
+        let _ = writeln!(out, "Path = {}", pr.path);
+    }
+    if pr.skip_review {
+        out.push_str("SkipReview\n");
+    }
+    out
+}
+
+fn append_paru_repo(conf: &str, pr: &ParuRepo) -> Action {
+    chroot(vec![
+        "sh".into(),
+        "-c".into(),
+        r#"grep -qxF "[$2]" "$1" 2>/dev/null || printf '%s' "$3" >> "$1""#.into(),
+        "sh".into(),
+        conf.into(),
+        pr.name.clone(),
+        paru_repo_section(pr),
+    ])
 }
 
 #[cfg(test)]

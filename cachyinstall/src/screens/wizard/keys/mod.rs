@@ -193,17 +193,6 @@ impl Wizard {
                 KeyCode::Char('y') | KeyCode::Enter => self.quit = true,
                 _ => self.popup = None,
             },
-            Popup::ConfirmPrivate { item, .. } => {
-                let item = item.clone();
-                self.popup = None;
-                if matches!(k.code, KeyCode::Char('y') | KeyCode::Enter) {
-                    self.private_ok = true;
-                    // On to the multilib question, if it has one.
-                    self.toggle_item(&item);
-                } else {
-                    self.set_status("not picked", false);
-                }
-            }
             Popup::ConfirmMultilib { item, .. } => {
                 let item = item.clone();
                 self.popup = None;

@@ -383,47 +383,60 @@ dotfiles = ["HOME/.config/helix", "etc/helix"]
 }
 
 #[test]
-fn private_repo_is_found_from_picked_pkgbuilds() {
+fn paru_repos_resolve_and_validate() {
     let text = r#"
-[private_repo]
-name = "private"
-repo = "https://example.org/r.git"
-path = "PKGBUILDs/private"
-
 [[category]]
 id = "x"
 name = "X"
 
 [[category.item]]
-id = "mine"
-pkgbuilds = [{ repo = "https://example.org/r.git", path = "PKGBUILDs/private/mine" }]
+id = "repos"
+paru_repos = [
+    { name = "my-aur", url = "https://example.org/r.git", path = "aur", skip_review = true },
+    { name = "my-root", url = "https://example.org/root.git" },
+]
 
 [[category.item]]
-id = "public"
-pkgbuilds = [{ repo = "https://example.org/r.git", path = "PKGBUILDs/public" }]
+id = "plain"
 "#;
     let c = Catalog::parse(text, "test").unwrap();
-    assert!(c.resolve(&sel(&["x/mine"])).unwrap().private_repo.is_some());
+    let r = c.resolve(&sel(&["x/repos"])).unwrap();
     assert!(
-        c.resolve(&sel(&["x/public"]))
-            .unwrap()
-            .private_repo
-            .is_none()
+        r.packages.is_empty(),
+        "paru_repos-only item must not add itself as repo pkg"
     );
+    assert_eq!(r.paru_repos.len(), 2);
+    assert_eq!(r.paru_repos[0].name, "my-aur");
+    assert_eq!(r.paru_repos[0].path, "aur");
+    assert!(r.paru_repos[0].skip_review);
+    assert_eq!(r.paru_repos[1].path, "");
+    assert!(!r.paru_repos[1].skip_review);
+    assert!(c.resolve(&sel(&["x/plain"])).unwrap().paru_repos.is_empty());
+
+    let e = Catalog::parse(&text.replace("name = \"my-aur\"", "name = \"My Aur\""), "t")
+        .unwrap_err()
+        .to_string();
+    assert!(e.contains("paru_repo name"), "{e}");
     let e = Catalog::parse(
-        &text.replace("name = \"private\"", "name = \"Pri vate\""),
+        &text.replace(
+            "url = \"https://example.org/r.git\"",
+            "url = \"http://example.org/r.git\"",
+        ),
         "t",
     )
     .unwrap_err()
     .to_string();
-    assert!(e.contains("private_repo name"), "{e}");
-    let e = Catalog::parse(
-        &text.replace("path = \"PKGBUILDs/private\"", "path = \"../x\""),
-        "t",
-    )
-    .unwrap_err()
-    .to_string();
-    assert!(e.contains("private_repo needs"), "{e}");
+    assert!(e.contains("paru_repo url"), "{e}");
+    let e = Catalog::parse(&text.replace("path = \"aur\"", "path = \"../x\""), "t")
+        .unwrap_err()
+        .to_string();
+    assert!(e.contains("paru_repo path"), "{e}");
+
+    // Built-in catalog has gigas-aur on by default under aur-helper.
+    let builtin = Catalog::builtin();
+    let def = builtin.resolve(&builtin.defaults()).unwrap();
+    let names: Vec<&str> = def.paru_repos.iter().map(|r| r.name.as_str()).collect();
+    assert_eq!(names, ["gigas-aur", "gigas-private"]);
 }
 
 #[test]

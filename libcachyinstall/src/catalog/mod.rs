@@ -30,10 +30,6 @@ pub struct Catalog {
     /// become the user's home, and `others` rewrites apply when the user isn't `<owner>`.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub dotfiles_home: String,
-    /// A directory of PKGBUILDs the AUR helper gets as a local repository when an item
-    /// built from it is picked.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub private_repo: Option<PrivateRepo>,
     /// Categories, in display order.
     #[serde(rename = "category", default)]
     pub categories: Vec<Category>,
@@ -182,24 +178,21 @@ pub struct Pkgbuild {
     pub path: String,
 }
 
-/// PKGBUILDs in a git repository that paru gets as a local repository (`[name]` with
-/// `Path =` in paru.conf), so it updates them like AUR packages.
+/// A remote git repository of PKGBUILDs registered in paru.conf (`[name]` with `Url =`,
+/// optional `Path =`, and optional `SkipReview`) and synced with `paru -Sy --pkgbuilds`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct PrivateRepo {
+pub struct ParuRepo {
     /// Section name in paru.conf.
     pub name: String,
     /// `https://` URL of the git repository.
-    pub repo: String,
-    /// Directory of the PKGBUILDs inside it.
+    pub url: String,
+    /// Subdirectory of PKGBUILDs inside the repository; empty means the repository root.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub path: String,
-}
-
-impl PrivateRepo {
-    /// Whether a PKGBUILD comes from this repository.
-    pub fn holds(&self, p: &Pkgbuild) -> bool {
-        p.repo == self.repo && p.path.starts_with(&format!("{}/", self.path))
-    }
+    /// Write `SkipReview` so paru does not prompt to review PKGBUILDs from this repo.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub skip_review: bool,
 }
 
 /// One selectable entry.
@@ -233,6 +226,9 @@ pub struct Item {
     /// PKGBUILDs built from git.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pkgbuilds: Vec<Pkgbuild>,
+    /// Remote PKGBUILD repositories registered in paru.conf and synced via `paru -Sy --pkgbuilds`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub paru_repos: Vec<ParuRepo>,
     /// Config files and directories copied from the catalog's `dotfiles_repo`, relative
     /// to its `dotfiles_root`: `HOME/.config/helix` lands in `~/.config/helix`,
     /// `etc/greetd` in `/etc/greetd`. They replace what's there.
@@ -316,7 +312,8 @@ impl Item {
             Some(p) => p.iter().map(String::as_str).collect(),
             None if self.aur.is_empty()
                 && self.pkgbuilds.is_empty()
-                && self.dotfiles.is_empty() =>
+                && self.dotfiles.is_empty()
+                && self.paru_repos.is_empty() =>
             {
                 vec![self.id.as_str()]
             }
@@ -397,8 +394,8 @@ pub struct Resolved {
     pub rewrites: Vec<Rewrite>,
     /// Items that need `[multilib]` (`<category>/<item>`).
     pub multilib: Vec<String>,
-    /// The catalog's private repository, when a picked PKGBUILD comes from it.
-    pub private_repo: Option<PrivateRepo>,
+    /// Remote PKGBUILD repositories to register in paru.conf, in catalog order.
+    pub paru_repos: Vec<ParuRepo>,
     /// An item picks drivers by hand: chwd doesn't run.
     pub no_chwd: bool,
     /// Kernel module packages for every kernel.
@@ -593,6 +590,11 @@ impl Catalog {
                         out.pkgbuilds.push(p.clone());
                     }
                 }
+                for pr in &i.paru_repos {
+                    if !out.paru_repos.iter().any(|x| x.name == pr.name) {
+                        out.paru_repos.push(pr.clone());
+                    }
+                }
                 push_unique(&mut out.services, &i.services);
                 push_unique(&mut out.dotfiles, &i.dotfiles);
                 out.rewrites.extend(i.rewrite.iter().cloned());
@@ -615,10 +617,6 @@ impl Catalog {
                 }
             }
         }
-        out.private_repo = self
-            .private_repo
-            .clone()
-            .filter(|pr| out.pkgbuilds.iter().any(|p| pr.holds(p)));
         if !out.dotfiles.is_empty() {
             out.dotfiles_source = self
                 .dotfiles_repo
@@ -651,19 +649,6 @@ impl Catalog {
         }
         if !self.dotfiles_root.is_empty() && !is_relative_inside(&self.dotfiles_root) {
             return bad("dotfiles_root must be a relative path inside the repo".into());
-        }
-        if let Some(pr) = &self.private_repo {
-            if !pr.repo.starts_with("https://") || !is_relative_inside(&pr.path) {
-                return bad(
-                    "private_repo needs an https:// repo and a relative path inside it".into(),
-                );
-            }
-            if !is_id(&pr.name) {
-                return bad(format!(
-                    "private_repo name `{}` must be lowercase letters, digits and dashes",
-                    pr.name
-                ));
-            }
         }
         let mut seen = BTreeSet::new();
         for c in &self.categories {
@@ -730,6 +715,23 @@ impl Catalog {
                         return bad(format!(
                             "`{at}`: PKGBUILD path `{}` must be relative and inside the repo",
                             p.path
+                        ));
+                    }
+                }
+                for pr in &i.paru_repos {
+                    if !is_id(&pr.name) {
+                        return bad(format!(
+                            "`{at}`: paru_repo name `{}` must be lowercase letters, digits and dashes",
+                            pr.name
+                        ));
+                    }
+                    if !pr.url.starts_with("https://") {
+                        return bad(format!("`{at}`: paru_repo url must be an https:// URL"));
+                    }
+                    if !pr.path.is_empty() && !is_relative_inside(&pr.path) {
+                        return bad(format!(
+                            "`{at}`: paru_repo path `{}` must be relative and inside the repo",
+                            pr.path
                         ));
                     }
                 }
