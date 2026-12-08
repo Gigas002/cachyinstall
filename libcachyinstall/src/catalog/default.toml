@@ -2155,6 +2155,12 @@ description = "Modern and intuitive terminal-based text editor"
 why = "Off: helix is the default; micro has familiar keys"
 
 [[category.item]]
+id = "mitos"
+description = "Fast and minimal modal text editor"
+pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/mitos" }]
+why = "Off: helix is the default; mitos is a fast modal editor built from its PKGBUILD"
+
+[[category.item]]
 id = "nano"
 description = "Pico editor clone with enhancements"
 why = "Off: helix is the default; nano is the simplest one"

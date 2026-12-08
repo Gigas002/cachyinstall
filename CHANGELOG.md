@@ -31,7 +31,7 @@ All notable changes to this project will be documented in this file.
 - A category per desktop: Hyprland (only hypr-specific pieces), Sway, niri, KDE Plasma, COSMIC and GNOME, each with its config where there is one; shared pieces in "Portals" (xdg-desktop-portal and every backend, termfilechooser), "Qt 6" (Wayland, SVG, image formats, FFmpeg multimedia, connectivity), "Xwayland" (the only X11 piece, and xwayland-satellite) and "Graphics" (Mesa, Vulkan, OpenCL)
 - "Login screen" category: none (default), tuigreet, ratgreet, ReGreet (in cage), Plasma Login Manager, GDM or COSMIC's greeter; greetd greeters get /etc/greetd/config.toml written, with the tuigreet/ratgreet configs as checkboxes under their greeter
 - Notifications category: poshanka (with notred, its history), mako, dunst and SwayNC, with the poshanka and notred configs
-- Editors: terminal ones (helix with its config, nano, micro, vim, neovim, kakoune) and visual ones (VS Code's open build, zed with its config)
+- Editors: terminal ones (helix with its config, mitos, nano, micro, vim, neovim, kakoune) and visual ones (VS Code's open build, zed with its config)
 - Archivers (7zip, zip, unzip, unrar, ouch, unarchiver) and file managers (yazi with its config, its file-chooser portal, lf, nnn, ranger, dolphin, nautilus, thunar)
 - Media (mpv with its config and its add-ons, imv, imgvwr, ImageMagick, libvips, libjxl, ffmpeg, OBS) and Codecs (GStreamer plugins, image format libraries)
 - Theming (Kvantum, qt6ct with their configs, qt6ct-kde, nwg-look) and the Sweet themes as their own category
