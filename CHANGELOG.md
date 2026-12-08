@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+## [0.1.0] - 2026-12-08
+
 ### Added
 
 - Kernel and system tuning on the Boot page: `pcie_aspm=off` in the default parameters, `amd_pstate=guided` on AMD CPUs (`[boot] amd_pstate`), a "No CPU mitigations" toggle (`mitigations_off`, off), `kernel.split_lock_mitigate = 0` by default (`split_lock_mitigate`), and journald's size limit at 500M (`journal_max_use`; cachyos-settings sets 50M). zram now also sets `zswap.enabled=0`
