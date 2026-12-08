@@ -96,7 +96,7 @@ checksum = "64fa3c856b712db6612c019f14756e64e4bcea13337a6b33b696333a9eaa2d06"
 
 [[package]]
 name = "cachyinstall"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "cachyinstall-tui-ui",
  "clap",
@@ -113,7 +113,7 @@ dependencies = [
 
 [[package]]
 name = "cachyinstall-tui-ui"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ratatui",
 ]
@@ -473,7 +473,7 @@ checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
 
 [[package]]
 name = "libcachyinstall"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
  "serde_json",

@@ -8,11 +8,11 @@ license = "GPL-3.0-only"
 description = "TUI installer for a minimal, GUI-less CachyOS with bcachefs"
 keywords = ["installer", "cachyos", "bcachefs", "tui", "archlinux"]
 repository = "https://github.com/Gigas002/cachyinstall"
-version = "0.1.0"
+version = "0.1.1"
 
 [workspace.dependencies]
-libcachyinstall = { path = "libcachyinstall", version = "0.1.0" }
-cachyinstall-tui-ui = { path = "cachyinstall-tui-ui", version = "0.1.0" }
+libcachyinstall = { path = "libcachyinstall", version = "0.1.1" }
+cachyinstall-tui-ui = { path = "cachyinstall-tui-ui", version = "0.1.1" }
 
 # Shared
 serde = { version = "1", features = ["derive"] }
