@@ -365,10 +365,16 @@ description = "Mobile broadband modem management service"
 why = "Off: only for mobile broadband (LTE) modems"
 
 [[category.item]]
-id = "netman-git"
+id = "netman"
 description = "TUI applet analogue of network-manager-applet"
-aur = ["netman-git"]
+aur = ["netman"]
 why = "Off: a TUI tray applet for NetworkManager; nmtui is already there"
+
+[[category.item]]
+id = "netman-git"
+description = "TUI applet analogue of network-manager-applet (git)"
+aur = ["netman-git"]
+why = "Off: git build of netman"
 
 [[category.item]]
 id = "networkmanager"
@@ -695,10 +701,16 @@ selected = true
 why = "On: alsamixer and amixer"
 
 [[category.item]]
-id = "pavuc-git"
+id = "pavuc"
 description = "A pavucontrol analogue TUI built with ratatui"
-aur = ["pavuc-git"]
+aur = ["pavuc"]
 why = "Off: a TUI mixer from the AUR; wpctl and alsamixer are there"
+
+[[category.item]]
+id = "pavuc-git"
+description = "A pavucontrol analogue TUI built with ratatui (git)"
+aur = ["pavuc-git"]
+why = "Off: git build of pavuc"
 
 [[category.item]]
 id = "pavucontrol"
@@ -874,6 +886,18 @@ id = "xdg-desktop-portal"
 description = "Desktop integration portals for sandboxed apps"
 why = "Off: no GUI by default. Graphical sessions need it: file pickers, screen sharing, Flatpak"
 gui = true
+
+[[category.item]]
+id = "xdg-desktop-portal-gigas"
+description = "Extensible XDG Desktop Portal backend with script-driven terminal file chooser"
+aur = ["xdg-desktop-portal-gigas"]
+why = "Off: a script-driven terminal file picker portal instead of the GTK one"
+
+[[category.item]]
+id = "xdg-desktop-portal-gigas-git"
+description = "Extensible XDG Desktop Portal backend with script-driven terminal file chooser (git)"
+aur = ["xdg-desktop-portal-gigas-git"]
+why = "Off: git build of xdg-desktop-portal-gigas"
 
 [[category.item]]
 id = "xdg-desktop-portal-gnome"
@@ -2038,7 +2062,7 @@ why = "Copies a config from software-and-services over the program's defaults: a
 id = "ratgreet"
 description = "Console greeter for greetd, in Rust and ratatui (ratgreet, AUR)"
 packages = ["greetd"]
-aur = ["ratgreet-git"]
+aur = ["ratgreet"]
 services = ["greetd"]
 commands = [["sh", "-c", "mkdir -p /etc/greetd && printf '[terminal]\\nvt = 1\\n\\n[default_session]\\ncommand = \"%s\"\\nuser = \"greeter\"\\n' \"$1\" > /etc/greetd/config.toml", "sh", "ratgreet"]]
 why = "Off: from the AUR; a console greeter like tuigreet"
@@ -2050,6 +2074,15 @@ description = "ratgreet theme from software-and-services (/etc/ratgreet)"
 requires = ["display-manager/ratgreet"]
 dotfiles = ["etc/ratgreet"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+
+[[category.item]]
+id = "ratgreet-git"
+description = "Console greeter for greetd, in Rust and ratatui (ratgreet-git, AUR)"
+packages = ["greetd"]
+aur = ["ratgreet-git"]
+services = ["greetd"]
+commands = [["sh", "-c", "mkdir -p /etc/greetd && printf '[terminal]\\nvt = 1\\n\\n[default_session]\\ncommand = \"%s\"\\nuser = \"greeter\"\\n' \"$1\" > /etc/greetd/config.toml", "sh", "ratgreet"]]
+why = "Off: git build of ratgreet"
 
 [[category.item]]
 id = "regreet"
@@ -2093,32 +2126,44 @@ description = "Lightweight notification daemon for Wayland"
 why = "Off: no GUI by default; a simple notification daemon for wlroots desktops"
 
 [[category.item]]
-id = "notred-git"
+id = "notred"
 description = "Freedesktop notification daemon platform (session D-Bus + IPC)"
-aur = ["notred-git"]
+aur = ["notred"]
 why = "Off: no GUI by default; the notification daemon poshanka draws for"
 
 [[category.item]]
 id = "notred-config"
 name = "notred config"
 description = "notred config and user unit from software-and-services"
-requires = ["notifications/notred-git"]
+requires = ["notifications/notred"]
 dotfiles = ["HOME/.config/notred", "HOME/.config/systemd/user/notred.service"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
-id = "poshanka-git"
+id = "notred-git"
+description = "Freedesktop notification daemon platform (session D-Bus + IPC, git)"
+aur = ["notred-git"]
+why = "Off: git build of notred"
+
+[[category.item]]
+id = "poshanka"
 description = "Wayland-native popup renderer that subscribes to notred (or similar FDN daemon)"
-aur = ["poshanka-git"]
+aur = ["poshanka"]
 why = "Off: no GUI by default; poshanka shows notred's notifications"
 
 [[category.item]]
 id = "poshanka-config"
 name = "poshanka config"
 description = "poshanka config and user unit from software-and-services"
-requires = ["notifications/poshanka-git"]
+requires = ["notifications/poshanka"]
 dotfiles = ["HOME/.config/poshanka", "HOME/.config/systemd/user/poshanka.service"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+
+[[category.item]]
+id = "poshanka-git"
+description = "Wayland-native popup renderer that subscribes to notred (or similar FDN daemon, git)"
+aur = ["poshanka-git"]
+why = "Off: git build of poshanka"
 
 [[category.item]]
 id = "swaync"
@@ -2349,18 +2394,24 @@ description = "Create, edit and convert images from the command line"
 why = "Off: image conversion for scripts; pulled in by programs that need it"
 
 [[category.item]]
-id = "imgvwr-git"
+id = "imgvwr"
 description = "Minimal Wayland image viewer"
-aur = ["imgvwr-git"]
+aur = ["imgvwr"]
 why = "Off: no GUI by default; a minimal image viewer"
 
 [[category.item]]
 id = "imgvwr-config"
 name = "imgvwr config"
 description = "Config from software-and-services"
-requires = ["media/imgvwr-git"]
+requires = ["media/imgvwr"]
 dotfiles = ["HOME/.config/imgvwr"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+
+[[category.item]]
+id = "imgvwr-git"
+description = "Minimal Wayland image viewer (git)"
+aur = ["imgvwr-git"]
+why = "Off: git build of imgvwr"
 
 [[category.item]]
 id = "imv"
@@ -2515,18 +2566,24 @@ name = "Bars"
 description = "Status bars and system trays."
 
 [[category.item]]
-id = "abar-git"
-description = "Minimalistic Wayland-native bar with pango and cairo"
-aur = ["abar-git"]
+id = "abar"
+description = "Minimalistic Wayland-native bar rendered with vello_cpu and parley"
+aur = ["abar"]
 why = "Off: no GUI by default; a minimal bar"
 
 [[category.item]]
 id = "abar-config"
 name = "abar config"
 description = "Config from software-and-services"
-requires = ["bars/abar-git"]
+requires = ["bars/abar"]
 dotfiles = ["HOME/.config/abar"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+
+[[category.item]]
+id = "abar-git"
+description = "Minimalistic Wayland-native bar rendered with vello_cpu and parley (git)"
+aur = ["abar-git"]
+why = "Off: git build of abar"
 
 [[category.item]]
 id = "ashell"
@@ -2541,18 +2598,24 @@ description = "Customizable Wayland bar in Rust (GTK4)"
 why = "Off: no GUI by default; a bar in Rust"
 
 [[category.item]]
-id = "trayd-git"
+id = "trayd"
 description = "Minimalistic Wayland system tray daemon with IPC socket"
-aur = ["trayd-git"]
+aur = ["trayd"]
 why = "Off: a tray daemon for bars without a tray"
 
 [[category.item]]
 id = "trayd-config"
 name = "trayd unit"
 description = "trayd user unit from software-and-services"
-requires = ["bars/trayd-git"]
+requires = ["bars/trayd"]
 dotfiles = ["HOME/.config/systemd/user/trayd.service"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+
+[[category.item]]
+id = "trayd-git"
+description = "Minimalistic Wayland system tray daemon with IPC socket (git)"
+aur = ["trayd-git"]
+why = "Off: git build of trayd"
 
 [[category.item]]
 id = "waybar"
@@ -2570,9 +2633,9 @@ description = "Fast, cross-platform OpenGL terminal"
 why = "Off: no GUI by default; a GPU terminal"
 
 [[category.item]]
-id = "alacritty-kitty-git"
+id = "alacritty-kitty"
 description = "A cross-platform, GPU-accelerated terminal emulator (with kitty graphics protocol support)"
-pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/alacritty-kitty-git" }]
+pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/alacritty-kitty" }]
 why = "Off: a source-built alacritty that also shows kitty images"
 superseded_by = ["terminals/alacritty"]
 
@@ -2580,9 +2643,16 @@ superseded_by = ["terminals/alacritty"]
 id = "alacritty-config"
 name = "alacritty config"
 description = "Config from software-and-services"
-requires = ["terminals/alacritty-kitty-git"]
+requires = ["terminals/alacritty-kitty"]
 dotfiles = ["HOME/.config/alacritty"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+
+[[category.item]]
+id = "alacritty-kitty-git"
+description = "A cross-platform, GPU-accelerated terminal emulator (with kitty graphics protocol support, git)"
+pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/alacritty-kitty-git" }]
+why = "Off: git build of alacritty-kitty"
+superseded_by = ["terminals/alacritty-kitty"]
 
 [[category.item]]
 id = "foot"
@@ -2658,18 +2728,24 @@ dotfiles = ["HOME/.config/atuin"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
-id = "calendar-tui-git"
+id = "calendar-tui"
 description = "Interactive terminal calendar built with ratatui"
-aur = ["calendar-tui-git"]
+aur = ["calendar-tui"]
 why = "Off: a terminal calendar"
 
 [[category.item]]
 id = "calendar-tui-config"
 name = "calendar-tui config"
 description = "Config from software-and-services"
-requires = ["terminal-utils/calendar-tui-git"]
+requires = ["terminal-utils/calendar-tui"]
 dotfiles = ["HOME/.config/calendar-tui"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+
+[[category.item]]
+id = "calendar-tui-git"
+description = "Interactive terminal calendar built with ratatui (git)"
+aur = ["calendar-tui-git"]
+why = "Off: git build of calendar-tui"
 
 [[category.item]]
 id = "carapace-bin"
@@ -2771,10 +2847,16 @@ name = "Disk usage"
 description = "See what takes the space."
 
 [[category.item]]
-id = "diskonaut-ng-git"
+id = "diskonaut-ng"
 description = "Interactive terminal disk-space navigator (diskonaut fork)"
-aur = ["diskonaut-ng-git"]
+aur = ["diskonaut-ng"]
 why = "Off: an interactive disk usage browser"
+
+[[category.item]]
+id = "diskonaut-ng-git"
+description = "Interactive terminal disk-space navigator (diskonaut fork, git)"
+aur = ["diskonaut-ng-git"]
+why = "Off: git build of diskonaut-ng"
 
 [[category.item]]
 id = "duf"
@@ -2836,18 +2918,24 @@ aur = ["telegram-tdlib"]
 why = "Off: only for Telegram clients built on TDLib (tgrs)"
 
 [[category.item]]
-id = "tgrs-git"
+id = "tgrs"
 description = "A simple TUI for Telegram"
-pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/tgrs-git" }]
+pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/tgrs" }]
 why = "Off: a Telegram TUI built from its PKGBUILD"
 
 [[category.item]]
 id = "tgrs-config"
 name = "tgrs config"
 description = "Config from software-and-services"
-requires = ["social/tgrs-git"]
+requires = ["social/tgrs"]
 dotfiles = ["HOME/.config/tgrs"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+
+[[category.item]]
+id = "tgrs-git"
+description = "A simple TUI for Telegram (git)"
+pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/tgrs-git" }]
+why = "Off: git build of tgrs"
 
 [[category]]
 id = "downloaders"
@@ -2987,18 +3075,24 @@ aur = ["tofi"]
 why = "Off: no GUI by default; a tiny launcher"
 
 [[category.item]]
-id = "tofi-rs-git"
+id = "tofi-rs"
 description = "A Wayland application launcher — Rust port of tofi"
-aur = ["tofi-rs-git"]
+aur = ["tofi-rs"]
 why = "Off: no GUI by default; tofi in Rust"
 
 [[category.item]]
 id = "tofi-config"
 name = "tofi config"
 description = "Config from software-and-services"
-requires = ["launchers/tofi-rs-git"]
+requires = ["launchers/tofi-rs"]
 dotfiles = ["HOME/.config/tofi"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+
+[[category.item]]
+id = "tofi-rs-git"
+description = "A Wayland application launcher — Rust port of tofi (git)"
+aur = ["tofi-rs-git"]
+why = "Off: git build of tofi-rs"
 
 [[category.item]]
 id = "wofi"
@@ -3062,10 +3156,34 @@ dotfiles = ["HOME/.config/wayshot"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
+id = "wayshot-experimental"
+description = "Screenshotting tool for wayland compositors (Gigas002 experimental fork)"
+pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/wayshot-experimental" }]
+why = "Off: no GUI by default; experimental fork of wayshot"
+
+[[category.item]]
+id = "wayshot-experimental-git"
+description = "Screenshotting tool for wayland compositors (Gigas002 experimental fork, git)"
+pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/wayshot-experimental-git" }]
+why = "Off: git build of wayshot-experimental"
+
+[[category.item]]
 id = "waysip"
 description = "A wayland-native, blazing-fast area selection tool"
 aur = ["waysip"]
 why = "Off: no GUI by default; region selection for screenshots"
+
+[[category.item]]
+id = "waysip-experimental"
+description = "A wayland-native, blazing-fast area selection tool (Gigas002 experimental fork)"
+pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/waysip-experimental" }]
+why = "Off: no GUI by default; experimental fork of waysip"
+
+[[category.item]]
+id = "waysip-experimental-git"
+description = "A wayland-native, blazing-fast area selection tool (Gigas002 experimental fork, git)"
+pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/waysip-experimental-git" }]
+why = "Off: git build of waysip-experimental"
 
 [[category.item]]
 id = "wl-clipboard"
@@ -3562,10 +3680,16 @@ pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "priva
 why = "Off: only for gaming"
 
 [[category.item]]
-id = "gaki-git"
+id = "gaki"
 description = "Headless Steam launcher and library manager: CLI and TUI"
-aur = ["gaki-git"]
+aur = ["gaki"]
 why = "Off: only for gaming"
+
+[[category.item]]
+id = "gaki-git"
+description = "Headless Steam launcher and library manager: CLI and TUI (git)"
+aur = ["gaki-git"]
+why = "Off: git build of gaki"
 
 [[category.item]]
 id = "gamemode"
@@ -3584,18 +3708,24 @@ pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "priva
 why = "Off: only to run Windows programs"
 
 [[category.item]]
-id = "lootrs-git"
+id = "lootrs"
 description = "Minimal TUI and CLI for running Windows games through wine, Proton (umu) or natively"
-aur = ["lootrs-git"]
+aur = ["lootrs"]
 why = "Off: only for gaming"
 
 [[category.item]]
 id = "lootrs-config"
 name = "lootrs config"
 description = "Config from software-and-services"
-requires = ["gaming/lootrs-git"]
+requires = ["gaming/lootrs"]
 dotfiles = ["HOME/.config/lootrs"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+
+[[category.item]]
+id = "lootrs-git"
+description = "Minimal TUI and CLI for running Windows games through wine, Proton (umu) or natively (git)"
+aur = ["lootrs-git"]
+why = "Off: git build of lootrs"
 
 [[category.item]]
 id = "mangohud"
@@ -3629,16 +3759,28 @@ description = "Memory scanner (scanmem and GameConqueror)"
 why = "Off: a game memory editor"
 
 [[category.item]]
-id = "scanmem-rs-git"
+id = "scanmem-rs"
 description = "Rust rewrite of scanmem/GameConqueror: process memory scanner and editor"
-aur = ["scanmem-rs-git"]
+aur = ["scanmem-rs"]
 why = "Off: a game memory editor"
 
 [[category.item]]
-id = "sruman-git"
+id = "scanmem-rs-git"
+description = "Rust rewrite of scanmem/GameConqueror: process memory scanner and editor (git)"
+aur = ["scanmem-rs-git"]
+why = "Off: git build of scanmem-rs"
+
+[[category.item]]
+id = "sruman"
 description = "Steam Linux Runtime manager and launcher for native games, without Steam"
-aur = ["sruman-git"]
+aur = ["sruman"]
 why = "Off: only for gaming"
+
+[[category.item]]
+id = "sruman-git"
+description = "Steam Linux Runtime manager and launcher for native games, without Steam (git)"
+aur = ["sruman-git"]
+why = "Off: git build of sruman"
 
 [[category.item]]
 id = "steam-nolib32"
@@ -3682,18 +3824,24 @@ why = "Off: the fuzzy logic library vcmi's AI needs (vcmi pulls it from the AUR 
 requires = ["gaming/vcmi"]
 
 [[category.item]]
-id = "wau-git"
+id = "wau"
 description = "World of Warcraft Addon Updater"
-aur = ["wau-git"]
+aur = ["wau"]
 why = "Off: only for World of Warcraft"
 
 [[category.item]]
 id = "wau-config"
 name = "wau config"
 description = "Config from software-and-services"
-requires = ["gaming/wau-git"]
+requires = ["gaming/wau"]
 dotfiles = ["HOME/.config/wau"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+
+[[category.item]]
+id = "wau-git"
+description = "World of Warcraft Addon Updater (git)"
+aur = ["wau-git"]
+why = "Off: git build of wau"
 
 [[category.item]]
 id = "wine-cachyos"

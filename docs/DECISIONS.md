@@ -425,3 +425,12 @@ catalog item under `paru` keeps it visible and opt-out in the TUI and answers fi
 **Alternatives**: local checkout under `~/<repos>/gigas-aur`, setting `Mode = rp` (breaks
 catalog/extra AUR packages absent from `gigas-aur`), or an untoggleable automatic hook on
 `paru`.
+
+---
+
+## 2026-12-08 Pinned Gigas002 packages and `mitos` in the built-in catalog
+
+**Decision** (the user, through the QA selector):
+- Add `editors/mitos` (off by default, `helix` stays default) as a `gigas-aur` `private/mitos` PKGBUILD.
+- Add `portals/xdg-desktop-portal-gigas` (`+ -git`) and pinned release items alongside `-git` for all Gigas002 packages (`abar`, `alacritty-kitty`, `calendar-tui`, `diskonaut-ng`, `gaki`, `imgvwr`, `lootrs`, `netman`, `notred`, `pavuc`, `poshanka`, `ratgreet`, `scanmem-rs`, `sruman`, `tgrs`, `tofi-rs`, `trayd`, `wau`) plus `desktop-utils/{wayshot,waysip}-experimental{,-git}`.
+- Point per-program `*-config` items at the pinned release rather than `-git`, and keep `private/*` items using `pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/..." }]` so they work even without `paru`/`gigas-aur`.
