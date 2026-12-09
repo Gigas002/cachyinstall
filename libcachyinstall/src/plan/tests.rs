@@ -994,9 +994,15 @@ fn snapper_on_btrfs_with_its_boot_entries() {
     let e = build(&a, &Catalog::builtin(), &Hardware::demo(), &ctx()).unwrap_err();
     assert!(
         e.to_string()
-            .contains("`filesystem/snapper` needs a btrfs root"),
+            .contains("`filesystem/limine-snapper-sync` needs a btrfs root"),
         "{e}"
     );
+    // snapper itself supports non-btrfs filesystems (LVM thin, bcachefs, etc.).
+    let mut non_btrfs = answers();
+    non_btrfs.filesystem = Filesystem::Ext4;
+    select(&mut non_btrfs, &["filesystem/snapper"]);
+    let p = plan(&non_btrfs);
+    has_line(&p, "snapper --no-dbus -c root create-config /");
 }
 
 #[test]

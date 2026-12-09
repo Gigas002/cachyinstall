@@ -285,7 +285,7 @@ pub struct Item {
     /// kernel, like the Boot page's module checkboxes.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub kernel_modules: Vec<String>,
-    /// Only for these root filesystems (snapper: btrfs); empty: any.
+    /// Only for these root filesystems (grub-btrfs: btrfs); empty: any.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub filesystems: Vec<Filesystem>,
     /// Only with these bootloaders (limine-snapper-sync: limine); empty: any.

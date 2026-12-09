@@ -607,12 +607,11 @@ why = "Off: smartctl reads disk health; pick it to monitor disks"
 
 [[category.item]]
 id = "snapper"
-description = "btrfs snapshots of / (the @ subvolume): snapper with snap-pac, which snapshots before and after every pacman transaction; hourly timeline snapshots, cleaned up by number"
+description = "Filesystem snapshots of /: snapper with snap-pac, which snapshots before and after every pacman transaction; hourly timeline snapshots, cleaned up by number"
 packages = ["snapper", "snap-pac"]
 services = ["snapper-timeline.timer", "snapper-cleanup.timer"]
 commands = [["snapper", "--no-dbus", "-c", "root", "create-config", "/"]]
-filesystems = ["btrfs"]
-why = "Off: only for btrfs roots; pick it to roll back a bad update"
+why = "Off: pick it to snapshot / and roll back a bad update"
 
 [[category.item]]
 id = "limine-snapper-sync"
