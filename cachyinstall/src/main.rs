@@ -1,4 +1,4 @@
-//! cachyinstall: TUI installer for a minimal, GUI-less CachyOS with bcachefs.
+//! cachyinstall: TUI installer for CachyOS with bcachefs.
 
 use std::process::ExitCode;
 

@@ -236,7 +236,6 @@ why = "Off: small tweaks for desktops, beyond what cachyos-settings already does
 id = "cachyos-sysctl-manager"
 description = "Manage linux kernel sysctl options"
 why = "Off: a GUI to tune sysctl; cachyos-settings already sets CachyOS's values"
-gui = true
 
 [[category]]
 id = "scheduler"
@@ -635,7 +634,6 @@ why = "Off: needs snapper and GRUB"
 id = "udisks2"
 description = "Daemon, tools and libraries to access and manipulate disks, storage devices and technologies"
 why = "On: mounting disks as a user (yazi's mount plugin, file managers)"
-gui = true
 selected = true
 
 [[category]]
@@ -715,7 +713,6 @@ why = "Off: git build of pavuc"
 id = "pavucontrol"
 description = "PulseAudio/PipeWire volume control"
 why = "Off: the graphical volume mixer"
-gui = true
 
 [[category.item]]
 id = "pipewire-alsa"
@@ -883,8 +880,7 @@ description = "xdg-desktop-portal and its backends: file pickers, screen sharing
 [[category.item]]
 id = "xdg-desktop-portal"
 description = "Desktop integration portals for sandboxed apps"
-why = "Off: no GUI by default. Graphical sessions need it: file pickers, screen sharing, Flatpak"
-gui = true
+why = "Off: needed by desktop sessions for file pickers, screen sharing, and Flatpak"
 
 [[category.item]]
 id = "xdg-desktop-portal-gigas"
@@ -906,8 +902,7 @@ why = "Off: only with GNOME or niri"
 [[category.item]]
 id = "xdg-desktop-portal-gtk"
 description = "A backend implementation for xdg-desktop-portal using GTK"
-why = "Off: no GUI by default; the fallback backend (file picker, settings) for most desktops"
-gui = true
+why = "Off: the fallback backend (file picker, settings) for most desktops"
 
 [[category.item]]
 id = "xdg-desktop-portal-hyprland"
@@ -961,14 +956,12 @@ why = "Off: only Qt programs that play media need it"
 [[category.item]]
 id = "qt6-svg"
 description = "Classes for displaying the contents of SVG files (SVG icons in Qt programs)"
-why = "Off: no GUI by default; SVG icons in Qt programs"
-gui = true
+why = "Off: SVG icons in Qt programs"
 
 [[category.item]]
 id = "qt6-wayland"
 description = "Provides APIs for Wayland"
-why = "Off: no GUI by default; Qt programs need it to run natively on Wayland"
-gui = true
+why = "Off: Qt programs need it to run natively on Wayland"
 
 [[category]]
 id = "xwayland"
@@ -978,8 +971,7 @@ description = "X11 programs on Wayland. Xwayland is the only X11 piece this inst
 [[category.item]]
 id = "xorg-xwayland"
 description = "Runs X11 programs on a Wayland compositor. The only X11 piece installed: no X server, no xf86 drivers"
-why = "Off: no GUI by default; with one, it runs the X11 programs that remain (Steam, some games)"
-gui = true
+why = "Off: runs X11 programs (Steam, some games) under Wayland"
 
 [[category.item]]
 id = "xwayland-satellite"
@@ -1087,7 +1079,7 @@ why = "Off: pulled in by Hyprland; listed for cursor themes"
 [[category.item]]
 id = "hyprland"
 description = "a highly customizable dynamic tiling Wayland compositor"
-why = "Off: no GUI by default"
+why = "Off: optional; pick it when wanted"
 
 [[category.item]]
 id = "hyprland-config"
@@ -1140,7 +1132,7 @@ description = "Sway (i3-compatible) and its pieces."
 [[category.item]]
 id = "sway"
 description = "Tiling Wayland compositor and replacement for the i3 window manager"
-why = "Off: no GUI by default"
+why = "Off: optional; pick it when wanted"
 
 [[category.item]]
 id = "sway-config"
@@ -1167,7 +1159,7 @@ description = "niri (scrollable tiling) and its pieces."
 [[category.item]]
 id = "niri"
 description = "A scrollable-tiling Wayland compositor"
-why = "Off: no GUI by default"
+why = "Off: optional; pick it when wanted"
 
 [[category.item]]
 id = "niri-config"
@@ -1192,282 +1184,282 @@ name = "plasma-meta (everything)"
 description = "KDE Plasma's meta package: depends on the whole Plasma desktop, so its packages are installed as dependencies and new ones come with updates. Ticks every package below. Also installs, listed in their own categories: plasma-login-manager (Login screen), polkit-kde-agent (Polkit agents), xdg-desktop-portal-kde (Portals)"
 packages = ["plasma-meta"]
 members = ["aurorae", "bluedevil", "breeze", "breeze-gtk", "discover", "drkonqi", "flatpak-kcm", "kactivitymanagerd", "kde-cli-tools", "kde-gtk-config", "kdecoration", "kdeplasma-addons", "kglobalacceld", "kinfocenter", "kmenuedit", "knighttime", "kpipewire", "krdp", "kscreen", "kscreenlocker", "ksshaskpass", "ksystemstats", "kup", "kwallet-pam", "kwayland", "kwin", "kwrited", "layer-shell-qt", "libkscreen", "libksysguard", "libplasma", "milou", "ocean-sound-theme", "oxygen", "oxygen-sounds", "plasma-activities", "plasma-activities-stats", "plasma-browser-integration", "plasma-desktop", "plasma-disks", "plasma-firewall", "plasma-integration", "plasma-keyboard", "plasma-nm", "plasma-pa", "plasma-systemmonitor", "plasma-thunderbolt", "plasma-vault", "plasma-welcome", "plasma-workspace", "powerdevil", "print-manager", "spectacle", "systemsettings", "union"]
-why = "Off: no GUI by default; all of Plasma instead of picking its packages"
+why = "Off: all of Plasma instead of picking its packages"
 
 [[category.item]]
 id = "aurorae"
 description = "A themeable window decoration for KWin"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "bluedevil"
 description = "Integrate the Bluetooth technology within KDE workspace and applications"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "breeze"
 description = "Artwork, styles and assets for the Breeze visual style for the Plasma Desktop"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "breeze-gtk"
 description = "Breeze widget theme for GTK 2 and 3"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "discover"
 description = "KDE and Plasma resources management GUI"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "drkonqi"
 description = "The KDE crash handler"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "flatpak-kcm"
 description = "Flatpak Permissions Management KCM"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "kactivitymanagerd"
 description = "System service to manage user activities and track the usage patterns"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "kde-cli-tools"
 description = "Tools based on KDE Frameworks to better interact with the system"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "kde-gtk-config"
 description = "Syncs KDE settings to GTK applications"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "kdecoration"
 description = "Plugin based library to create window decorations"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "kdeplasma-addons"
 description = "All kind of addons to improve your Plasma experience"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "kglobalacceld"
 description = "Daemon providing Global Keyboard Shortcut (Accelerator) functionality"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "kinfocenter"
 description = "A utility that provides information about a computer system"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "kmenuedit"
 description = "KDE menu editor"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "knighttime"
 description = "Helpers for scheduling the dark-light cycle"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "kpipewire"
 description = "Components relating to pipewire use in Plasma"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "krdp"
 description = "Library and examples for creating an RDP server"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "kscreen"
 description = "KDE screen management software"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "kscreenlocker"
 description = "Library and components for secure lock screen architecture"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "ksshaskpass"
 description = "ssh-add helper that uses kwallet and kpassworddialog"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "ksystemstats"
 description = "A plugin based system monitoring daemon"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "kup"
 description = "A backup software for helping people to keep up-to-date backups"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "kwallet-pam"
 description = "KWallet PAM integration"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "kwayland"
 description = "Qt-style Client and Server library wrapper for the Wayland libraries"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "kwin"
 description = "An easy to use, but flexible, Wayland compositor"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "kwrited"
 description = "KDE daemon listening for wall and write messages"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "layer-shell-qt"
 description = "Qt component to allow applications to make use of the Wayland wl-layer-shell protocol"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "libkscreen"
 description = "KDE screen management software"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "libksysguard"
 description = "Library to retrieve information on the current status of computer hardware"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "libplasma"
 description = "Plasma library and runtime components"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "milou"
 description = "A dedicated search application built on top of Baloo"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "ocean-sound-theme"
 description = "Ocean Sound Theme for Plasma"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "oxygen"
 description = "KDE Oxygen style"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "oxygen-sounds"
 description = "The Oxygen Sound Theme"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "plasma-activities"
 description = "Core components for KDE Activities"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "plasma-activities-stats"
 description = "A library for accessing the usage data collected by the activities system"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "plasma-browser-integration"
 description = "Components necessary to integrate browsers into the Plasma Desktop"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "plasma-desktop"
 description = "KDE Plasma Desktop"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "plasma-disks"
 description = "Monitors S.M.A.R.T. capable devices for imminent failure"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "plasma-firewall"
 description = "Control Panel for your system firewall"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "plasma-integration"
 description = "Qt Platform Theme integration plugins for the Plasma workspaces"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "plasma-keyboard"
 description = "Virtual Keyboard for Qt based desktops"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "plasma-nm"
 description = "Plasma applet written in QML for managing network connections"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "plasma-pa"
 description = "Plasma applet for audio volume management using PulseAudio"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "plasma-systemmonitor"
 description = "An interface for monitoring system sensors, process information and other system resources"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "plasma-thunderbolt"
 description = "Plasma integration for controlling Thunderbolt devices"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "plasma-vault"
 description = "Plasma applet and services for creating encrypted vaults"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "plasma-welcome"
 description = "A friendly onboarding wizard for Plasma"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "plasma-workspace"
 description = "KDE Plasma Workspace"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "powerdevil"
 description = "Manages the power consumption settings of a Plasma Shell"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "print-manager"
 description = "A tool for managing print jobs and printers"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "spectacle"
 description = "KDE screenshot capture utility"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "systemsettings"
 description = "KDE system manager for hardware, software, and workspaces"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category.item]]
 id = "union"
 description = "A Qt style supporting both QtQuick and QtWidgets"
-why = "Off: no GUI by default; part of plasma-meta, pick it alone for a smaller Plasma"
+why = "Off: part of plasma-meta, pick it alone for a smaller Plasma"
 
 [[category]]
 id = "cosmic"
@@ -1480,152 +1472,152 @@ name = "cosmic (everything)"
 description = "The cosmic package group (paru -S cosmic / pacman -S cosmic): session, files, terminal, editor, store, player and the rest. Ticks every package below. Also installs, listed in their own categories: cosmic-greeter (Login screen)"
 packages = ["cosmic"]
 members = ["cosmic-app-library", "cosmic-applets", "cosmic-bg", "cosmic-comp", "cosmic-files", "cosmic-idle", "cosmic-initial-setup", "cosmic-launcher", "cosmic-monitor", "cosmic-notifications", "cosmic-osd", "cosmic-osk", "cosmic-panel", "cosmic-player", "cosmic-randr", "cosmic-screenshot", "cosmic-session", "cosmic-settings", "cosmic-settings-daemon", "cosmic-sound-theme", "cosmic-store", "cosmic-terminal", "cosmic-text-editor", "cosmic-theme-bundles", "cosmic-viewer", "cosmic-wallpapers", "cosmic-workspaces", "popsicle", "xdg-desktop-portal-cosmic"]
-why = "Off: no GUI by default; all of COSMIC instead of picking its packages"
+why = "Off: all of COSMIC instead of picking its packages"
 
 [[category.item]]
 id = "cosmic-app-library"
 description = "Cosmic App Library"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "cosmic-applets"
 description = "Applets for COSMIC Panel"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "cosmic-bg"
 description = "COSMIC session service which applies backgrounds to displays"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "cosmic-comp"
 description = "Compositor for the COSMIC desktop environment"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "cosmic-files"
 description = "File manager for the COSMIC desktop environment"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "cosmic-idle"
 description = "Cosmic idle daemon"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "cosmic-initial-setup"
 description = "COSMIC Initial Setup"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "cosmic-launcher"
 description = "Layer Shell frontend for Pop Launcher"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "cosmic-monitor"
 description = "COSMIC System Monitor"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "cosmic-notifications"
 description = "Layer Shell notifications daemon which integrates with COSMIC"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "cosmic-osd"
 description = "COSMIC On-Screen Display"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "cosmic-osk"
 description = "On-screen keyboard for the COSMIC desktop environment"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "cosmic-panel"
 description = "XDG Shell Wrapper Panel for Cosmic"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "cosmic-player"
 description = "WIP COSMIC media player"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "cosmic-randr"
 description = "Library and utility for displaying and configuring Wayland outputs"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "cosmic-screenshot"
 description = "Utility for capturing screenshots via XDG Desktop Portal"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "cosmic-session"
 description = "Session manager for the COSMIC desktop environment"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "cosmic-settings"
 description = "The settings application for the COSMIC desktop environment"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "cosmic-settings-daemon"
 description = "Cosmic settings daemon"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "cosmic-sound-theme"
 description = "Sound theme for the COSMIC desktop environment"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "cosmic-store"
 description = "Cosmic App Store"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "cosmic-terminal"
 description = "Cosmic Terminal Emulator"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "cosmic-text-editor"
 description = "Text editor for the COSMIC desktop"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "cosmic-theme-bundles"
 description = "Built-in theme bundles for the COSMIC desktop environment"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "cosmic-viewer"
 description = "Image viewer for the COSMIC desktop environment"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "cosmic-wallpapers"
 description = "Wallpapers for the COSMIC Desktop Environment"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "cosmic-workspaces"
 description = "Cosmic workspaces"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "popsicle"
 description = "USB flasher for the COSMIC desktop environment"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category.item]]
 id = "xdg-desktop-portal-cosmic"
 description = "A backend implementation for xdg-desktop-portal for the COSMIC desktop environment"
-why = "Off: no GUI by default; part of the cosmic group, pick it alone for a smaller COSMIC"
+why = "Off: part of the cosmic group, pick it alone for a smaller COSMIC"
 
 [[category]]
 id = "gnome"
@@ -1638,277 +1630,277 @@ name = "gnome (everything)"
 description = "The gnome package group (paru -S gnome / pacman -S gnome): shell, GDM, Nautilus, Console, Software and GNOME's core apps. Ticks every package below. Also installs, listed in their own categories: gdm (Login screen), gnome-keyring (Keyring), nautilus (File managers), xdg-desktop-portal-gnome (Portals)"
 packages = ["gnome"]
 members = ["baobab", "decibels", "epiphany", "gnome-backgrounds", "gnome-calculator", "gnome-calendar", "gnome-characters", "gnome-clocks", "gnome-color-manager", "gnome-connections", "gnome-console", "gnome-contacts", "gnome-control-center", "gnome-disk-utility", "gnome-font-viewer", "gnome-logs", "gnome-maps", "gnome-menus", "gnome-music", "gnome-remote-desktop", "gnome-session", "gnome-settings-daemon", "gnome-shell", "gnome-software", "gnome-system-monitor", "gnome-text-editor", "gnome-tour", "gnome-user-docs", "gnome-user-share", "gnome-weather", "grilo-plugins", "gst-thumbnailers", "gvfs", "gvfs-afc", "gvfs-dnssd", "gvfs-goa", "gvfs-gphoto2", "gvfs-mtp", "gvfs-nfs", "gvfs-onedrive", "gvfs-smb", "gvfs-wsdd", "loupe", "malcontent", "orca", "papers", "rygel", "showtime", "simple-scan", "snapshot", "sushi", "tecla", "xdg-user-dirs-gtk", "yelp"]
-why = "Off: no GUI by default; all of GNOME instead of picking its packages"
+why = "Off: all of GNOME instead of picking its packages"
 
 [[category.item]]
 id = "baobab"
 description = "A graphical directory tree analyzer"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "decibels"
 description = "Audio player for GNOME"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "epiphany"
 description = "A GNOME web browser based on the WebKit rendering engine"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-backgrounds"
 description = "Background images and data for GNOME"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-calculator"
 description = "GNOME Scientific calculator"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-calendar"
 description = "Simple and beautiful calendar application designed to perfectly fit the GNOME desktop"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-characters"
 description = "A character map application"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-clocks"
 description = "Clocks applications for GNOME"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-color-manager"
 description = "GNOME Color Profile Tools"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-connections"
 description = "Remote desktop client for the GNOME desktop environment"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-console"
 description = "A simple user-friendly terminal emulator for the GNOME desktop"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-contacts"
 description = "Contacts Manager for GNOME"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-control-center"
 description = "GNOME's main interface to configure various aspects of the desktop"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-disk-utility"
 description = "Disk Management Utility for GNOME"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-font-viewer"
 description = "A font viewer utility for GNOME"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-logs"
 description = "A log viewer for the systemd journal"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-maps"
 description = "Find places around the world"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-menus"
 description = "GNOME menu specifications"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-music"
 description = "Music player and management application"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-remote-desktop"
 description = "GNOME Remote Desktop server"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-session"
 description = "The GNOME Session Handler"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-settings-daemon"
 description = "GNOME Settings Daemon"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-shell"
 description = "Next generation desktop shell"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-software"
 description = "Allows you to find and install new apps"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-system-monitor"
 description = "View current processes and monitor system state"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-text-editor"
 description = "A simple text editor for the GNOME desktop"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-tour"
 description = "Guided tour and greeter for GNOME"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-user-docs"
 description = "User documentation for GNOME"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-user-share"
 description = "Easy to use user-level file sharing for GNOME"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-weather"
 description = "Access current weather conditions and forecasts"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "grilo-plugins"
 description = "A collection of plugins for the Grilo framework"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gst-thumbnailers"
 description = "GStreamer video and audio file thumbnailer"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gvfs"
 description = "Virtual filesystem implementation for GIO"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gvfs-afc"
 description = "Virtual filesystem implementation for GIO - AFC backend (Apple mobile devices)"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gvfs-dnssd"
 description = "Virtual filesystem implementation for GIO - DNS-SD and WebDAV backend (macOS file sharing)"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gvfs-goa"
 description = "Virtual filesystem implementation for GIO - Gnome Online Accounts backend (e.g. OwnCloud)"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gvfs-gphoto2"
 description = "Virtual filesystem implementation for GIO - gphoto2 backend (PTP camera, MTP media player)"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gvfs-mtp"
 description = "Virtual filesystem implementation for GIO - MTP backend (Android, media player)"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gvfs-nfs"
 description = "Virtual filesystem implementation for GIO - NFS backend"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gvfs-onedrive"
 description = "Virtual filesystem implementation for GIO - Microsoft OneDrive backend"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gvfs-smb"
 description = "Virtual filesystem implementation for GIO - SMB/CIFS backend (Windows file sharing)"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gvfs-wsdd"
 description = "Virtual filesystem implementation for GIO - Web Services Dynamic Discovery backend (Windows discovery)"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "loupe"
 description = "A simple image viewer for GNOME"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "malcontent"
 description = "Parental control support for applications"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "orca"
 description = "Screen reader for individuals who are blind or visually impaired"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "papers"
 description = "Document viewer for PDF and other document formats aimed at the GNOME desktop"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "rygel"
 description = "UPnP AV MediaServer and MediaRenderer"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "showtime"
 description = "Video player for GNOME"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "simple-scan"
 description = "Simple scanning utility"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "snapshot"
 description = "Take pictures and videos"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "sushi"
 description = "A quick previewer for Nautilus"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "tecla"
 description = "Keyboard layout viewer"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "xdg-user-dirs-gtk"
 description = "Creates user dirs and asks to relocalize them"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "yelp"
 description = "Get help with GNOME"
-why = "Off: no GUI by default; part of the gnome group, pick it alone for a smaller GNOME"
+why = "Off: part of the gnome group, pick it alone for a smaller GNOME"
 
 [[category.item]]
 id = "gnome-extra"
@@ -2117,18 +2109,18 @@ description = "Notification daemons: pick one."
 [[category.item]]
 id = "dunst"
 description = "Customizable and lightweight notification daemon"
-why = "Off: no GUI by default; a configurable notification daemon"
+why = "Off: a configurable notification daemon"
 
 [[category.item]]
 id = "mako"
 description = "Lightweight notification daemon for Wayland"
-why = "Off: no GUI by default; a simple notification daemon for wlroots desktops"
+why = "Off: a simple notification daemon for wlroots desktops"
 
 [[category.item]]
 id = "notred"
 description = "Freedesktop notification daemon platform (session D-Bus + IPC)"
 aur = ["notred"]
-why = "Off: no GUI by default; the notification daemon poshanka draws for"
+why = "Off: the notification daemon poshanka draws for"
 
 [[category.item]]
 id = "notred-config"
@@ -2148,7 +2140,7 @@ why = "Off: git build of notred"
 id = "poshanka"
 description = "Wayland-native popup renderer that subscribes to notred (or similar FDN daemon)"
 aur = ["poshanka"]
-why = "Off: no GUI by default; poshanka shows notred's notifications"
+why = "Off: poshanka shows notred's notifications"
 
 [[category.item]]
 id = "poshanka-config"
@@ -2167,7 +2159,7 @@ why = "Off: git build of poshanka"
 [[category.item]]
 id = "swaync"
 description = "Notification daemon with a control-center panel (SwayNC)"
-why = "Off: no GUI by default; notifications with a control center"
+why = "Off: notifications with a control center"
 
 [[category]]
 id = "editors"
@@ -2232,12 +2224,12 @@ description = "Graphical code editors."
 [[category.item]]
 id = "code"
 description = "Code - OSS: the open-source build of Visual Studio Code"
-why = "Off: no GUI by default"
+why = "Off: optional; pick it when wanted"
 
 [[category.item]]
 id = "zed"
 description = "A high-performance, multiplayer code editor from the creators of Atom and Tree-sitter"
-why = "Off: no GUI by default"
+why = "Off: optional; pick it when wanted"
 
 [[category.item]]
 id = "zed-config"
@@ -2261,7 +2253,7 @@ why = "Off: only for spell checking in office suites and browsers"
 [[category.item]]
 id = "libreoffice-fresh"
 description = "LibreOffice, latest branch: Writer, Calc, Impress, Draw (new features first)"
-why = "Off: no GUI by default; the office suite to pick with one"
+why = "Off: full office suite; pick it when needed"
 
 [[category.item]]
 id = "libreoffice-still"
@@ -2322,7 +2314,7 @@ description = "Browse files, in the terminal or a window."
 [[category.item]]
 id = "dolphin"
 description = "KDE's file manager"
-why = "Off: no GUI by default; KDE's file manager"
+why = "Off: KDE's file manager"
 
 [[category.item]]
 id = "lf"
@@ -2332,7 +2324,7 @@ why = "Off: a terminal file manager, a matter of taste"
 [[category.item]]
 id = "nautilus"
 description = "GNOME's file manager (Files)"
-why = "Off: no GUI by default; GNOME's file manager"
+why = "Off: GNOME's file manager"
 
 [[category.item]]
 id = "nnn"
@@ -2347,7 +2339,7 @@ why = "Off: a terminal file manager, a matter of taste"
 [[category.item]]
 id = "thunar"
 description = "Xfce's file manager"
-why = "Off: no GUI by default; a light graphical file manager"
+why = "Off: a light graphical file manager"
 
 [[category.item]]
 id = "yazi"
@@ -2396,7 +2388,7 @@ why = "Off: image conversion for scripts; pulled in by programs that need it"
 id = "imgvwr"
 description = "Minimal Wayland image viewer"
 aur = ["imgvwr"]
-why = "Off: no GUI by default; a minimal image viewer"
+why = "Off: a minimal image viewer"
 
 [[category.item]]
 id = "imgvwr-config"
@@ -2415,7 +2407,7 @@ why = "Off: git build of imgvwr"
 [[category.item]]
 id = "imv"
 description = "Image viewer for Wayland"
-why = "Off: no GUI by default; an image viewer"
+why = "Off: an image viewer"
 
 [[category.item]]
 id = "libjxl"
@@ -2430,7 +2422,7 @@ why = "Off: image processing for scripts (vips command)"
 [[category.item]]
 id = "mpv"
 description = "a free, open source, and cross-platform media player"
-why = "Off: no GUI by default; plays video in a window"
+why = "Off: plays video in a window"
 
 [[category.item]]
 id = "mpv-config"
@@ -2449,13 +2441,13 @@ requires = ["media/mpv"]
 [[category.item]]
 id = "obs-studio"
 description = "Free, open source software for live streaming and recording"
-why = "Off: no GUI by default; recording and streaming"
+why = "Off: recording and streaming"
 
 [[category.item]]
 id = "vlc"
 description = "VLC media player with all its plugins: plays nearly anything, with a GUI (Qt)"
 packages = ["vlc", "vlc-plugins-all"]
-why = "Off: no GUI by default; a player with a GUI that plays nearly anything"
+why = "Off: a player with a GUI that plays nearly anything"
 
 [[category]]
 id = "codecs"
@@ -2465,14 +2457,12 @@ description = "Formats for programs that use GStreamer and image libraries."
 [[category.item]]
 id = "gst-libav"
 description = "Multimedia graph framework - libav plugin"
-why = "Off: no GUI by default; GStreamer programs need it for most video formats"
-gui = true
+why = "Off: GStreamer programs need it for most video formats"
 
 [[category.item]]
 id = "gst-plugin-pipewire"
 description = "Multimedia graph framework - pipewire plugin"
 why = "Off: GStreamer programs recording or playing through PipeWire"
-gui = true
 
 [[category.item]]
 id = "gst-plugin-va"
@@ -2488,13 +2478,11 @@ why = "Off: less tested GStreamer formats"
 id = "gst-plugins-base"
 description = "Multimedia graph framework - base plugins"
 why = "Off: GStreamer's base plugins, for GStreamer media programs"
-gui = true
 
 [[category.item]]
 id = "gst-plugins-good"
 description = "Multimedia graph framework - good plugins"
 why = "Off: GStreamer's common formats, for GStreamer media programs"
-gui = true
 
 [[category.item]]
 id = "gst-plugins-ugly"
@@ -2524,7 +2512,7 @@ description = "Tools that apply themes to Qt and GTK programs."
 [[category.item]]
 id = "kvantum"
 description = "SVG-based theme engine for Qt6 (including config tool and extra themes)"
-why = "Off: no GUI by default; themes Qt programs"
+why = "Off: themes Qt programs"
 
 [[category.item]]
 id = "kvantum-config"
@@ -2542,7 +2530,7 @@ why = "Off: sets GTK's theme outside GNOME"
 [[category.item]]
 id = "qt6ct"
 description = "Qt 6 Configuration Utility"
-why = "Off: no GUI by default; sets Qt's style and fonts outside Plasma"
+why = "Off: sets Qt's style and fonts outside Plasma"
 
 [[category.item]]
 id = "qt6ct-config"
@@ -2568,7 +2556,7 @@ description = "Status bars and system trays."
 id = "abar"
 description = "Minimalistic Wayland-native bar rendered with vello_cpu and parley"
 aur = ["abar"]
-why = "Off: no GUI by default; a minimal bar"
+why = "Off: a minimal bar"
 
 [[category.item]]
 id = "abar-config"
@@ -2594,7 +2582,7 @@ why = "Off: from the AUR; a ready-made bar for Hyprland and niri"
 [[category.item]]
 id = "ironbar"
 description = "Customizable Wayland bar in Rust (GTK4)"
-why = "Off: no GUI by default; a bar in Rust"
+why = "Off: a bar in Rust"
 
 [[category.item]]
 id = "trayd"
@@ -2619,7 +2607,7 @@ why = "Off: git build of trayd"
 [[category.item]]
 id = "waybar"
 description = "Highly customizable Wayland bar"
-why = "Off: no GUI by default; the common Wayland bar"
+why = "Off: the common Wayland bar"
 
 [[category]]
 id = "terminals"
@@ -2629,7 +2617,7 @@ description = "Terminal emulators."
 [[category.item]]
 id = "alacritty"
 description = "Fast, cross-platform OpenGL terminal"
-why = "Off: no GUI by default; a GPU terminal"
+why = "Off: a GPU terminal"
 
 [[category.item]]
 id = "alacritty-kitty"
@@ -2656,22 +2644,22 @@ superseded_by = ["terminals/alacritty-kitty"]
 [[category.item]]
 id = "foot"
 description = "Fast, lightweight Wayland terminal"
-why = "Off: no GUI by default; a fast, light Wayland terminal"
+why = "Off: a fast, light Wayland terminal"
 
 [[category.item]]
 id = "ghostty"
 description = "Fast, native terminal with GPU rendering"
-why = "Off: no GUI by default; a native GPU terminal"
+why = "Off: a native GPU terminal"
 
 [[category.item]]
 id = "kitty"
 description = "GPU-based terminal with images and tabs"
-why = "Off: no GUI by default; a GPU terminal with images"
+why = "Off: a GPU terminal with images"
 
 [[category.item]]
 id = "wezterm"
 description = "GPU-accelerated terminal and multiplexer"
-why = "Off: no GUI by default; a terminal with its own multiplexer"
+why = "Off: a terminal with its own multiplexer"
 
 [[category]]
 id = "process-monitors"
@@ -2896,7 +2884,7 @@ why = "Copies a config from software-and-services over the program's defaults: a
 [[category.item]]
 id = "discord"
 description = "Discord's official client"
-why = "Off: no GUI by default"
+why = "Off: optional; pick it when wanted"
 
 [[category.item]]
 id = "discordo"
@@ -2908,7 +2896,7 @@ why = "Off: from the AUR; a terminal Discord client"
 [[category.item]]
 id = "telegram-desktop"
 description = "Official Telegram Desktop client"
-why = "Off: no GUI by default"
+why = "Off: optional; pick it when wanted"
 
 [[category.item]]
 id = "telegram-tdlib"
@@ -2994,7 +2982,7 @@ why = "Off: a browser in the terminal, for curiosity"
 [[category.item]]
 id = "firefox"
 description = "Fast, Private & Safe Web Browser"
-why = "Off: no GUI by default"
+why = "Off: optional; pick it when wanted"
 
 [[category.item]]
 id = "firefox-config"
@@ -3015,40 +3003,40 @@ why = "Off: an early, independent browser"
 [[category.item]]
 id = "servo"
 description = "Servo: the web engine in Rust, as a browser"
-why = "Off: no GUI by default; an experimental browser"
+why = "Off: an experimental browser"
 
 [[category.item]]
 id = "thorium-browser-beta-bin"
 description = "Thorium (Chromium fork focused on performance), beta channel: Thorium only ships betas now. Pick the one build that matches the CPU"
 aur = ["thorium-browser-beta-bin"]
-why = "Off: no GUI by default; pick one Thorium build"
+why = "Off: pick one Thorium build"
 
 [[category.item]]
 id = "thorium-browser-beta-avx512-bin"
 description = "Thorium's AVX-512 build (x86-64-v4 CPUs), beta channel"
 aur = ["thorium-browser-beta-avx512-bin"]
-why = "Off: no GUI by default; the fastest build on CPUs with AVX-512"
+why = "Off: the fastest build on CPUs with AVX-512"
 superseded_by = ["browsers/thorium-browser-beta-bin"]
 
 [[category.item]]
 id = "thorium-browser-beta-avx2-bin"
 description = "Thorium's AVX2 and FMA build (x86-64-v3 CPUs), beta channel"
 aur = ["thorium-browser-beta-avx2-bin"]
-why = "Off: no GUI by default; the build for x86-64-v3 CPUs"
+why = "Off: the build for x86-64-v3 CPUs"
 superseded_by = ["browsers/thorium-browser-beta-bin"]
 
 [[category.item]]
 id = "thorium-browser-beta-avx-bin"
 description = "Thorium's AVX build (older CPUs with AVX), beta channel"
 aur = ["thorium-browser-beta-avx-bin"]
-why = "Off: no GUI by default; for CPUs with AVX but no AVX2"
+why = "Off: for CPUs with AVX but no AVX2"
 superseded_by = ["browsers/thorium-browser-beta-bin"]
 
 [[category.item]]
 id = "thorium-browser-beta-sse4-bin"
 description = "Thorium's SSE4.1 build for CPUs without AVX, beta channel"
 aur = ["thorium-browser-beta-sse4-bin"]
-why = "Off: no GUI by default; for CPUs without AVX"
+why = "Off: for CPUs without AVX"
 superseded_by = ["browsers/thorium-browser-beta-bin"]
 
 [[category]]
@@ -3059,25 +3047,25 @@ description = "Application launchers and menus."
 [[category.item]]
 id = "fuzzel"
 description = "Wayland launcher, fuzzy search"
-why = "Off: no GUI by default; a fuzzy launcher"
+why = "Off: a fuzzy launcher"
 
 [[category.item]]
 id = "rofi"
 description = "Window switcher, launcher and dmenu replacement (Wayland support)"
-why = "Off: no GUI by default; launcher and window switcher"
+why = "Off: launcher and window switcher"
 
 [[category.item]]
 id = "tofi"
 description = "Tiny rofi/dmenu replacement for wlroots compositors (AUR)"
 packages = []
 aur = ["tofi"]
-why = "Off: no GUI by default; a tiny launcher"
+why = "Off: a tiny launcher"
 
 [[category.item]]
 id = "tofi-rs"
 description = "A Wayland application launcher — Rust port of tofi"
 aur = ["tofi-rs"]
-why = "Off: no GUI by default; tofi in Rust"
+why = "Off: tofi in Rust"
 
 [[category.item]]
 id = "tofi-config"
@@ -3096,7 +3084,7 @@ why = "Off: git build of tofi-rs"
 [[category.item]]
 id = "wofi"
 description = "Launcher for wlroots compositors"
-why = "Off: no GUI by default; a simple launcher"
+why = "Off: a simple launcher"
 
 [[category]]
 id = "desktop-utils"
@@ -3116,7 +3104,7 @@ why = "Off: clipboard history, a convenience"
 [[category.item]]
 id = "grim"
 description = "Screenshot tool for Wayland"
-why = "Off: no GUI by default; screenshots on wlroots compositors"
+why = "Off: screenshots on wlroots compositors"
 
 [[category.item]]
 id = "playerctl"
@@ -3126,12 +3114,12 @@ why = "Off: media keys for players"
 [[category.item]]
 id = "slurp"
 description = "Select a region on a Wayland compositor"
-why = "Off: no GUI by default; region selection for grim"
+why = "Off: region selection for grim"
 
 [[category.item]]
 id = "swappy"
 description = "Edit screenshots: annotate, crop"
-why = "Off: no GUI by default; edits screenshots"
+why = "Off: edits screenshots"
 
 [[category.item]]
 id = "wayout"
@@ -3144,7 +3132,7 @@ why = "Off: from the AUR and out of date"
 id = "wayshot"
 description = "Screenshotting tool for wayland compositors"
 aur = ["wayshot"]
-why = "Off: no GUI by default; screenshots"
+why = "Off: screenshots"
 
 [[category.item]]
 id = "wayshot-config"
@@ -3158,7 +3146,7 @@ why = "Copies a config from software-and-services over the program's defaults: a
 id = "wayshot-experimental"
 description = "Screenshotting tool for wayland compositors (Gigas002 experimental fork)"
 pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/wayshot-experimental" }]
-why = "Off: no GUI by default; experimental fork of wayshot"
+why = "Off: experimental fork of wayshot"
 
 [[category.item]]
 id = "wayshot-experimental-git"
@@ -3170,13 +3158,13 @@ why = "Off: git build of wayshot-experimental"
 id = "waysip"
 description = "A wayland-native, blazing-fast area selection tool"
 aur = ["waysip"]
-why = "Off: no GUI by default; region selection for screenshots"
+why = "Off: region selection for screenshots"
 
 [[category.item]]
 id = "waysip-experimental"
 description = "A wayland-native, blazing-fast area selection tool (Gigas002 experimental fork)"
 pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/waysip-experimental" }]
-why = "Off: no GUI by default; experimental fork of waysip"
+why = "Off: experimental fork of waysip"
 
 [[category.item]]
 id = "waysip-experimental-git"
@@ -3187,8 +3175,7 @@ why = "Off: git build of waysip-experimental"
 [[category.item]]
 id = "wl-clipboard"
 description = "Command-line copy and paste for Wayland"
-why = "Off: no GUI by default; wl-copy and wl-paste, which terminals and editors use for the clipboard"
-gui = true
+why = "Off: wl-copy and wl-paste, which terminals and editors use for the clipboard"
 
 [[category.item]]
 id = "zenity"
@@ -3409,8 +3396,7 @@ description = "Keep passwords and secrets (the Secret Service programs ask for).
 [[category.item]]
 id = "gnome-keyring"
 description = "Stores passwords and encryption keys"
-why = "Off: no GUI by default; stores passwords for browsers, git and others"
-gui = true
+why = "Off: stores passwords for browsers, git and others"
 
 [[category.item]]
 id = "keepassxc"
@@ -3432,12 +3418,12 @@ id = "wleave"
 description = "Logout menu in GTK4, wlogout fork (AUR)"
 packages = []
 aur = ["wleave"]
-why = "Off: no GUI by default; a logout menu"
+why = "Off: a logout menu"
 
 [[category.item]]
 id = "wlogout"
 description = "Logout menu for Wayland"
-why = "Off: no GUI by default; a logout menu"
+why = "Off: a logout menu"
 
 [[category]]
 id = "polkit-agents"
@@ -3447,23 +3433,22 @@ description = "The window that asks for your password when a program needs root:
 [[category.item]]
 id = "hyprpolkitagent"
 description = "Simple polkit authentication agent for Hyprland, written in QT/QML"
-why = "Off: no GUI by default; Hyprland's agent"
+why = "Off: Hyprland's agent"
 
 [[category.item]]
 id = "lxqt-policykit"
 description = "LXQt's polkit agent"
-why = "Off: no GUI by default; a Qt agent"
+why = "Off: a Qt agent"
 
 [[category.item]]
 id = "mate-polkit"
 description = "MATE's polkit agent"
-why = "Off: no GUI by default; a GTK agent"
+why = "Off: a GTK agent"
 
 [[category.item]]
 id = "polkit-gnome"
 description = "GNOME's polkit agent"
-why = "Off: no GUI by default; a graphical session needs one agent to ask for passwords"
-gui = true
+why = "Off: a graphical session needs one agent to ask for passwords"
 
 [[category.item]]
 id = "polkit-kde-agent"
@@ -3485,17 +3470,17 @@ description = "Lock the screen."
 [[category.item]]
 id = "gtklock"
 description = "GTK screen locker for Wayland"
-why = "Off: no GUI by default; a GTK locker"
+why = "Off: a GTK locker"
 
 [[category.item]]
 id = "hyprlock"
 description = "hyprland’s GPU-accelerated screen locking utility"
-why = "Off: no GUI by default; Hyprland's locker"
+why = "Off: Hyprland's locker"
 
 [[category.item]]
 id = "swaylock"
 description = "Screen locker for Wayland"
-why = "Off: no GUI by default; a locker for wlroots compositors"
+why = "Off: a locker for wlroots compositors"
 
 [[category.item]]
 id = "swaylock-effects"
@@ -3513,12 +3498,12 @@ description = "Dim, lock and suspend after inactivity."
 [[category.item]]
 id = "hypridle"
 description = "hyprland’s idle daemon"
-why = "Off: no GUI by default; locks and blanks Hyprland when idle"
+why = "Off: locks and blanks Hyprland when idle"
 
 [[category.item]]
 id = "swayidle"
 description = "Idle management daemon for Wayland"
-why = "Off: no GUI by default; locks and blanks wlroots compositors when idle"
+why = "Off: locks and blanks wlroots compositors when idle"
 
 [[category]]
 id = "backup"
@@ -3571,7 +3556,6 @@ why = "Off: makes Noto's emoji the default emoji font"
 id = "noto-fonts"
 description = "Google Noto TTF fonts"
 why = "On: a font that covers most scripts, for any graphical program"
-gui = true
 selected = true
 
 [[category.item]]
@@ -3583,7 +3567,6 @@ why = "Off: Chinese, Japanese and Korean text; large"
 id = "noto-fonts-emoji"
 description = "Google Noto Color Emoji font"
 why = "Off: color emoji in graphical programs"
-gui = true
 
 [[category.item]]
 id = "ttf-cascadia-code-nerd"
@@ -3600,7 +3583,6 @@ why = "Off: a coding font with icons, a matter of taste"
 id = "ttf-liberation"
 description = "Font family which aims at metric compatibility with Arial, Times New Roman, and Courier New"
 why = "Off: metric clones of Arial and Times, so documents and websites lay out right"
-gui = true
 
 [[category.item]]
 id = "ttf-noto-nerd"

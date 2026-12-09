@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use clap::{ArgAction, Parser, Subcommand};
 
-/// TUI installer for a minimal, GUI-less CachyOS with bcachefs.
+/// TUI installer for CachyOS with bcachefs.
 #[derive(Debug, Parser)]
 #[command(version, about)]
 pub struct Cli {

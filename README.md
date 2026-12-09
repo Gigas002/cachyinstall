@@ -1,8 +1,8 @@
 # cachyinstall
 
-A terminal (TUI) installer for a minimal CachyOS: everything CachyOS's own installer sets
-up on a desktop install, without a single graphical package, and with bcachefs as a
-first-class root filesystem.
+A terminal (TUI) installer for CachyOS: everything CachyOS's own installer sets
+up on an online install, with bcachefs as a first-class root filesystem and a
+per-package catalog picker.
 
 - **CachyOS underneath.** The same sequence as CachyOS's Calamares online install: keyrings,
   `cachyos-rate-mirrors`, the repositories for your CPU (x86-64-v3, v4 or Zen 4), the base

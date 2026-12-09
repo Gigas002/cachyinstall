@@ -28,7 +28,6 @@ name = "NetworkManager"        # optional; the id when absent
 description = "One line."      # what it does
 why = "Pulled in by pacman anyway; ticked to keep it explicit"   # why on (or off) by default
 superseded_by = ["chwd"]       # what does its job instead: items or always-installed packages
-gui = true                     # worth it with a graphical session (shown, not picked)
 packages = ["networkmanager"]  # repo packages or groups; absent means [id] (unless aur/pkgbuilds/paru_repos is set)
 aur = ["abar-git"]             # AUR packages; need an item with aur_helper selected
 pkgbuilds = [{ repo = "https://github.com/u/repo.git", path = "private/x" }]

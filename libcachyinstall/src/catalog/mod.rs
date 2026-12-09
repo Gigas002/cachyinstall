@@ -1,7 +1,7 @@
 //! The package catalog: categories of optional software the user picks from.
 //!
-//! The built-in catalog (`default.toml`) holds CachyOS's netinstall groups without the
-//! graphical ones, plus extra categories. Required packages are not part of it: the plan
+//! The built-in catalog (`default.toml`) holds CachyOS's netinstall groups plus
+//! extra categories. Required packages are not part of it: the plan
 //! always adds them (see [`crate::pacman`]).
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -214,9 +214,6 @@ pub struct Item {
     /// that are always installed. It is drawn under them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub superseded_by: Vec<String>,
-    /// Worth installing with a graphical session (not picked by default).
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub gui: bool,
     /// Repository packages. Absent means `[id]` unless `aur` or `pkgbuilds` is set.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub packages: Option<Vec<String>>,

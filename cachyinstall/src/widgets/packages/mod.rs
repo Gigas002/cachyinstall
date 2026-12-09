@@ -22,7 +22,7 @@ mod tests;
 pub struct ItemRow {
     /// Its marker and name.
     pub text: String,
-    /// What is special about it (AUR, GUI, ...), in the warning colour.
+    /// What is special about it (AUR, multilib, ...), in the warning colour.
     pub tags: String,
     /// The row's style: highlighted, dim when it can't change, or plain.
     pub style: Style,
@@ -119,9 +119,6 @@ pub fn props(w: &Wizard) -> Props {
             if let Some(only) = item.only_with() {
                 tags.push_str(&format!(" {only} only"));
             }
-            if item.gui {
-                tags.push_str(" GUI");
-            }
             if item.locked {
                 tags.push_str(" always");
             }
@@ -186,9 +183,6 @@ pub fn props(w: &Wizard) -> Props {
             details.push(Line::from(format!("{head}{}", item.description)));
         } else {
             details.push(Line::from(item.description.clone()));
-            let picked = w
-                .selection
-                .contains(focused.unwrap_or(&ItemRef::new("", "")));
             if item.locked {
                 details.push(Line::styled(
                     "Always installed: the base system depends on it, so it can't be unpicked",
@@ -239,12 +233,6 @@ pub fn props(w: &Wizard) -> Props {
                 };
                 details.push(Line::styled(
                     format!("Part of {} ({state})", m.display_name()),
-                    Tone::Dim.style(),
-                ));
-            }
-            if item.gui && !picked {
-                details.push(Line::styled(
-                    "Recommended with a graphical session",
                     Tone::Dim.style(),
                 ));
             }
