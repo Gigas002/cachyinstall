@@ -103,10 +103,16 @@ impl crate::ui::System for Machine {
     }
 }
 
-/// `$EDITOR`, `$VISUAL`, or the first of helix, neovim, vim, nano and vi there is, with
-/// the environment as `var`. `$EDITOR` comes first: the configs are edited from a
-/// terminal program.
+/// Helix (`helix` or `hx`) when on `PATH`, otherwise `$EDITOR`, `$VISUAL`, or the first
+/// of neovim, vim, nano and vi there is, with the environment as `var`.
 fn pick_editor(var: impl Fn(&str) -> Option<std::ffi::OsString>) -> Option<Vec<String>> {
+    if let Some(path) = var("PATH")
+        && let Some(e) = ["helix", "hx"]
+            .iter()
+            .find(|e| std::env::split_paths(&path).any(|d| d.join(e).is_file()))
+    {
+        return Some(vec![(*e).to_owned()]);
+    }
     for name in ["EDITOR", "VISUAL"] {
         if let Some(v) = var(name) {
             let words: Vec<String> = v
@@ -120,7 +126,7 @@ fn pick_editor(var: impl Fn(&str) -> Option<std::ffi::OsString>) -> Option<Vec<S
         }
     }
     let path = var("PATH")?;
-    ["hx", "helix", "nvim", "vim", "nano", "vi"]
+    ["nvim", "vim", "nano", "vi"]
         .iter()
         .find(|e| std::env::split_paths(&path).any(|d| d.join(e).is_file()))
         .map(|e| vec![(*e).to_owned()])
