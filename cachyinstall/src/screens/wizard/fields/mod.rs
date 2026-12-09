@@ -83,6 +83,8 @@ pub enum FieldId {
     Multilib,
     Lang,
     Formats,
+    /// Individual `LC_*` locale category (`Locale::lc_entries` order).
+    Lc(usize),
     Keymap,
     Timezone,
     Hostname,
@@ -431,6 +433,27 @@ pub fn fields(w: &Wizard, page: Page) -> Vec<Field> {
                 &a.hostname,
                 "The machine's name: lowercase letters, digits, dashes.",
             ));
+            f.push(heading("locale fields (LC_*; Enter to pick)"));
+            for (i, (var, help, val, inherits_formats)) in l.lc_entries().into_iter().enumerate() {
+                let default_label = if inherits_formats && !l.formats.is_empty() {
+                    format!("same as formats ({})", l.formats)
+                } else {
+                    "same as language".to_owned()
+                };
+                let mut opts = vec![default_label.clone()];
+                for b in libcachyinstall::answers::BUILTIN_LOCALES {
+                    if !hw.locales.iter().any(|x| x == b) {
+                        opts.push((*b).to_owned());
+                    }
+                }
+                opts.extend(hw.locales.iter().cloned());
+                let cur = if val.is_empty() {
+                    default_label.as_str()
+                } else {
+                    val
+                };
+                f.push(choice(FieldId::Lc(i), var, opts, cur, help));
+            }
         }
         Page::Disk => disk_fields(w, &mut f),
         Page::Filesystem => fs_fields(w, &mut f),
@@ -1371,6 +1394,11 @@ pub fn set_choice(w: &mut Wizard, id: FieldId, options: &[String], i: usize) {
     match id {
         FieldId::Lang => a.locale.lang = value,
         FieldId::Formats => a.locale.formats = if i == 0 { String::new() } else { value },
+        FieldId::Lc(idx) => {
+            if let Some(slot) = a.locale.lc_mut(idx) {
+                *slot = if i == 0 { String::new() } else { value };
+            }
+        }
         FieldId::Keymap => a.locale.keymap = value,
         FieldId::Timezone => a.locale.timezone = value,
         FieldId::DiskMode => {

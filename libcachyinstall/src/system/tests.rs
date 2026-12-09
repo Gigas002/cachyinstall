@@ -69,6 +69,24 @@ fn locale_files() {
     assert!(c.contains("LC_TIME=ru_RU.UTF-8\n"));
     assert!(!c.contains("LC_MESSAGES"));
     assert_eq!(vconsole_conf(&a), "KEYMAP=us\n");
+
+    // Individual LC_* fields override formats and allow setting non-format categories too.
+    let mut b = Answers::default();
+    b.locale.lang = "en_US.UTF-8".into();
+    b.locale.lc_time = "ru_RU.UTF-8".into();
+    b.locale.lc_measurement = "ru_RU.UTF-8".into();
+    b.locale.lc_numeric = "en_US.UTF-8".into();
+    b.locale.lc_collate = "C.UTF-8".into();
+    b.locale.lc_messages = "ja_JP.UTF-8".into();
+    assert_eq!(
+        locale_gen(&b),
+        "en_US.UTF-8 UTF-8\nru_RU.UTF-8 UTF-8\nja_JP.UTF-8 UTF-8\n"
+    );
+    let conf = locale_conf(&b);
+    assert_eq!(
+        conf,
+        "LANG=en_US.UTF-8\nLC_NUMERIC=en_US.UTF-8\nLC_TIME=ru_RU.UTF-8\nLC_COLLATE=C.UTF-8\nLC_MESSAGES=ja_JP.UTF-8\nLC_MEASUREMENT=ru_RU.UTF-8\n"
+    );
 }
 
 #[test]

@@ -601,12 +601,171 @@ impl HomeDirs {
 pub struct Locale {
     /// `LANG`, e.g. `en_US.UTF-8`.
     pub lang: String,
-    /// Locale for numbers, dates, units (`LC_*` except messages); `lang` when empty.
+    /// Shorthand for numbers, dates, units (`LC_*` except `LC_CTYPE`, `LC_COLLATE`,
+    /// `LC_MESSAGES`, `LC_ALL`); `lang` when empty. Individual `lc_*` fields override it.
     pub formats: String,
+    /// `LC_CTYPE` (character classification and case conversion); empty = default.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub lc_ctype: String,
+    /// `LC_NUMERIC` (number formatting); empty = `formats` or `lang`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub lc_numeric: String,
+    /// `LC_TIME` (date and time formatting); empty = `formats` or `lang`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub lc_time: String,
+    /// `LC_COLLATE` (sorting order); empty = default.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub lc_collate: String,
+    /// `LC_MONETARY` (currency formatting); empty = `formats` or `lang`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub lc_monetary: String,
+    /// `LC_MESSAGES` (system and program messages); empty = default.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub lc_messages: String,
+    /// `LC_PAPER` (default paper size); empty = `formats` or `lang`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub lc_paper: String,
+    /// `LC_NAME` (personal name formats); empty = `formats` or `lang`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub lc_name: String,
+    /// `LC_ADDRESS` (postal address formats); empty = `formats` or `lang`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub lc_address: String,
+    /// `LC_TELEPHONE` (telephone number formats); empty = `formats` or `lang`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub lc_telephone: String,
+    /// `LC_MEASUREMENT` (measurement units); empty = `formats` or `lang`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub lc_measurement: String,
+    /// `LC_IDENTIFICATION` (locale metadata); empty = `formats` or `lang`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub lc_identification: String,
+    /// `LC_ALL` (overrides `LANG` and every `LC_*` variable when set); empty = unset.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub lc_all: String,
     /// Console keymap (`/etc/vconsole.conf`).
     pub keymap: String,
     /// `Region/City`.
     pub timezone: String,
+}
+
+/// Built-in glibc locales that are always valid without `/etc/locale.gen`.
+pub const BUILTIN_LOCALES: &[&str] = &["C", "C.UTF-8", "POSIX"];
+
+impl Locale {
+    /// Number of individual `LC_*` fields.
+    pub const LC_LEN: usize = 13;
+
+    /// Every `LC_*` field: `(env var name, short description, configured value, inherits formats)`.
+    pub fn lc_entries(&self) -> [(&'static str, &'static str, &str, bool); Self::LC_LEN] {
+        [
+            (
+                "LC_CTYPE",
+                "Character classification and case conversion.",
+                &self.lc_ctype,
+                false,
+            ),
+            (
+                "LC_NUMERIC",
+                "Number formatting (decimal separator, grouping).",
+                &self.lc_numeric,
+                true,
+            ),
+            ("LC_TIME", "Date and time formats.", &self.lc_time, true),
+            (
+                "LC_COLLATE",
+                "Sorting and alphabetical order (C sorts ASCII/case-sensitively).",
+                &self.lc_collate,
+                false,
+            ),
+            (
+                "LC_MONETARY",
+                "Currency symbol and formatting.",
+                &self.lc_monetary,
+                true,
+            ),
+            (
+                "LC_MESSAGES",
+                "Language of system and program messages.",
+                &self.lc_messages,
+                false,
+            ),
+            (
+                "LC_PAPER",
+                "Default paper size (A4, Letter).",
+                &self.lc_paper,
+                true,
+            ),
+            ("LC_NAME", "Personal name formats.", &self.lc_name, true),
+            (
+                "LC_ADDRESS",
+                "Postal address formats.",
+                &self.lc_address,
+                true,
+            ),
+            (
+                "LC_TELEPHONE",
+                "Telephone number formats.",
+                &self.lc_telephone,
+                true,
+            ),
+            (
+                "LC_MEASUREMENT",
+                "Measurement units (metric, imperial).",
+                &self.lc_measurement,
+                true,
+            ),
+            (
+                "LC_IDENTIFICATION",
+                "Locale metadata identification.",
+                &self.lc_identification,
+                true,
+            ),
+            (
+                "LC_ALL",
+                "Overrides LANG and every LC_* category when set.",
+                &self.lc_all,
+                false,
+            ),
+        ]
+    }
+
+    /// Mutable reference to `LC_*` field `i` (in [`Locale::lc_entries`] order).
+    pub fn lc_mut(&mut self, i: usize) -> Option<&mut String> {
+        Some(match i {
+            0 => &mut self.lc_ctype,
+            1 => &mut self.lc_numeric,
+            2 => &mut self.lc_time,
+            3 => &mut self.lc_collate,
+            4 => &mut self.lc_monetary,
+            5 => &mut self.lc_messages,
+            6 => &mut self.lc_paper,
+            7 => &mut self.lc_name,
+            8 => &mut self.lc_address,
+            9 => &mut self.lc_telephone,
+            10 => &mut self.lc_measurement,
+            11 => &mut self.lc_identification,
+            12 => &mut self.lc_all,
+            _ => return None,
+        })
+    }
+
+    /// Effective `LC_*` assignments for `/etc/locale.conf`: explicit per-category values
+    /// win over `formats`; unset format categories inherit `formats` when it differs from
+    /// `lang`.
+    pub fn effective_lc(&self) -> Vec<(&'static str, &str)> {
+        let mut out = Vec::new();
+        let formats = (!self.formats.is_empty() && self.formats != self.lang)
+            .then_some(self.formats.as_str());
+        for (var, _, val, inherits_formats) in self.lc_entries() {
+            if !val.is_empty() {
+                out.push((var, val));
+            } else if inherits_formats && let Some(f) = formats {
+                out.push((var, f));
+            }
+        }
+        out
+    }
 }
 
 /// The user account.
@@ -848,6 +1007,19 @@ impl Default for Locale {
         Self {
             lang: "en_US.UTF-8".into(),
             formats: String::new(),
+            lc_ctype: String::new(),
+            lc_numeric: String::new(),
+            lc_time: String::new(),
+            lc_collate: String::new(),
+            lc_monetary: String::new(),
+            lc_messages: String::new(),
+            lc_paper: String::new(),
+            lc_name: String::new(),
+            lc_address: String::new(),
+            lc_telephone: String::new(),
+            lc_measurement: String::new(),
+            lc_identification: String::new(),
+            lc_all: String::new(),
             keymap: "us".into(),
             timezone: "UTC".into(),
         }
@@ -986,11 +1158,17 @@ impl Answers {
     fn check_locale(&self, hw: &Hardware, p: &mut Vec<String>) {
         let l = &self.locale;
         let known = |list: &[String], v: &str| list.is_empty() || list.iter().any(|x| x == v);
-        if !known(&hw.locales, &l.lang) {
+        let known_locale = |v: &str| BUILTIN_LOCALES.contains(&v) || known(&hw.locales, v);
+        if !known_locale(&l.lang) {
             p.push(format!("unknown language `{}`", l.lang));
         }
-        if !l.formats.is_empty() && !known(&hw.locales, &l.formats) {
+        if !l.formats.is_empty() && !known_locale(&l.formats) {
             p.push(format!("unknown formats locale `{}`", l.formats));
+        }
+        for (var, _, val, _) in l.lc_entries() {
+            if !val.is_empty() && !known_locale(val) {
+                p.push(format!("unknown {var} locale `{val}`"));
+            }
         }
         if !known(&hw.keymaps, &l.keymap) {
             p.push(format!("unknown keymap `{}`", l.keymap));

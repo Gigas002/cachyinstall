@@ -1,6 +1,6 @@
 //! Contents of the configuration files the installer writes into the new system.
 
-use crate::answers::{Answers, Filesystem};
+use crate::answers::{Answers, BUILTIN_LOCALES, Filesystem};
 use crate::hardware::CpuVendor;
 
 /// Groups the user joins. Only `wheel` (sudo): CachyOS Calamares' `users.conf` also adds
@@ -170,35 +170,26 @@ pub fn kernel_params(a: &Answers, cpu: CpuVendor, plymouth: bool) -> String {
 
 /// `/etc/locale.gen` lines to enable.
 pub fn locale_gen(a: &Answers) -> String {
-    let mut v = vec![a.locale.lang.as_str()];
-    if !a.locale.formats.is_empty() && a.locale.formats != a.locale.lang {
-        v.push(&a.locale.formats);
+    fn push<'a>(v: &mut Vec<&'a str>, l: &'a str) {
+        if !l.is_empty() && !BUILTIN_LOCALES.contains(&l) && !v.contains(&l) {
+            v.push(l);
+        }
     }
-    if !v.contains(&"en_US.UTF-8") {
-        // Tools and scripts assume it exists.
-        v.push("en_US.UTF-8");
+    let mut v: Vec<&str> = Vec::new();
+    push(&mut v, &a.locale.lang);
+    push(&mut v, &a.locale.formats);
+    for (_, val) in a.locale.effective_lc() {
+        push(&mut v, val);
     }
+    push(&mut v, "en_US.UTF-8");
     v.iter().map(|l| format!("{l} UTF-8\n")).collect()
 }
 
 /// `/etc/locale.conf`.
 pub fn locale_conf(a: &Answers) -> String {
     let mut s = format!("LANG={}\n", a.locale.lang);
-    let f = &a.locale.formats;
-    if !f.is_empty() && *f != a.locale.lang {
-        for var in [
-            "LC_ADDRESS",
-            "LC_IDENTIFICATION",
-            "LC_MEASUREMENT",
-            "LC_MONETARY",
-            "LC_NAME",
-            "LC_NUMERIC",
-            "LC_PAPER",
-            "LC_TELEPHONE",
-            "LC_TIME",
-        ] {
-            s.push_str(&format!("{var}={f}\n"));
-        }
+    for (var, val) in a.locale.effective_lc() {
+        s.push_str(&format!("{var}={val}\n"));
     }
     s
 }

@@ -19,7 +19,21 @@ environment = ["PATH=$HOME/.local/bin:$PATH", "GDK_DEBUG=portals", "GTK_USE_PORT
 
 [locale]
 lang = "en_US.UTF-8"
-formats = ""          # LC_* except messages; empty = lang
+formats = ""          # shorthand for LC_NUMERIC/TIME/MONETARY/PAPER/NAME/ADDRESS/TELEPHONE/MEASUREMENT/IDENTIFICATION; empty = lang
+# Optional per-category LC_* overrides (each empty = inherit formats/lang):
+# lc_ctype = "en_US.UTF-8"
+# lc_numeric = "en_US.UTF-8"
+# lc_time = "ru_RU.UTF-8"
+# lc_collate = "C.UTF-8"
+# lc_monetary = ""
+# lc_messages = ""
+# lc_paper = ""
+# lc_name = ""
+# lc_address = ""
+# lc_telephone = ""
+# lc_measurement = "ru_RU.UTF-8"
+# lc_identification = ""
+# lc_all = ""
 keymap = "us"
 timezone = "UTC"
 

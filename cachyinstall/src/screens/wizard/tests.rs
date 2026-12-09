@@ -1306,3 +1306,28 @@ fn after_a_real_install_enter_reboots_and_q_does_not() {
     assert!(w.quit);
     assert_eq!(w.request, None);
 }
+
+#[test]
+fn locale_page_sets_individual_lc_fields() {
+    let mut s = session(Answers::default());
+    s.hardware.locales = vec!["en_US.UTF-8".into(), "ru_RU.UTF-8".into()];
+    let mut w = Wizard::new(s);
+    w.go(Page::Locale);
+    let fields = w.fields();
+    let lc_time = fields
+        .iter()
+        .find(|f| f.label == "LC_TIME")
+        .expect("LC_TIME field present");
+    let super::fields::Kind::Choice { options, .. } = &lc_time.kind else {
+        panic!("LC_TIME must be a choice");
+    };
+    let ru_idx = options
+        .iter()
+        .position(|o| o == "ru_RU.UTF-8")
+        .expect("ru_RU.UTF-8 in LC_TIME options");
+    super::fields::set_choice(&mut w, lc_time.id, options, ru_idx);
+    assert_eq!(w.session.answers.locale.lc_time, "ru_RU.UTF-8");
+    // Resetting to index 0 clears the override.
+    super::fields::set_choice(&mut w, lc_time.id, options, 0);
+    assert_eq!(w.session.answers.locale.lc_time, "");
+}
