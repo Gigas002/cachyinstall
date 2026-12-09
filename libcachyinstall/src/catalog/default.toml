@@ -3274,6 +3274,18 @@ name = "Devtools"
 description = "Version control, build and code tools."
 
 [[category.item]]
+id = "bald"
+description = "Linker for ELF, Mach-O, PE/COFF, and WebAssembly"
+aur = ["bald"]
+why = "Off: an alternative linker for developers"
+
+[[category.item]]
+id = "bald-bin"
+description = "Linker for ELF, Mach-O, PE/COFF, and WebAssembly (upstream binary)"
+aur = ["bald-bin"]
+why = "Off: prebuilt binary of bald"
+
+[[category.item]]
 id = "boost"
 description = "Boost C++ libraries, development headers (to build C++ projects that use them)"
 why = "Off: headers for C++ builds that need them"
