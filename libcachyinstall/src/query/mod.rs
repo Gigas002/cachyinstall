@@ -2,6 +2,7 @@
 //! databases and the AUR. Parsers are pure; [`info`] and [`search`] run pacman and curl.
 
 use std::process::Command;
+use std::sync::Mutex;
 
 use serde::Deserialize;
 
@@ -235,14 +236,21 @@ fn output(cmd: &mut Command, what: &str) -> Result<(bool, String)> {
     ))
 }
 
+/// Serializes the one-time sync database refresh so concurrent lookups never race on `db.lck`.
+static SYNC_LOCK: Mutex<()> = Mutex::new(());
+
 /// The live system has no sync databases until something syncs them: do it once.
 fn ensure_sync_dbs() -> Result<()> {
+    let _guard = SYNC_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let has_db = std::fs::read_dir("/var/lib/pacman/sync").is_ok_and(|d| {
         d.filter_map(std::result::Result::ok)
             .any(|e| e.path().extension().is_some_and(|x| x == "db"))
     });
     if !has_db {
-        output(Command::new("pacman").arg("-Sy"), "pacman -Sy")?;
+        output(
+            Command::new("pacman").args(["-Sy", "--noconfirm"]),
+            "pacman -Sy",
+        )?;
     }
     Ok(())
 }
@@ -250,7 +258,15 @@ fn ensure_sync_dbs() -> Result<()> {
 fn aur(path: &str) -> Result<String> {
     let (ok, body) = output(
         Command::new("curl")
-            .args(["--silent", "--show-error", "--fail", "--max-time", "15"])
+            .args([
+                "--silent",
+                "--show-error",
+                "--fail",
+                "--connect-timeout",
+                "5",
+                "--max-time",
+                "15",
+            ])
             .arg(format!("{AUR_RPC}/{path}")),
         "curl",
     )?;

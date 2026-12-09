@@ -27,13 +27,31 @@ mod tests;
 /// How long a turn waits for a key before it looks at the install again.
 pub const INPUT_POLL: Duration = Duration::from_millis(80);
 
-/// What the install in the background reports.
+/// What background work (install, package lookups) reports.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Update {
     /// A step, an action, output or a warning.
     Event(Event),
-    /// It ended: how.
+    /// The install ended: how.
     Done(Result<(), String>),
+    /// A dependency lookup finished.
+    Info {
+        /// Matches the wizard's pending lookup id; stale results are dropped.
+        id: u64,
+        /// The item title.
+        title: String,
+        /// What the lookup found.
+        result: Result<Vec<PackageInfo>, String>,
+    },
+    /// A package search finished.
+    Search {
+        /// Matches the wizard's pending lookup id; stale results are dropped.
+        id: u64,
+        /// The query string.
+        query: String,
+        /// What the search found.
+        result: Result<Vec<Found>, String>,
+    },
 }
 
 /// A program that takes the whole terminal until the user leaves it.
@@ -102,23 +120,11 @@ pub trait System {
     /// Why they couldn't be read.
     fn disks(&mut self) -> Result<Vec<Disk>, String>;
 
-    /// What `packages` depend on.
-    ///
-    /// # Errors
-    ///
-    /// Why the lookup failed.
-    fn package_info(
-        &mut self,
-        session: &Session,
-        packages: &[String],
-    ) -> Result<Vec<PackageInfo>, String>;
+    /// Looks up what `packages` depend on in the background; reports via [`Update::Info`].
+    fn package_info(&mut self, id: u64, title: String, packages: Vec<String>, demo: bool);
 
-    /// The packages matching `query`, in the repositories and the AUR.
-    ///
-    /// # Errors
-    ///
-    /// Why the search failed.
-    fn package_search(&mut self, session: &Session, query: &str) -> Result<Vec<Found>, String>;
+    /// Searches repositories and the AUR for `query` in the background; reports via [`Update::Search`].
+    fn package_search(&mut self, id: u64, query: String, demo: bool);
 
     /// Copies `item`'s configs to the live system, fitted to the machine; the files to edit.
     ///
@@ -155,8 +161,7 @@ pub fn run(
 ) -> io::Result<Option<Request>> {
     while !w.quit {
         w.width = terminal.width()?;
-        terminal.draw(w)?;
-        // Install events arrive in bursts; take them all before redrawing.
+        // Install and lookup events arrive asynchronously; drain them all before drawing.
         for update in system.updates() {
             match update {
                 Update::Event(e) => w.event(&e),
@@ -167,8 +172,11 @@ pub fn run(
                     }
                     w.finished(r);
                 }
+                Update::Info { id, title, result } => w.lookup_info_ready(id, &title, result),
+                Update::Search { id, query, result } => w.lookup_search_ready(id, query, result),
             }
         }
+        terminal.draw(w)?;
         if let Some(k) = terminal.poll_key(INPUT_POLL)? {
             w.key(k);
         }
@@ -206,14 +214,12 @@ pub fn run(
                 system.install(*plan, &w.session);
             }
             Some(Request::Info(title, pkgs)) => {
-                terminal.draw(w)?;
-                let found = system.package_info(&w.session, &pkgs);
-                w.show_info(&title, found);
+                let id = w.begin_lookup();
+                system.package_info(id, title, pkgs, w.session.demo);
             }
             Some(Request::Search(q)) => {
-                terminal.draw(w)?;
-                let found = system.package_search(&w.session, &q);
-                w.show_search(q, found);
+                let id = w.begin_lookup();
+                system.package_search(id, q, w.session.demo);
             }
             Some(Request::EditConfig(r)) => edit_config(w, terminal, system, &r)?,
             other => w.request = other,

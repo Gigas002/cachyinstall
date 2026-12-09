@@ -68,12 +68,21 @@ pub struct Session {
 
 impl Session {
     /// What `packages` depend on (canned in demo mode).
-    #[cfg(feature = "tui")]
+    #[cfg(all(test, feature = "tui"))]
     pub fn package_info(
         &self,
         packages: &[String],
     ) -> Result<Vec<libcachyinstall::query::PackageInfo>, String> {
-        if self.demo {
+        Self::package_info_for(self.demo, packages)
+    }
+
+    /// What `packages` depend on, runnable on a background thread without borrowing `Session`.
+    #[cfg(feature = "tui")]
+    pub fn package_info_for(
+        demo: bool,
+        packages: &[String],
+    ) -> Result<Vec<libcachyinstall::query::PackageInfo>, String> {
+        if demo {
             return Ok(packages
                 .iter()
                 .map(|p| libcachyinstall::query::PackageInfo {
@@ -90,12 +99,21 @@ impl Session {
     }
 
     /// Repository and AUR packages matching `query` (canned in demo mode).
-    #[cfg(feature = "tui")]
+    #[cfg(all(test, feature = "tui"))]
     pub fn package_search(
         &self,
         query: &str,
     ) -> Result<Vec<libcachyinstall::query::Found>, String> {
-        if self.demo {
+        Self::package_search_for(self.demo, query)
+    }
+
+    /// Repository and AUR packages matching `query`, runnable on a background thread.
+    #[cfg(feature = "tui")]
+    pub fn package_search_for(
+        demo: bool,
+        query: &str,
+    ) -> Result<Vec<libcachyinstall::query::Found>, String> {
+        if demo {
             return Ok(["", "-git", "-bin"]
                 .iter()
                 .enumerate()

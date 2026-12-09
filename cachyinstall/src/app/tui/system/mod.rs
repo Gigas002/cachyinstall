@@ -10,7 +10,6 @@ use libcachyinstall::answers::Answers;
 use libcachyinstall::catalog::Item;
 use libcachyinstall::hardware::Disk;
 use libcachyinstall::plan::Plan;
-use libcachyinstall::query::{Found, PackageInfo};
 use libcachyinstall::runner;
 
 use crate::app::Session;
@@ -58,16 +57,20 @@ impl crate::ui::System for Machine {
         libcachyinstall::hardware::probe_disks().map_err(|e| e.to_string())
     }
 
-    fn package_info(
-        &mut self,
-        session: &Session,
-        packages: &[String],
-    ) -> Result<Vec<PackageInfo>, String> {
-        session.package_info(packages)
+    fn package_info(&mut self, id: u64, title: String, packages: Vec<String>, demo: bool) {
+        let tx = self.tx.clone();
+        std::thread::spawn(move || {
+            let result = Session::package_info_for(demo, &packages);
+            let _ = tx.send(Update::Info { id, title, result });
+        });
     }
 
-    fn package_search(&mut self, session: &Session, query: &str) -> Result<Vec<Found>, String> {
-        session.package_search(query)
+    fn package_search(&mut self, id: u64, query: String, demo: bool) {
+        let tx = self.tx.clone();
+        std::thread::spawn(move || {
+            let result = Session::package_search_for(demo, &query);
+            let _ = tx.send(Update::Search { id, query, result });
+        });
     }
 
     fn stage(

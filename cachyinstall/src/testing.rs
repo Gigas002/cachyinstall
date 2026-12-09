@@ -12,7 +12,6 @@ use libcachyinstall::answers::Answers;
 use libcachyinstall::catalog::{Catalog, Item};
 use libcachyinstall::hardware::{Disk, Hardware};
 use libcachyinstall::plan::{Context, Plan};
-use libcachyinstall::query::{Found, PackageInfo};
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::layout::Rect;
@@ -139,6 +138,10 @@ pub struct FakeSystem {
     pub editor: Option<Vec<String>>,
     /// What `updates` returns once the install started, one batch per call.
     pub reports: VecDeque<Vec<Update>>,
+    /// Async lookup results queued for delivery; when `defer_lookups` is true, tests
+    /// deliver them via `reports` instead so they can simulate slow/cancelled lookups.
+    pub defer_lookups: bool,
+    lookup_updates: VecDeque<Update>,
     installing: bool,
     log: Log,
 }
@@ -153,6 +156,8 @@ impl FakeSystem {
             staged: Ok(vec![PathBuf::from("/tmp/x.conf")]),
             editor: Some(vec!["hx".into()]),
             reports: VecDeque::new(),
+            defer_lookups: false,
+            lookup_updates: VecDeque::new(),
             installing: false,
             log: Rc::clone(log),
         }
@@ -179,18 +184,22 @@ impl System for FakeSystem {
         self.disks.clone()
     }
 
-    fn package_info(
-        &mut self,
-        session: &Session,
-        packages: &[String],
-    ) -> Result<Vec<PackageInfo>, String> {
+    fn package_info(&mut self, id: u64, title: String, packages: Vec<String>, demo: bool) {
         self.note(format!("info {}", packages.join(" ")));
-        session.package_info(packages)
+        if !self.defer_lookups {
+            let result = Session::package_info_for(demo, &packages);
+            self.lookup_updates
+                .push_back(Update::Info { id, title, result });
+        }
     }
 
-    fn package_search(&mut self, session: &Session, query: &str) -> Result<Vec<Found>, String> {
+    fn package_search(&mut self, id: u64, query: String, demo: bool) {
         self.note(format!("search {query}"));
-        session.package_search(query)
+        if !self.defer_lookups {
+            let result = Session::package_search_for(demo, &query);
+            self.lookup_updates
+                .push_back(Update::Search { id, query, result });
+        }
     }
 
     fn stage(
@@ -214,10 +223,10 @@ impl System for FakeSystem {
     }
 
     fn updates(&mut self) -> Vec<Update> {
-        if self.installing {
-            self.reports.pop_front().unwrap_or_default()
-        } else {
-            Vec::new()
+        let mut out: Vec<Update> = self.lookup_updates.drain(..).collect();
+        if self.installing || self.defer_lookups {
+            out.extend(self.reports.pop_front().unwrap_or_default());
         }
+        out
     }
 }

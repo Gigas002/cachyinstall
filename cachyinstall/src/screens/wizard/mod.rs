@@ -230,6 +230,10 @@ pub struct Wizard {
     pub quit: bool,
     /// For the run loop.
     pub request: Option<Request>,
+    /// Monotonic id for background package lookups.
+    next_lookup: u64,
+    /// Currently active background lookup id, if any (`Esc` cancels it).
+    pub pending_lookup: Option<u64>,
 }
 
 impl Wizard {
@@ -255,6 +259,8 @@ impl Wizard {
             width: 80,
             quit: false,
             request: None,
+            next_lookup: 0,
+            pending_lookup: None,
         }
     }
 
@@ -302,6 +308,7 @@ impl Wizard {
         if page != Page::Install && self.install.is_none() {
             self.page = page;
             self.edit = None;
+            self.pending_lookup = None;
             let fields = self.fields();
             let c = &mut self.cursor[page.index()];
             if !fields.get(*c).is_some_and(Field::selectable) {
@@ -327,6 +334,50 @@ impl Wizard {
             buffer,
             secret,
         });
+    }
+
+    /// Allocates and records a new background lookup id, superseding any older one.
+    pub fn begin_lookup(&mut self) -> u64 {
+        self.next_lookup += 1;
+        let id = self.next_lookup;
+        self.pending_lookup = Some(id);
+        id
+    }
+
+    /// Cancels an in-flight background lookup; returns whether one was running.
+    pub fn cancel_lookup(&mut self) -> bool {
+        if self.pending_lookup.take().is_some() {
+            self.set_status("lookup cancelled", false);
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Applies an async dependency lookup result if it still matches the active lookup.
+    pub fn lookup_info_ready(
+        &mut self,
+        id: u64,
+        title: &str,
+        found: Result<Vec<libcachyinstall::query::PackageInfo>, String>,
+    ) {
+        if self.pending_lookup == Some(id) {
+            self.pending_lookup = None;
+            self.show_info(title, found);
+        }
+    }
+
+    /// Applies an async package search result if it still matches the active lookup.
+    pub fn lookup_search_ready(
+        &mut self,
+        id: u64,
+        query: String,
+        found: Result<Vec<libcachyinstall::query::Found>, String>,
+    ) {
+        if self.pending_lookup == Some(id) {
+            self.pending_lookup = None;
+            self.show_search(query, found);
+        }
     }
 
     /// Shows what a lookup found about an item's packages.
@@ -973,7 +1024,7 @@ impl Wizard {
             );
             return;
         }
-        self.set_status("looking up dependencies...", false);
+        self.set_status("looking up dependencies... (Esc to cancel)", false);
         self.request = Some(Request::Info(r.to_string(), pkgs));
     }
 }

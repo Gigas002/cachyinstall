@@ -42,6 +42,9 @@ impl Wizard {
                 false,
             ),
             KeyCode::F(1) | KeyCode::Char('?') => self.popup = Some(help()),
+            KeyCode::Esc if self.pending_lookup.is_some() => {
+                self.cancel_lookup();
+            }
             KeyCode::Char('q') | KeyCode::Esc
                 if self.packages.filter.is_empty() || self.page != Page::Packages =>
             {
@@ -103,7 +106,7 @@ impl Wizard {
             EditTarget::Search => {
                 let q = e.buffer.trim().to_owned();
                 if !q.is_empty() {
-                    self.set_status(format!("searching for {q}..."), false);
+                    self.set_status(format!("searching for {q}... (Esc to cancel)"), false);
                     self.request = Some(Request::Search(q));
                 }
             }

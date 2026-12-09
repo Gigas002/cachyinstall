@@ -153,23 +153,54 @@ fn the_install_runs_elsewhere_and_its_reports_reach_the_progress_page() {
 }
 
 #[test]
-fn lookups_are_drawn_as_started_before_they_run() {
+fn lookups_run_in_background_and_can_be_cancelled_with_esc() {
     let mut w = ready(true);
     w.go(Page::Packages);
     let mut keys = vec![key(KeyCode::Char('f'))];
     keys.extend(typed("vim"));
     keys.push(key(KeyCode::Enter));
+    // Next turn delivers the async search update; Esc closes the search popup.
     keys.push(key(KeyCode::Esc));
     keys.extend(quit());
     let (log, _) = drive(&mut w, keys, |_| {});
     let at = log.iter().position(|l| l == "search vim").unwrap();
-    assert_eq!(log[at - 1], "draw searching for vim...");
+    assert_eq!(log[at + 1], "draw ");
 
     let mut w = ready(true);
     w.request = Some(Request::Info("x/y".into(), vec!["vim".into()]));
-    let (log, _) = drive(&mut w, vec![None], |_| {});
-    assert_eq!(log[..3], ["draw ", "draw ", "info vim"]);
+    let (log, _) = drive(&mut w, vec![None, None], |_| {});
+    assert_eq!(log[..3], ["draw ", "info vim", "draw "]);
     assert!(matches!(w.popup, Some(Popup::Text { .. })));
+
+    // Slow lookup: TUI stays responsive, Esc cancels it, and a late result is ignored.
+    let mut w = ready(true);
+    w.go(Page::Packages);
+    w.request = Some(Request::Info("aur/paru".into(), vec!["paru".into()]));
+    let mut keys = vec![None, key(KeyCode::Esc), None];
+    keys.extend(quit());
+    let (log, _) = drive(&mut w, keys, |s| {
+        s.defer_lookups = true;
+        s.reports = [
+            vec![],
+            vec![],
+            vec![Update::Info {
+                id: 1,
+                title: "aur/paru".into(),
+                result: Ok(vec![libcachyinstall::query::PackageInfo {
+                    name: "paru".into(),
+                    ..Default::default()
+                }]),
+            }],
+        ]
+        .into();
+    });
+    assert!(log.contains(&"info paru".to_owned()), "{log:?}");
+    assert!(
+        !matches!(w.popup, Some(Popup::Text { .. })),
+        "cancelled lookup must not open an info popup: {:?}",
+        w.popup
+    );
+    assert_eq!(w.status, Some(("lookup cancelled".into(), false)));
 }
 
 fn paru_config() -> Request {
