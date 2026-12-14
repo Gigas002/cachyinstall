@@ -884,13 +884,21 @@ why = "Off: needed by desktop sessions for file pickers, screen sharing, and Fla
 
 [[category.item]]
 id = "xdg-desktop-portal-gigas"
-description = "Extensible XDG Desktop Portal backend with script-driven terminal file chooser"
+description = "Modular, script-driven xdg-desktop-portal backend in Rust: file chooser, screenshot, screencast, notifications and more, each a script"
 aur = ["xdg-desktop-portal-gigas"]
-why = "Off: a script-driven terminal file picker portal instead of the GTK one"
+why = "Off: script-driven portals (a terminal file picker among them) instead of the GTK one"
+
+[[category.item]]
+id = "xdg-desktop-portal-gigas-config"
+name = "xdg-desktop-portal-gigas config"
+description = "config.toml and the portal scripts (file chooser in yazi, screenshots, screencast, notifications...) from software-and-services"
+requires = ["portals/xdg-desktop-portal-gigas"]
+dotfiles = ["HOME/.config/xdg-desktop-portal-gigas"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "xdg-desktop-portal-gigas-git"
-description = "Extensible XDG Desktop Portal backend with script-driven terminal file chooser (git)"
+description = "Modular, script-driven xdg-desktop-portal backend in Rust (git)"
 aur = ["xdg-desktop-portal-gigas-git"]
 why = "Off: git build of xdg-desktop-portal-gigas"
 
@@ -913,20 +921,6 @@ why = "Off: only with Hyprland"
 id = "xdg-desktop-portal-kde"
 description = "xdg-desktop-portal backend for Qt/KF6"
 why = "Off: only with Plasma"
-
-[[category.item]]
-id = "xdg-desktop-portal-termfilechooser"
-description = "xdg-desktop-portal backend for your favorite terminal file chooser (hunkyburrito fork)"
-aur = ["xdg-desktop-portal-termfilechooser"]
-why = "Off: a terminal file picker instead of the GTK one; needs a configured terminal file manager"
-
-[[category.item]]
-id = "termfilechooser-config"
-name = "termfilechooser config"
-description = "Config from software-and-services"
-requires = ["portals/xdg-desktop-portal-termfilechooser"]
-dotfiles = ["HOME/.config/xdg-desktop-portal-termfilechooser"]
-why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "xdg-desktop-portal-wlr"

@@ -704,3 +704,19 @@ fn way_family_replaces_wayshot_and_waysip() {
     let config = builtin_item(&c, "desktop-utils", "wayshot-config").expect("wayshot config");
     assert_eq!(config.requires, ["desktop-utils/wayshot-ng"]);
 }
+
+#[test]
+fn gigas_portal_config_replaces_termfilechooser() {
+    let c = Catalog::builtin();
+    for gone in [
+        "xdg-desktop-portal-termfilechooser",
+        "termfilechooser-config",
+    ] {
+        assert!(builtin_item(&c, "portals", gone).is_none(), "{gone}");
+    }
+    let config =
+        builtin_item(&c, "portals", "xdg-desktop-portal-gigas-config").expect("gigas config");
+    assert_eq!(config.requires, ["portals/xdg-desktop-portal-gigas"]);
+    assert_eq!(config.dotfiles, ["HOME/.config/xdg-desktop-portal-gigas"]);
+    assert!(!config.selected);
+}
