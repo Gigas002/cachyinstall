@@ -39,6 +39,22 @@ why = "On: adds Gigas002's vetted aur/ and private/ PKGBUILD repositories to par
 selected = true
 
 [[category.item]]
+id = "paru-fork"
+name = "paru (Gigas002 fork)"
+description = "Gigas002/paru: paru with rustls and a pinned aur-depends fork, built from gigas-aur's private/paru over CachyOS's paru"
+requires = ["aur-helper/paru"]
+pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/paru" }]
+why = "Off: replaces the repository's paru after the install; a newer CachyOS paru replaces it again on update"
+
+[[category.item]]
+id = "paru-fork-git"
+name = "paru-git (Gigas002 fork)"
+description = "Gigas002/paru from its git master, built from gigas-aur's private/paru-git; replaces (conflicts with) paru"
+requires = ["aur-helper/paru"]
+pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/paru-git" }]
+why = "Off: git build of the paru fork; follows master, updated with paru's devel checks"
+
+[[category.item]]
 id = "paru-config"
 name = "paru config"
 description = "paru.conf from software-and-services"

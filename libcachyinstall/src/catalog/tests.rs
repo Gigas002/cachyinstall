@@ -753,3 +753,22 @@ fn ai_category_has_agents_and_local_models() {
         assert!(ai.is_sub_item(i), "{backend} isn't drawn under ollama");
     }
 }
+
+#[test]
+fn the_paru_fork_is_an_add_on_under_paru() {
+    let c = Catalog::builtin();
+    let cat = c.categories.iter().find(|c| c.id == "aur-helper").unwrap();
+    for (id, path) in [
+        ("paru-fork", "private/paru"),
+        ("paru-fork-git", "private/paru-git"),
+    ] {
+        let i = cat.items.iter().position(|i| i.id == id).expect(id);
+        let item = &cat.items[i];
+        assert_eq!(item.requires, ["aur-helper/paru"]);
+        assert!(cat.is_sub_item(i), "{id} isn't drawn under paru");
+        assert!(!item.selected, "{id}");
+        assert_eq!(item.pkgbuilds.len(), 1);
+        assert_eq!(item.pkgbuilds[0].path, path);
+        assert!(item.aur_helper.is_none(), "{id} isn't a helper of its own");
+    }
+}

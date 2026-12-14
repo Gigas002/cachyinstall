@@ -452,3 +452,17 @@ the defaults. Erasure coding without `data_replicas` of 2-4 is refused: it has n
 and would do nothing. **Not exposed**: `writeback_bytes_in_flight` and
 `writeback_ios_in_flight` (runtime writeback limits, not format choices) and
 `ec_max_data_blocks` (reachable through extra arguments).
+
+---
+
+## 2026-12-15 The paru fork, and `--useask` for PKGBUILD builds
+
+**Decision** (the user, through the QA selector): the Gigas002/paru fork is an add-on
+under paru (`paru-fork`, `paru-fork-git`, off), built from gigas-aur's `private/` PKGBUILDs
+after the install, while the install still bootstraps with CachyOS's paru. **Chosen**:
+`paru -Bi` gets `--useask`. paru-git conflicts with paru, and with `--noconfirm` alone
+pacman answers "remove paru?" with its default, no, so the build would fail; `--useask`
+makes paru pass pacman `--ask` for conflicts it listed (paru's own install.rs
+`set_conflict_ask`). Only the PKGBUILD builds get it: they are what the user picked by
+hand. **Alternatives**: no -git variant; installing the fork instead of the repository
+paru (no helper to build it with).

@@ -107,6 +107,8 @@ after all packages are installed; user commands after them, as the user, in `/ho
 PKGBUILDs are cloned to `~/<repositories folder>/<repo>` (`repos_dir` in answers,
 `documents/repos` by default: checkouts kept for `git pull`) and built with `paru -Bi` or
 `yay -Bi` when one of those is the AUR helper, else with `makepkg --syncdeps --install`.
+paru builds with `--useask`, so a PKGBUILD that conflicts with an installed package
+(paru-git over paru) replaces it instead of failing.
 
 Picked items with `paru_repos` register each remote `[<name>]` (`Url =`, optional `Path =`,
 optional `SkipReview`) in `/etc/paru.conf` and sync them via `paru -Sy --noconfirm --pkgbuilds`
