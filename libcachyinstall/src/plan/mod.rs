@@ -1141,7 +1141,10 @@ impl Builder<'_> {
                 Some(h) if h.builds_pkgbuilds() => {
                     let mut v = vec![h.command().to_owned(), "-Bi".into(), "--noconfirm".into()];
                     if h == AurHelper::Paru {
+                        // --useask: paru answers pacman's conflict question itself
+                        // (paru-git replacing paru); --noconfirm alone answers "no".
                         v.push("--skipreview".into());
+                        v.push("--useask".into());
                     }
                     v.push(pkgdir);
                     v

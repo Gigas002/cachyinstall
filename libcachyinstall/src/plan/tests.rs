@@ -342,8 +342,7 @@ fn aur_and_pkgbuilds_with_paru() {
         &[
             "aur-helper/paru",
             "bars/abar-git",
-            "social/tgrs-git",
-            "social/concord-client",
+            "terminals/alacritty-kitty-git",
             "shell/fish",
         ],
     );
@@ -372,7 +371,7 @@ fn aur_and_pkgbuilds_with_paru() {
     ));
     has_line(
         &p,
-        "paru -Bi --noconfirm --skipreview /home/gigas/documents/repos/gigas-aur/private/tgrs-git",
+        "paru -Bi --noconfirm --skipreview --useask /home/gigas/documents/repos/gigas-aur/private/alacritty-kitty-git",
     );
     has_line(&p, "rm -f /mnt/etc/sudoers.d/99-cachyinstall-build");
 }
@@ -382,12 +381,16 @@ fn pkgbuilds_without_a_capable_helper_use_makepkg() {
     let mut a = answers();
     select(
         &mut a,
-        &["-aur-helper/paru", "aur-helper/aura", "social/tgrs-git"],
+        &[
+            "-aur-helper/paru",
+            "aur-helper/aura",
+            "terminals/alacritty-kitty-git",
+        ],
     );
     let p = plan(&a);
     has_line(
         &p,
-        "env -C /home/gigas/documents/repos/gigas-aur/private/tgrs-git makepkg --syncdeps --install --noconfirm",
+        "env -C /home/gigas/documents/repos/gigas-aur/private/alacritty-kitty-git makepkg --syncdeps --install --noconfirm",
     );
 }
 
@@ -1204,4 +1207,22 @@ fn filesystem_options_reach_mkfs_zpool_and_fstab() {
         "{line}"
     );
     assert!(!line.contains("relatime"), "{line}");
+}
+
+#[test]
+fn the_paru_fork_replaces_the_repository_paru() {
+    // paru-git conflicts with the paru the install bootstraps with: --useask lets paru
+    // answer pacman's "remove paru?" itself, which --noconfirm alone answers "no".
+    let mut a = answers();
+    select(&mut a, &["aur-helper/paru", "aur-helper/paru-fork-git"]);
+    let p = plan(&a);
+    has_line(
+        &p,
+        "paru -Bi --noconfirm --skipreview --useask /home/gigas/documents/repos/gigas-aur/private/paru-git",
+    );
+    let pkgs = has_line(&p, "pacman -Syu");
+    assert!(
+        pkgs.split(' ').any(|w| w == "paru"),
+        "bootstrap paru: {pkgs}"
+    );
 }

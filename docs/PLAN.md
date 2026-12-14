@@ -214,7 +214,7 @@ ladybird-bin; thorium-browser-bin added next to the AUR builds. Never built here
 - [x] 8.2 way-family replaces wayshot/waysip and the -experimental forks.
 - [x] 8.3 xdg-desktop-portal-gigas config; termfilechooser removed.
 - [x] 8.4 AI category.
-- [ ] 8.5 paru fork add-on.
+- [x] 8.5 paru fork add-on.
 - [ ] 8.6 Moved and new gigas-aur packages, gigas-aur requirements, ladybird, thorium.
 - [ ] 8.7 Verify: release binary in a scratch HOME (`catalog show`, `plan --demo`, the TUI).
 
