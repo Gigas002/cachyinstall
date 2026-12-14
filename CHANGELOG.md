@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- An "AI" category: coding agents (claude-code, on by default and moved from Devtools; opencode, openai-codex, gemini-cli, antigravity-cli) and local models (ollama with its service and its CUDA, ROCm and Vulkan backends under it, llama-cpp, python-huggingface-hub)
 - bcachefs 1.40 format options: `journal_replicas` (Filesystem page, `[bcachefs] journal_replicas`) and a failure domain per device (`failure_domain` on disk members), passed to `bcachefs format` only when set
 
 ### Changed

@@ -720,3 +720,36 @@ fn gigas_portal_config_replaces_termfilechooser() {
     assert_eq!(config.dotfiles, ["HOME/.config/xdg-desktop-portal-gigas"]);
     assert!(!config.selected);
 }
+
+#[test]
+fn ai_category_has_agents_and_local_models() {
+    let c = Catalog::builtin();
+    assert!(builtin_item(&c, "devtools", "claude-code").is_none());
+    let ai = c.categories.iter().find(|c| c.id == "ai").expect("ai");
+    let picked: Vec<&str> = ai
+        .items
+        .iter()
+        .filter(|i| i.selected)
+        .map(|i| i.id.as_str())
+        .collect();
+    assert_eq!(picked, ["claude-code"]);
+    for id in [
+        "antigravity-cli",
+        "gemini-cli",
+        "openai-codex",
+        "opencode",
+        "llama-cpp",
+        "python-huggingface-hub",
+    ] {
+        assert!(builtin_item(&c, "ai", id).is_some(), "{id}");
+    }
+    for backend in ["ollama-cuda", "ollama-rocm", "ollama-vulkan"] {
+        let i = ai
+            .items
+            .iter()
+            .position(|i| i.id == backend)
+            .expect(backend);
+        assert_eq!(ai.items[i].requires, ["ai/ollama"]);
+        assert!(ai.is_sub_item(i), "{backend} isn't drawn under ollama");
+    }
+}
