@@ -107,6 +107,7 @@ pub enum FieldId {
     BcStrHash,
     BcDataReplicas,
     BcMetadataReplicas,
+    BcJournalReplicas,
     BcForeground,
     BcBackground,
     BcPromote,
@@ -144,6 +145,7 @@ pub enum FieldId {
     ZramAlgorithm,
     MemberLabel(usize),
     MemberDurability(usize),
+    MemberFailureDomain(usize),
     /// A home folder's name (`HomeDirs::entries` order).
     HomeDir(usize),
     /// An environment variable line; the one past the end adds a new one.
@@ -1112,11 +1114,18 @@ fn fs_options(w: &Wizard, f: &mut Vec<Field>) {
         &s(o.metadata_replicas),
         "--metadata_replicas",
     ));
+    f.push(opt_choice(
+        FieldId::BcJournalReplicas,
+        "Journal replicas",
+        &reps,
+        &s(o.journal_replicas),
+        "--journal_replicas (bcachefs 1.40): copies of the journal; default follows metadata replicas.",
+    ));
     f.push(toggle(
         FieldId::BcErasureCode,
         "Erasure coding",
         o.erasure_code,
-        "--erasure_code: RAID5/6-like parity (3+ devices; experimental in bcachefs).",
+        "--erasure_code: parity instead of full copies; data replicas 2-4 give 1-3 parity blocks and need one device more, in distinct failure domains.",
     ));
     f.push(toggle(
         FieldId::BcDiscard,
@@ -1203,6 +1212,12 @@ fn fs_options(w: &Wizard, f: &mut Vec<Field>) {
             &m.durability.map(|d| d.to_string()).unwrap_or_default(),
             "--durability: how many copies data on this device counts as (0 = cache only). Empty = default.",
         ));
+        f.push(text(
+            FieldId::MemberFailureDomain(i),
+            &format!("{dev} failure domain"),
+            m.failure_domain.as_deref().unwrap_or(""),
+            "--failure_domain: what fails together (shelf1, rack2); replicas and parity go to different domains. Empty = its own.",
+        ));
     }
 }
 
@@ -1237,6 +1252,11 @@ pub fn text_value(w: &Wizard, id: FieldId) -> String {
             .members()
             .get(i)
             .and_then(|m| m.durability.map(|d| d.to_string()))
+            .unwrap_or_default(),
+        FieldId::MemberFailureDomain(i) => a
+            .members()
+            .get(i)
+            .and_then(|m| m.failure_domain.clone())
             .unwrap_or_default(),
         FieldId::Cmdline => a.boot.cmdline.clone(),
         FieldId::JournalSize => a.journal_max_use.clone(),
@@ -1322,6 +1342,11 @@ pub fn set_text(w: &mut Wizard, id: FieldId, v: String) -> Result<(), String> {
             };
             if let Some(m) = member_mut(w, i) {
                 m.durability = d;
+            }
+        }
+        FieldId::MemberFailureDomain(i) => {
+            if let Some(m) = member_mut(w, i) {
+                m.failure_domain = opt(&v);
             }
         }
         FieldId::Cmdline => a.boot.cmdline = v.split_whitespace().collect::<Vec<_>>().join(" "),
@@ -1455,6 +1480,9 @@ pub fn set_choice(w: &mut Wizard, id: FieldId, options: &[String], i: usize) {
         }
         FieldId::BcMetadataReplicas => {
             o.metadata_replicas = none_if_default(options, i).and_then(|v| v.parse().ok())
+        }
+        FieldId::BcJournalReplicas => {
+            o.journal_replicas = none_if_default(options, i).and_then(|v| v.parse().ok())
         }
         FieldId::BcForeground => o.foreground_target = none_if_default(options, i),
         FieldId::BcBackground => o.background_target = none_if_default(options, i),

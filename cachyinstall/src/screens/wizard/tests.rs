@@ -267,6 +267,23 @@ fn device_labels_turn_on_targets() {
 }
 
 #[test]
+fn journal_replicas_and_failure_domains_are_edited_on_the_filesystem_page() {
+    let mut w = ready();
+    w.go(Page::Filesystem);
+    focus(&mut w, FieldId::BcJournalReplicas);
+    press(&mut w, KeyCode::Right);
+    assert_eq!(w.session.answers.bcachefs.journal_replicas, Some(1));
+    focus(&mut w, FieldId::MemberFailureDomain(0));
+    press(&mut w, KeyCode::Enter);
+    typing(&mut w, "shelf1");
+    press(&mut w, KeyCode::Enter);
+    assert_eq!(
+        w.session.answers.members()[0].failure_domain.as_deref(),
+        Some("shelf1")
+    );
+}
+
+#[test]
 fn passwords_must_match() {
     let mut w = ready();
     w.go(Page::User);

@@ -843,6 +843,10 @@ pub struct Member {
     /// bcachefs durability.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub durability: Option<u8>,
+    /// bcachefs failure domain (a shelf, a chassis): replicas and erasure-coded stripe
+    /// blocks are spread across domains.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub failure_domain: Option<String>,
 }
 
 impl Member {
