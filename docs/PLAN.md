@@ -216,7 +216,7 @@ ladybird-bin; thorium-browser-bin added next to the AUR builds. Never built here
 - [x] 8.4 AI category.
 - [x] 8.5 paru fork add-on.
 - [x] 8.6 Moved and new gigas-aur packages, gigas-aur requirements, ladybird, thorium.
-- [ ] 8.7 Verify: release binary in a scratch HOME (`catalog show`, `plan --demo`, the TUI).
+- [x] 8.7 Verify: release binary in a scratch HOME (`catalog show`, `plan --demo`, the TUI).
 
 ## Verification
 
@@ -297,3 +297,14 @@ ladybird-bin; thorium-browser-bin added next to the AUR builds. Never built here
 - [x] 7.5: the template's gates.sh (with the `crates` gate) and check_crates.py; the crates
   job in CI; release binaries stripped; §0's Migration pending emptied; AGENTS.md's
   commands.
+- [x] 8 (feat/catalog-refresh-bcachefs-1.40): 9c3a620 bcachefs 1.40 options, 0a9f8c7
+  way-family, 9a6cd7c xdg-desktop-portal-gigas config, c9775f6 AI category, 87baa56 paru
+  fork, df2c037 moved and new gigas-aur packages. Verified: the release binary in a scratch
+  HOME; `catalog check` (480 repository packages, 0 missing); `plan --demo` with three
+  members in failure domains, EC at data_replicas 2, journal_replicas 2 and the new items
+  (format line, `paru -S` by name, `paru -Bi --useask` for paru-git and steam-frozen,
+  ollama.service, the portal config copied and fitted); bcachefs-tools 1.39.7 formats the
+  EC + failure-domain layout on image files and refuses `--journal_replicas` (1.40 only);
+  every `pkgbuilds` path checked against a gigas-aur checkout; the TUI starts and quits in
+  a pty. Not run: an install in a VM; bcachefs-tools 1.40 itself; any package build
+  (ladybird included, by request).
