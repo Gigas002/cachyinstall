@@ -903,9 +903,9 @@ fn gigas_aur_is_on_by_default_and_repos_dir_follows_documents() {
     w.toggle_item(&gigas_aur);
     assert!(w.selection.contains(&paru) && w.selection.contains(&gigas_aur));
     // Picking a PKGBUILD shows the repositories folder on the User page, without any popup.
-    let tgrs = ItemRef::new("social", "tgrs-git");
-    w.toggle_item(&tgrs);
-    assert!(w.popup.is_none() && w.selection.contains(&tgrs));
+    let kitty = ItemRef::new("terminals", "alacritty-kitty-git");
+    w.toggle_item(&kitty);
+    assert!(w.popup.is_none() && w.selection.contains(&kitty));
     w.go(Page::User);
     assert_eq!(value(&w, FieldId::ReposDir), "~/documents/repos");
     w.session.answers.home_dirs.documents = "docs".into();

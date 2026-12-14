@@ -878,7 +878,10 @@ fn gigas_aur_paru_repos_initialize_by_default() {
     // Another repositories folder still applies to PKGBUILD checkouts.
     let mut a = answers();
     a.repos_dir = "src".into();
-    select(&mut a, &["aur-helper/paru", "social/tgrs-git"]);
+    select(
+        &mut a,
+        &["aur-helper/paru", "terminals/alacritty-kitty-git"],
+    );
     has_line(
         &plan(&a),
         "git clone --depth 1 https://github.com/Gigas002/gigas-aur.git /home/gigas/src/gigas-aur",
