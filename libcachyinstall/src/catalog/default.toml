@@ -3122,6 +3122,62 @@ description = "Edit screenshots: annotate, crop"
 why = "Off: edits screenshots"
 
 [[category.item]]
+id = "waycast"
+description = "Screencast for Wayland compositors: raw frames or a PipeWire stream"
+aur = ["waycast"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: a screen recorder/caster from gigas-aur (not AUR's waycast); needs the gigas-aur repos"
+
+[[category.item]]
+id = "waycast-git"
+description = "Screencast for Wayland compositors: raw frames or a PipeWire stream (git)"
+aur = ["waycast-git"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: git build of waycast"
+
+[[category.item]]
+id = "waycast-kwin"
+description = "Screencast for Wayland compositors: raw frames or a PipeWire stream, with KWin support"
+aur = ["waycast-kwin"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: waycast that also captures on KDE Plasma (KWin)"
+
+[[category.item]]
+id = "waycast-kwin-git"
+description = "Screencast for Wayland compositors: raw frames or a PipeWire stream, with KWin support (git)"
+aur = ["waycast-kwin-git"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: git build of waycast-kwin"
+
+[[category.item]]
+id = "wayfreeze"
+description = "Freezes the screen of a Wayland compositor while a command runs"
+aur = ["wayfreeze"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: freezes the screen for screenshots of menus and popups (not AUR's wayfreeze); needs the gigas-aur repos"
+
+[[category.item]]
+id = "wayfreeze-git"
+description = "Freezes the screen of a Wayland compositor while a command runs (git)"
+aur = ["wayfreeze-git"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: git build of wayfreeze"
+
+[[category.item]]
+id = "wayfreeze-kwin"
+description = "Freezes the screen of a Wayland compositor while a command runs, with KWin support"
+aur = ["wayfreeze-kwin"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: wayfreeze that also captures on KDE Plasma (KWin)"
+
+[[category.item]]
+id = "wayfreeze-kwin-git"
+description = "Freezes the screen of a Wayland compositor while a command runs, with KWin support (git)"
+aur = ["wayfreeze-kwin-git"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: git build of wayfreeze-kwin"
+
+[[category.item]]
 id = "wayout"
 description = "Turn wlroots outputs on and off (AUR, flagged out of date)"
 packages = []
@@ -3129,48 +3185,82 @@ aur = ["wayout-git"]
 why = "Off: from the AUR and out of date"
 
 [[category.item]]
-id = "wayshot"
-description = "Screenshotting tool for wayland compositors"
-aur = ["wayshot"]
-why = "Off: screenshots"
+id = "waypicker"
+description = "Color picker for Wayland compositors implementing ext-image-copy-capture-v1"
+aur = ["waypicker"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: a color picker; needs the gigas-aur repos"
+
+[[category.item]]
+id = "waypicker-git"
+description = "Color picker for Wayland compositors implementing ext-image-copy-capture-v1 (git)"
+aur = ["waypicker-git"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: git build of waypicker"
+
+[[category.item]]
+id = "waypicker-kwin"
+description = "Color picker for Wayland compositors implementing ext-image-copy-capture-v1, with KWin support"
+aur = ["waypicker-kwin"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: waypicker that also captures on KDE Plasma (KWin)"
+
+[[category.item]]
+id = "waypicker-kwin-git"
+description = "Color picker for Wayland compositors implementing ext-image-copy-capture-v1, with KWin support (git)"
+aur = ["waypicker-kwin-git"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: git build of waypicker-kwin"
+
+[[category.item]]
+id = "wayshot-ng"
+description = "Screenshot tool for Wayland compositors implementing ext-image-copy-capture-v1 (installs `wayshot`)"
+aur = ["wayshot-ng"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: screenshots; needs the gigas-aur repos"
 
 [[category.item]]
 id = "wayshot-config"
 name = "wayshot config"
 description = "Config from software-and-services"
-requires = ["desktop-utils/wayshot"]
+requires = ["desktop-utils/wayshot-ng"]
 dotfiles = ["HOME/.config/wayshot"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
-id = "wayshot-experimental"
-description = "Screenshotting tool for wayland compositors (Gigas002 experimental fork)"
-pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/wayshot-experimental" }]
-why = "Off: experimental fork of wayshot"
+id = "wayshot-ng-git"
+description = "Screenshot tool for Wayland compositors implementing ext-image-copy-capture-v1 (installs `wayshot`) (git)"
+aur = ["wayshot-ng-git"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: git build of wayshot-ng"
 
 [[category.item]]
-id = "wayshot-experimental-git"
-description = "Screenshotting tool for wayland compositors (Gigas002 experimental fork, git)"
-pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/wayshot-experimental-git" }]
-why = "Off: git build of wayshot-experimental"
+id = "wayshot-ng-kwin"
+description = "Screenshot tool for Wayland compositors implementing ext-image-copy-capture-v1 (installs `wayshot`), with KWin support"
+aur = ["wayshot-ng-kwin"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: wayshot-ng that also captures on KDE Plasma (KWin)"
 
 [[category.item]]
-id = "waysip"
-description = "A wayland-native, blazing-fast area selection tool"
-aur = ["waysip"]
-why = "Off: region selection for screenshots"
+id = "wayshot-ng-kwin-git"
+description = "Screenshot tool for Wayland compositors implementing ext-image-copy-capture-v1 (installs `wayshot`), with KWin support (git)"
+aur = ["wayshot-ng-kwin-git"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: git build of wayshot-ng-kwin"
 
 [[category.item]]
-id = "waysip-experimental"
-description = "A wayland-native, blazing-fast area selection tool (Gigas002 experimental fork)"
-pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/waysip-experimental" }]
-why = "Off: experimental fork of waysip"
+id = "waysip-ng"
+description = "Area selector for Wayland compositors, like slurp (installs `waysip`)"
+aur = ["waysip-ng"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: region selection for screenshots; needs the gigas-aur repos"
 
 [[category.item]]
-id = "waysip-experimental-git"
-description = "A wayland-native, blazing-fast area selection tool (Gigas002 experimental fork, git)"
-pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/waysip-experimental-git" }]
-why = "Off: git build of waysip-experimental"
+id = "waysip-ng-git"
+description = "Area selector for Wayland compositors, like slurp (installs `waysip`, git)"
+aur = ["waysip-ng-git"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: git build of waysip-ng"
 
 [[category.item]]
 id = "wl-clipboard"

@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Desktop utilities: the way-family from gigas-aur (wayshot-ng, waysip-ng, waypicker, wayfreeze, waycast, each with -git and, but for waysip-ng, -kwin and -kwin-git) replaces wayshot, waysip and the wayshot/waysip -experimental forks; each requires the gigas-aur PKGBUILD repos, and the wayshot config now sits under wayshot-ng
 - Erasure coding is checked the way bcachefs 1.40 does it: `data_replicas` 2-4 (1-3 parity blocks) on at least `data_replicas + 1` devices in distinct failure domains, instead of "3 devices"
 
 ## [0.1.0] - 2026-12-08
