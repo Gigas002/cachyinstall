@@ -211,7 +211,7 @@ ladybird-bin; thorium-browser-bin added next to the AUR builds. Never built here
 | libcachyinstall | `catalog/default.toml` | Everything else (data only) |
 
 - [x] 8.1 bcachefs 1.40 format options.
-- [ ] 8.2 way-family replaces wayshot/waysip and the -experimental forks.
+- [x] 8.2 way-family replaces wayshot/waysip and the -experimental forks.
 - [ ] 8.3 xdg-desktop-portal-gigas config; termfilechooser removed.
 - [ ] 8.4 AI category.
 - [ ] 8.5 paru fork add-on.

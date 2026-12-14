@@ -661,3 +661,46 @@ fn networkmanager_uses_iwd_for_wifi_by_default() {
     assert!(cmd.contains("/etc/NetworkManager/conf.d/"), "{cmd}");
     assert!(r.commands.iter().any(|c| c.join(" ") == cmd));
 }
+
+/// The item `cat/id` of the built-in catalog.
+fn builtin_item(c: &Catalog, cat: &str, id: &str) -> Option<Item> {
+    c.categories
+        .iter()
+        .find(|c| c.id == cat)?
+        .items
+        .iter()
+        .find(|i| i.id == id)
+        .cloned()
+}
+
+#[test]
+fn way_family_replaces_wayshot_and_waysip() {
+    let c = Catalog::builtin();
+    for gone in [
+        "wayshot",
+        "waysip",
+        "wayshot-experimental",
+        "wayshot-experimental-git",
+        "waysip-experimental",
+        "waysip-experimental-git",
+    ] {
+        assert!(builtin_item(&c, "desktop-utils", gone).is_none(), "{gone}");
+    }
+    let mut ids = vec!["waysip-ng".to_owned(), "waysip-ng-git".to_owned()];
+    for base in ["wayshot-ng", "waypicker", "wayfreeze", "waycast"] {
+        for suffix in ["", "-git", "-kwin", "-kwin-git"] {
+            ids.push(format!("{base}{suffix}"));
+        }
+    }
+    for id in &ids {
+        let item = builtin_item(&c, "desktop-utils", id).unwrap_or_else(|| panic!("{id}"));
+        assert_eq!(item.aur, std::slice::from_ref(id), "{id}");
+        // AUR's own waycast and wayfreeze are other programs: only gigas-aur has these.
+        assert!(
+            item.requires.contains(&"aur-helper/gigas-aur".to_owned()),
+            "{id} doesn't require gigas-aur"
+        );
+    }
+    let config = builtin_item(&c, "desktop-utils", "wayshot-config").expect("wayshot config");
+    assert_eq!(config.requires, ["desktop-utils/wayshot-ng"]);
+}
