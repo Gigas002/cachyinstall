@@ -53,6 +53,7 @@ esp_size_mib = 2048
 device = "/dev/sda"
 # label = "ssd"
 # durability = 1
+# failure_domain = "shelf1"   # replicas and parity blocks go to distinct domains
 
 # [[disk.extra]]
 # device = "/dev/sdb"
@@ -79,6 +80,8 @@ extra_args = []
 str_hash = "siphash"
 # data_replicas = 2
 # metadata_replicas = 2
+# journal_replicas = 2      # bcachefs 1.40; unset follows metadata_replicas
+# With erasure_code, data_replicas 2-4 means 1-3 parity blocks, on data_replicas + 1 devices
 # foreground_target = "ssd"
 # background_target = "hdd"
 # promote_target = "ssd"

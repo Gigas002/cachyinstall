@@ -40,6 +40,8 @@ pub struct BcachefsOptions {
     pub data_replicas: Option<u8>,
     /// `--metadata_replicas`.
     pub metadata_replicas: Option<u8>,
+    /// `--journal_replicas` (bcachefs 1.40); `None` follows `metadata_replicas`.
+    pub journal_replicas: Option<u8>,
     /// `--foreground_target` (a device label or label prefix).
     pub foreground_target: Option<String>,
     /// `--background_target`.
@@ -73,6 +75,7 @@ impl Default for BcachefsOptions {
             str_hash: Some("siphash".into()),
             data_replicas: None,
             metadata_replicas: None,
+            journal_replicas: None,
             foreground_target: None,
             background_target: None,
             promote_target: None,
@@ -143,6 +146,7 @@ impl BcachefsOptions {
         for (name, r) in [
             ("data_replicas", self.data_replicas),
             ("metadata_replicas", self.metadata_replicas),
+            ("journal_replicas", self.journal_replicas),
         ] {
             if let Some(r) = r
                 && (r == 0 || r > 4 || usize::from(r) > n)
@@ -152,8 +156,27 @@ impl BcachefsOptions {
                 ));
             }
         }
-        if self.erasure_code && n < 3 {
-            p.push("bcachefs erasure coding needs at least 3 devices".into());
+        if self.erasure_code {
+            // bcachefs 1.40: data_replicas - 1 parity blocks (up to 3), and a stripe needs
+            // at least two data blocks besides them, each in its own failure domain.
+            match self.data_replicas {
+                Some(r @ 2..=4) => {
+                    let need = usize::from(r) + 1;
+                    let domains = failure_domains(members);
+                    if n < need {
+                        p.push(format!(
+                            "bcachefs erasure coding with data_replicas = {r} needs {need} devices; there are {n}"
+                        ));
+                    } else if domains < need {
+                        p.push(format!(
+                            "bcachefs erasure coding with data_replicas = {r} needs {need} devices in distinct failure domains; there are {domains}"
+                        ));
+                    }
+                }
+                _ => p.push(
+                    "bcachefs erasure coding needs data_replicas 2-4 (1-3 parity blocks)".into(),
+                ),
+            }
         }
         for m in members {
             if let Some(l) = &m.label
@@ -161,6 +184,14 @@ impl BcachefsOptions {
             {
                 p.push(format!(
                     "bcachefs device label `{l}` may only have letters, digits, `.`, `-` and `_`"
+                ));
+            }
+            if let Some(d) = &m.failure_domain
+                && !is_failure_domain(d)
+            {
+                p.push(format!(
+                    "bcachefs failure domain `{d}` of `{}` must be 1-32 letters, digits, `.`, `-` or `_`",
+                    m.device
                 ));
             }
             if m.durability.is_some_and(|d| d > 4) {
@@ -234,11 +265,14 @@ impl BcachefsOptions {
         opt("background_target", &self.background_target);
         opt("promote_target", &self.promote_target);
         opt("metadata_target", &self.metadata_target);
-        if let Some(r) = self.data_replicas {
-            a.push(format!("--data_replicas={r}"));
-        }
-        if let Some(r) = self.metadata_replicas {
-            a.push(format!("--metadata_replicas={r}"));
+        for (name, r) in [
+            ("data_replicas", self.data_replicas),
+            ("metadata_replicas", self.metadata_replicas),
+            ("journal_replicas", self.journal_replicas),
+        ] {
+            if let Some(r) = r {
+                a.push(format!("--{name}={r}"));
+            }
         }
         if self.erasure_code {
             a.push("--erasure_code".into());
@@ -256,6 +290,9 @@ impl BcachefsOptions {
             if let Some(d) = m.durability {
                 a.push(format!("--durability={d}"));
             }
+            if let Some(d) = &m.failure_domain {
+                a.push(format!("--failure_domain={d}"));
+            }
             if self.discard {
                 a.push("--discard".into());
             }
@@ -263,6 +300,27 @@ impl BcachefsOptions {
         }
         a
     }
+}
+
+/// bcachefs failure domains: like a label part, at most 32 bytes (the superblock field).
+pub fn is_failure_domain(s: &str) -> bool {
+    s.len() <= 32
+        && !s.is_empty()
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
+}
+
+/// How many failure domains `members` span: one per named domain, and one per device
+/// without a domain (bcachefs counts each of those on its own).
+fn failure_domains(members: &[&Member]) -> usize {
+    let mut named: Vec<&str> = members
+        .iter()
+        .filter_map(|m| m.failure_domain.as_deref())
+        .collect();
+    let unnamed = members.len() - named.len();
+    named.sort_unstable();
+    named.dedup();
+    unnamed + named.len()
 }
 
 /// bcachefs labels: letters, digits, `.`, `-`, `_` (dots nest: `ssd.fast`).

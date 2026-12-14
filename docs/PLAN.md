@@ -193,6 +193,31 @@ versions, majors included; dependabot groups all updates into one pull request.
 - [x] 7.5 The template's scripts and the `crates` gate in CI; AGENTS.md's commands; §0's
       Migration pending emptied.
 
+### 8. bcachefs 1.40 and a catalog refresh
+
+Asked (the user, 2026-12-15, QA selector): every 1.40 format option (journal replicas,
+failure domains, 1.40's erasure-coding rules); the Gigas002 paru fork as an add-on under
+paru; the way-family (wayshot-ng, waysip-ng, waypicker, wayfreeze, waycast, every variant)
+replacing wayshot, waysip and the -experimental forks, each requiring the gigas-aur repos;
+xdg-desktop-portal-gigas config replacing termfilechooser; an AI category (coding agents
+and local models, claude-code on); gigas-aur-only packages require the gigas-aur repos;
+moved gigas-aur packages installed by name through paru; ladybird, ladybird-git and
+ladybird-bin; thorium-browser-bin added next to the AUR builds. Never built here: ladybird.
+
+| Crate | Module | Change |
+| ----- | ------ | ------ |
+| libcachyinstall | `bcachefs/`, `answers/` | `journal_replicas`, `Member::failure_domain`, EC rules |
+| cachyinstall | `screens/wizard/fields/` | Journal replicas, a failure domain per device |
+| libcachyinstall | `catalog/default.toml` | Everything else (data only) |
+
+- [x] 8.1 bcachefs 1.40 format options.
+- [ ] 8.2 way-family replaces wayshot/waysip and the -experimental forks.
+- [ ] 8.3 xdg-desktop-portal-gigas config; termfilechooser removed.
+- [ ] 8.4 AI category.
+- [ ] 8.5 paru fork add-on.
+- [ ] 8.6 Moved and new gigas-aur packages, gigas-aur requirements, ladybird, thorium.
+- [ ] 8.7 Verify: release binary in a scratch HOME (`catalog show`, `plan --demo`, the TUI).
+
 ## Verification
 
 | Milestone | Checked by hand | Measured |

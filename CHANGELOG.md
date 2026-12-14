@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- bcachefs 1.40 format options: `journal_replicas` (Filesystem page, `[bcachefs] journal_replicas`) and a failure domain per device (`failure_domain` on disk members), passed to `bcachefs format` only when set
+
+### Changed
+
+- Erasure coding is checked the way bcachefs 1.40 does it: `data_replicas` 2-4 (1-3 parity blocks) on at least `data_replicas + 1` devices in distinct failure domains, instead of "3 devices"
+
 ## [0.1.0] - 2026-12-08
 
 ### Added

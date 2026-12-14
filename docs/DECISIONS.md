@@ -434,3 +434,21 @@ catalog/extra AUR packages absent from `gigas-aur`), or an untoggleable automati
 - Add `editors/mitos` (off by default, `helix` stays default) as a `gigas-aur` `private/mitos` PKGBUILD.
 - Add `portals/xdg-desktop-portal-gigas` (`+ -git`) and pinned release items alongside `-git` for all Gigas002 packages (`abar`, `alacritty-kitty`, `calendar-tui`, `diskonaut-ng`, `gaki`, `imgvwr`, `lootrs`, `netman`, `notred`, `pavuc`, `poshanka`, `ratgreet`, `scanmem-rs`, `sruman`, `tgrs`, `tofi-rs`, `trayd`, `wau`) plus `desktop-utils/{wayshot,waysip}-experimental{,-git}`.
 - Point per-program `*-config` items at the pinned release rather than `-git`, and keep `private/*` items using `pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/..." }]` so they work even without `paru`/`gigas-aur`.
+
+---
+
+## 2026-12-15 bcachefs 1.40 format options
+
+**Decision** (the user, through the QA selector): expose all three 1.40-relevant format
+options: `journal_replicas` (new in 1.40), a per-device `failure_domain` (in 1.39 already,
+not exposed until now) and erasure coding checked by 1.40's rules. **Source**:
+bcachefs-tools v1.40.1, `Changelog.mdwn` and `fs/opts.rs`; the stripe rule ("at least
+redundancy + 2 domains", redundancy = `data_replicas - 1`) and the domain count (a device
+without a domain counts on its own) from `fs/data/ec/head.rs` and
+`fs/alloc/disk_groups.rs`. Failure domains are names of at most 32 bytes
+(`FailureDomain::SIZE`); the installer limits them to label characters so they never need
+quoting. `journal_replicas` is only passed when set, so the 1.39 tools still format with
+the defaults. Erasure coding without `data_replicas` of 2-4 is refused: it has no parity
+and would do nothing. **Not exposed**: `writeback_bytes_in_flight` and
+`writeback_ios_in_flight` (runtime writeback limits, not format choices) and
+`ec_max_data_blocks` (reachable through extra arguments).

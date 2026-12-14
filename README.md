@@ -10,9 +10,10 @@ per-package catalog picker.
   drivers picked by hand),
   mkinitcpio, services.
 - **bcachefs, configured at install time**: label, block size, compression and background
-  compression, checksums, string hash, replicas, erasure coding, discard, encryption,
+  compression, checksums, string hash, data/metadata/journal replicas, erasure coding (up
+  to 3 parity blocks, bcachefs 1.40), discard, encryption,
   extra `bcachefs format` arguments; several disks in one filesystem with per-device
-  labels and durability, and foreground/background/promote/metadata targets. btrfs (CachyOS's
+  labels, durability and failure domains, and foreground/background/promote/metadata targets. btrfs (CachyOS's
   subvolumes, zstd compressed), ZFS (CachyOS's `zpcachyos` pool and datasets), ext4 and
   XFS are offered too, each with its own format menu: ext4 block and inode size, reserved
   blocks, journal, fast commit; XFS block size, reflink, big timestamps, reverse mapping;
