@@ -3387,11 +3387,6 @@ why = "On: a compile cache for C and C++"
 selected = true
 
 [[category.item]]
-id = "claude-code"
-description = "An agentic coding tool that lives in your terminal"
-why = "Off: a developer tool"
-
-[[category.item]]
 id = "cmake"
 description = "Cross-platform build system generator (many C and C++ projects need it to build)"
 why = "Off: build tools come with what needs them"
@@ -3471,6 +3466,71 @@ id = "wild"
 description = "A very fast linker for Linux written in Rust"
 why = "On: a very fast linker"
 selected = true
+
+[[category]]
+id = "ai"
+name = "AI"
+description = "Coding agents for the terminal, and runtimes for local models. The agents need an account with their provider; local models need a lot of RAM or VRAM."
+
+[[category.item]]
+id = "antigravity-cli"
+description = "Google's agentic development platform (CLI companion)"
+why = "Off: a coding agent; needs a Google account"
+
+[[category.item]]
+id = "claude-code"
+description = "Anthropic's agentic coding tool that lives in your terminal"
+why = "On: the coding agent of this setup; needs a Claude account"
+selected = true
+
+[[category.item]]
+id = "gemini-cli"
+description = "Open-source AI agent that brings Gemini into your terminal"
+why = "Off: a coding agent; needs a Google account or API key"
+
+[[category.item]]
+id = "llama-cpp"
+description = "LLM inference in C/C++: llama-cli and llama-server run GGUF models locally"
+why = "Off: local models without a daemon; pick it to run GGUF files directly"
+
+[[category.item]]
+id = "ollama"
+description = "Create, run and share large language models locally (CPU; pick a GPU backend under it)"
+services = ["ollama.service"]
+why = "Off: local models; the service starts at boot and listens on localhost:11434"
+
+[[category.item]]
+id = "ollama-cuda"
+description = "ollama's CUDA backend (NVIDIA)"
+requires = ["ai/ollama"]
+why = "Off: only for NVIDIA cards; large download"
+
+[[category.item]]
+id = "ollama-rocm"
+description = "ollama's ROCm backend (AMD)"
+requires = ["ai/ollama"]
+why = "Off: only for AMD cards ROCm supports; large download"
+
+[[category.item]]
+id = "ollama-vulkan"
+description = "ollama's Vulkan backend (any GPU with Vulkan)"
+requires = ["ai/ollama"]
+why = "Off: GPU acceleration on any Vulkan driver, smaller than CUDA or ROCm"
+
+[[category.item]]
+id = "openai-codex"
+description = "OpenAI's lightweight coding agent that runs in your terminal"
+why = "Off: a coding agent; needs an OpenAI account or API key"
+
+[[category.item]]
+id = "opencode"
+description = "The open source coding agent: works with many providers and with local models"
+why = "Off: a provider-neutral coding agent; pairs with ollama for fully local use"
+
+[[category.item]]
+id = "python-huggingface-hub"
+description = "Hugging Face Hub client: the hf command downloads models and datasets"
+why = "Off: fetches models from Hugging Face for llama.cpp or other runtimes"
 
 [[category]]
 id = "keyring"
