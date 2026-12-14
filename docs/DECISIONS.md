@@ -466,3 +466,20 @@ makes paru pass pacman `--ask` for conflicts it listed (paru's own install.rs
 `set_conflict_ask`). Only the PKGBUILD builds get it: they are what the user picked by
 hand. **Alternatives**: no -git variant; installing the fork instead of the repository
 paru (no helper to build it with).
+
+---
+
+## 2026-12-15 gigas-aur packages go by name, and need the gigas-aur repos
+
+**Decision** (the user, through the QA selector): packages in gigas-aur's `aur/` are
+installed by name (`aur = [...]`) and resolved by paru through the default-on
+`aur-helper/gigas-aur` item, like the other Gigas002 packages; only `private/` packages
+and the source-built kernels stay `pkgbuilds`. This replaces, for the moved packages, the
+2026-12-08 choice to keep them as `private/` PKGBUILDs: they left `private/`, so those
+paths were broken. Every item whose package only gigas-aur has (not on the AUR, or the
+AUR's package of that name is another program: mitos is a genome annotator there,
+concord-git a Discord C library, thorium-browser-bin another upstream, waycast and
+wayfreeze other tools) requires `aur-helper/gigas-aur`; a test lists them. **Why**: an
+unpicked gigas-aur repo otherwise means a failed build, or a different program under the
+same name. **Checked**: names against the AUR RPC on 2026-12-15, and every `pkgbuilds`
+path against a gigas-aur checkout.

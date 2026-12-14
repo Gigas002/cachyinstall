@@ -201,13 +201,13 @@ hidden = true
 [[category.item]]
 id = "linux-cachyos-bcachefs"
 description = "linux-cachyos with bcachefs built in (no DKMS), with headers. Slow: builds a whole kernel"
-pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/linux-cachyos-bcachefs" }]
+pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "aur/linux-cachyos-bcachefs" }]
 why = "Off: building a kernel takes an hour or more; the packaged kernels with bcachefs-dkms do the same job"
 
 [[category.item]]
 id = "linux-cachyos-bcachefs-nvidia"
 description = "linux-cachyos-bcachefs plus its nvidia-open modules (Turing and newer). Slow: builds a whole kernel"
-pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/linux-cachyos-bcachefs-nvidia" }]
+pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "aur/linux-cachyos-bcachefs-nvidia" }]
 why = "Off: builds a whole kernel; only for NVIDIA cards on the source-built kernel"
 
 [[category]]
@@ -383,6 +383,7 @@ why = "Off: only for mobile broadband (LTE) modems"
 id = "netman"
 description = "TUI applet analogue of network-manager-applet"
 aur = ["netman"]
+requires = ["aur-helper/gigas-aur"]
 why = "Off: a TUI tray applet for NetworkManager; nmtui is already there"
 
 [[category.item]]
@@ -717,6 +718,7 @@ why = "On: alsamixer and amixer"
 id = "pavuc"
 description = "A pavucontrol analogue TUI built with ratatui"
 aur = ["pavuc"]
+requires = ["aur-helper/gigas-aur"]
 why = "Off: a TUI mixer from the AUR; wpctl and alsamixer are there"
 
 [[category.item]]
@@ -902,6 +904,7 @@ why = "Off: needed by desktop sessions for file pickers, screen sharing, and Fla
 id = "xdg-desktop-portal-gigas"
 description = "Modular, script-driven xdg-desktop-portal backend in Rust: file chooser, screenshot, screencast, notifications and more, each a script"
 aur = ["xdg-desktop-portal-gigas"]
+requires = ["aur-helper/gigas-aur"]
 why = "Off: script-driven portals (a terminal file picker among them) instead of the GTK one"
 
 [[category.item]]
@@ -916,6 +919,7 @@ why = "Copies a config from software-and-services over the program's defaults: a
 id = "xdg-desktop-portal-gigas-git"
 description = "Modular, script-driven xdg-desktop-portal backend in Rust (git)"
 aur = ["xdg-desktop-portal-gigas-git"]
+requires = ["aur-helper/gigas-aur"]
 why = "Off: git build of xdg-desktop-portal-gigas"
 
 [[category.item]]
@@ -2064,6 +2068,7 @@ id = "ratgreet"
 description = "Console greeter for greetd, in Rust and ratatui (ratgreet, AUR)"
 packages = ["greetd"]
 aur = ["ratgreet"]
+requires = ["aur-helper/gigas-aur"]
 services = ["greetd"]
 commands = [["sh", "-c", "mkdir -p /etc/greetd && printf '[terminal]\\nvt = 1\\n\\n[default_session]\\ncommand = \"%s\"\\nuser = \"greeter\"\\n' \"$1\" > /etc/greetd/config.toml", "sh", "ratgreet"]]
 why = "Off: from the AUR; a console greeter like tuigreet"
@@ -2130,6 +2135,7 @@ why = "Off: a simple notification daemon for wlroots desktops"
 id = "notred"
 description = "Freedesktop notification daemon platform (session D-Bus + IPC)"
 aur = ["notred"]
+requires = ["aur-helper/gigas-aur"]
 why = "Off: the notification daemon poshanka draws for"
 
 [[category.item]]
@@ -2150,6 +2156,7 @@ why = "Off: git build of notred"
 id = "poshanka"
 description = "Wayland-native popup renderer that subscribes to notred (or similar FDN daemon)"
 aur = ["poshanka"]
+requires = ["aur-helper/gigas-aur"]
 why = "Off: poshanka shows notred's notifications"
 
 [[category.item]]
@@ -2203,8 +2210,16 @@ why = "Off: helix is the default; micro has familiar keys"
 [[category.item]]
 id = "mitos"
 description = "Fast and minimal modal text editor"
-pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/mitos" }]
-why = "Off: helix is the default; mitos is a fast modal editor built from its PKGBUILD"
+aur = ["mitos"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: helix is the default; mitos is a fast modal editor from gigas-aur (AUR's mitos is another program)"
+
+[[category.item]]
+id = "mitos-git"
+description = "Fast and minimal modal text editor (git)"
+aur = ["mitos-git"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: git build of mitos"
 
 [[category.item]]
 id = "nano"
@@ -2398,6 +2413,7 @@ why = "Off: image conversion for scripts; pulled in by programs that need it"
 id = "imgvwr"
 description = "Minimal Wayland image viewer"
 aur = ["imgvwr"]
+requires = ["aur-helper/gigas-aur"]
 why = "Off: a minimal image viewer"
 
 [[category.item]]
@@ -2566,6 +2582,7 @@ description = "Status bars and system trays."
 id = "abar"
 description = "Minimalistic Wayland-native bar rendered with vello_cpu and parley"
 aur = ["abar"]
+requires = ["aur-helper/gigas-aur"]
 why = "Off: a minimal bar"
 
 [[category.item]]
@@ -2598,6 +2615,7 @@ why = "Off: a bar in Rust"
 id = "trayd"
 description = "Minimalistic Wayland system tray daemon with IPC socket"
 aur = ["trayd"]
+requires = ["aur-helper/gigas-aur"]
 why = "Off: a tray daemon for bars without a tray"
 
 [[category.item]]
@@ -2728,6 +2746,7 @@ why = "Copies a config from software-and-services over the program's defaults: a
 id = "calendar-tui"
 description = "Interactive terminal calendar built with ratatui"
 aur = ["calendar-tui"]
+requires = ["aur-helper/gigas-aur"]
 why = "Off: a terminal calendar"
 
 [[category.item]]
@@ -2847,6 +2866,7 @@ description = "See what takes the space."
 id = "diskonaut-ng"
 description = "Interactive terminal disk-space navigator (diskonaut fork)"
 aur = ["diskonaut-ng"]
+requires = ["aur-helper/gigas-aur"]
 why = "Off: an interactive disk usage browser"
 
 [[category.item]]
@@ -2878,18 +2898,39 @@ aur = ["acheron-git"]
 why = "Off: from the AUR; a lighter Discord client"
 
 [[category.item]]
-id = "concord-client"
+id = "concord"
 description = "A feature-rich TUI client for Discord"
-pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/concord-client" }]
-why = "Off: a Discord TUI built from its PKGBUILD"
+aur = ["concord"]
+why = "Off: a Discord TUI"
 
 [[category.item]]
 id = "concord-config"
 name = "concord config"
 description = "Config from software-and-services"
-requires = ["social/concord-client"]
+requires = ["social/concord"]
 dotfiles = ["HOME/.config/concord/config.toml"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+
+[[category.item]]
+id = "concord-git"
+description = "A feature-rich TUI client for Discord (git)"
+aur = ["concord-git"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: git build of concord (AUR's concord-git is another program)"
+
+[[category.item]]
+id = "concord-streaming"
+description = "A feature-rich TUI client for Discord, with voice chat and screen streaming"
+aur = ["concord-streaming"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: concord with voice and streaming; heavier to build"
+
+[[category.item]]
+id = "concord-streaming-git"
+description = "A feature-rich TUI client for Discord, with voice chat and screen streaming (git)"
+aur = ["concord-streaming-git"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: git build of concord-streaming"
 
 [[category.item]]
 id = "discord"
@@ -2917,8 +2958,9 @@ why = "Off: only for Telegram clients built on TDLib (tgrs)"
 [[category.item]]
 id = "tgrs"
 description = "A simple TUI for Telegram"
-pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/tgrs" }]
-why = "Off: a Telegram TUI built from its PKGBUILD"
+aur = ["tgrs"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: a Telegram TUI"
 
 [[category.item]]
 id = "tgrs-config"
@@ -2931,7 +2973,8 @@ why = "Copies a config from software-and-services over the program's defaults: a
 [[category.item]]
 id = "tgrs-git"
 description = "A simple TUI for Telegram (git)"
-pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/tgrs-git" }]
+aur = ["tgrs-git"]
+requires = ["aur-helper/gigas-aur"]
 why = "Off: git build of tgrs"
 
 [[category]]
@@ -2984,6 +3027,13 @@ name = "Browsers"
 description = "Web browsers."
 
 [[category.item]]
+id = "carboxyl"
+description = "Terminal browser built on Servo — community fork of Carbonyl"
+aur = ["carboxyl"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: a browser in the terminal, for curiosity"
+
+[[category.item]]
 id = "carboxyl-git"
 description = "Terminal browser built on Servo — community fork of Carbonyl"
 aur = ["carboxyl-git"]
@@ -3004,11 +3054,23 @@ why = "Copies a config from software-and-services over the program's defaults: a
 user_commands = [["sh", "-c", "f=\"$HOME/.config/mozilla/firefox/profiles.ini\"; [ -e \"$f\" ] || printf '[Profile0]\\nName=default\\nIsRelative=1\\nPath=profile\\nDefault=1\\n\\n[General]\\nStartWithLastProfile=1\\nVersion=2\\n' > \"$f\""]]
 
 [[category.item]]
+id = "ladybird"
+description = "Truly independent web browser, built from source (a long build)"
+aur = ["ladybird"]
+why = "Off: an early, independent browser; compiles for a long time"
+
+[[category.item]]
 id = "ladybird-bin"
 description = "Truly independent web browser (AUR, prebuilt binary)"
 packages = []
 aur = ["ladybird-bin"]
 why = "Off: an early, independent browser"
+
+[[category.item]]
+id = "ladybird-git"
+description = "Truly independent web browser, from git master (a long build)"
+aur = ["ladybird-git"]
+why = "Off: git build of ladybird; compiles for a long time"
 
 [[category.item]]
 id = "servo"
@@ -3049,6 +3111,13 @@ aur = ["thorium-browser-beta-sse4-bin"]
 why = "Off: for CPUs without AVX"
 superseded_by = ["browsers/thorium-browser-beta-bin"]
 
+[[category.item]]
+id = "thorium-browser-bin"
+description = "Thorium's AVX-512 beta build from gigas-aur (the gz83/thorium fork; AUR's thorium-browser-bin is another upstream)"
+aur = ["thorium-browser-bin"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: one Thorium for x86-64-v4 CPUs, built the way gigas-aur builds it"
+
 [[category]]
 id = "launchers"
 name = "Launchers"
@@ -3075,6 +3144,7 @@ why = "Off: a tiny launcher"
 id = "tofi-rs"
 description = "A Wayland application launcher — Rust port of tofi"
 aur = ["tofi-rs"]
+requires = ["aur-helper/gigas-aur"]
 why = "Off: tofi in Rust"
 
 [[category.item]]
@@ -3827,15 +3897,16 @@ aur = ["dualsensectl"]
 why = "Off: only with a DualSense controller"
 
 [[category.item]]
-id = "dwproton-slim-bin"
+id = "dwproton-bin"
 description = "Proton builds with the latest Dawn Winery fixes for gacha games, based on Proton-CachyOS."
-pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/dwproton-slim-bin" }]
+aur = ["dwproton-bin"]
 why = "Off: only for gaming"
 
 [[category.item]]
 id = "gaki"
 description = "Headless Steam launcher and library manager: CLI and TUI"
 aur = ["gaki"]
+requires = ["aur-helper/gigas-aur"]
 why = "Off: only for gaming"
 
 [[category.item]]
@@ -3864,6 +3935,7 @@ why = "Off: only to run Windows programs"
 id = "lootrs"
 description = "Minimal TUI and CLI for running Windows games through wine, Proton (umu) or natively"
 aur = ["lootrs"]
+requires = ["aur-helper/gigas-aur"]
 why = "Off: only for gaming"
 
 [[category.item]]
@@ -3915,6 +3987,7 @@ why = "Off: a game memory editor"
 id = "scanmem-rs"
 description = "Rust rewrite of scanmem/GameConqueror: process memory scanner and editor"
 aur = ["scanmem-rs"]
+requires = ["aur-helper/gigas-aur"]
 why = "Off: a game memory editor"
 
 [[category.item]]
@@ -3927,6 +4000,7 @@ why = "Off: git build of scanmem-rs"
 id = "sruman"
 description = "Steam Linux Runtime manager and launcher for native games, without Steam"
 aur = ["sruman"]
+requires = ["aur-helper/gigas-aur"]
 why = "Off: only for gaming"
 
 [[category.item]]
@@ -3934,6 +4008,12 @@ id = "sruman-git"
 description = "Steam Linux Runtime manager and launcher for native games, without Steam (git)"
 aur = ["sruman-git"]
 why = "Off: git build of sruman"
+
+[[category.item]]
+id = "steam-frozen"
+description = "Valve's Steam client, 64-bit only (SteamRT3), versioned and owned by pacman, self-updates off; sruman links its runtime"
+pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/steam-frozen" }]
+why = "Off: only for gaming; conflicts with steam and steam-nolib32"
 
 [[category.item]]
 id = "steam-nolib32"
@@ -3980,6 +4060,7 @@ requires = ["gaming/vcmi"]
 id = "wau"
 description = "World of Warcraft Addon Updater"
 aur = ["wau"]
+requires = ["aur-helper/gigas-aur"]
 why = "Off: only for World of Warcraft"
 
 [[category.item]]

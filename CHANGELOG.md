@@ -12,6 +12,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- gigas-aur packages that aren't on the AUR, or whose AUR namesake is another program (mitos, concord-git, thorium-browser-bin, waycast, wayfreeze), require the gigas-aur PKGBUILD repos: picking one picks them, and unpicking the repos unpicks them, instead of a failed or wrong build
+- Packages that moved in gigas-aur go by their current names through paru: mitos, tgrs and tgrs-git (were PKGBUILDs in `private/`), concord (was concord-client), dwproton-bin (was dwproton-slim-bin); the bcachefs kernels build from `aur/`. New: mitos-git, concord-git, concord-streaming(-git), carboxyl, steam-frozen, ladybird and ladybird-git (next to ladybird-bin), and gigas-aur's thorium-browser-bin next to the AUR's Thorium builds
 - Portals: an xdg-desktop-portal-gigas config item (its config.toml and portal scripts from software-and-services) replaces xdg-desktop-portal-termfilechooser and its config
 - Desktop utilities: the way-family from gigas-aur (wayshot-ng, waysip-ng, waypicker, wayfreeze, waycast, each with -git and, but for waysip-ng, -kwin and -kwin-git) replaces wayshot, waysip and the wayshot/waysip -experimental forks; each requires the gigas-aur PKGBUILD repos, and the wayshot config now sits under wayshot-ng
 - Erasure coding is checked the way bcachefs 1.40 does it: `data_replicas` 2-4 (1-3 parity blocks) on at least `data_replicas + 1` devices in distinct failure domains, instead of "3 devices"

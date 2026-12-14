@@ -772,3 +772,103 @@ fn the_paru_fork_is_an_add_on_under_paru() {
         assert!(item.aur_helper.is_none(), "{id} isn't a helper of its own");
     }
 }
+
+/// Packages only gigas-aur has: missing from the AUR, or the AUR's package of that name
+/// is another program (mitos, concord-git, thorium-browser-bin, waycast, wayfreeze).
+const GIGAS_AUR_ONLY: &[&str] = &[
+    "abar",
+    "calendar-tui",
+    "carboxyl",
+    "concord-git",
+    "concord-streaming",
+    "concord-streaming-git",
+    "diskonaut-ng",
+    "gaki",
+    "imgvwr",
+    "lootrs",
+    "mitos",
+    "mitos-git",
+    "netman",
+    "notred",
+    "pavuc",
+    "poshanka",
+    "ratgreet",
+    "scanmem-rs",
+    "sruman",
+    "tgrs",
+    "tgrs-git",
+    "thorium-browser-bin",
+    "tofi-rs",
+    "trayd",
+    "wau",
+    "waycast",
+    "wayfreeze",
+    "xdg-desktop-portal-gigas",
+    "xdg-desktop-portal-gigas-git",
+];
+
+#[test]
+fn gigas_aur_only_packages_require_the_gigas_aur_repos() {
+    let c = Catalog::builtin();
+    let mut seen = Vec::new();
+    for cat in &c.categories {
+        for item in &cat.items {
+            for pkg in item
+                .aur
+                .iter()
+                .filter(|p| GIGAS_AUR_ONLY.contains(&p.as_str()))
+            {
+                seen.push(pkg.clone());
+                assert!(
+                    item.requires.contains(&"aur-helper/gigas-aur".to_owned()),
+                    "{}/{} installs {pkg} without the gigas-aur repos",
+                    cat.id,
+                    item.id
+                );
+            }
+        }
+    }
+    for pkg in GIGAS_AUR_ONLY {
+        assert!(seen.iter().any(|s| s == pkg), "no item installs {pkg}");
+    }
+}
+
+#[test]
+fn moved_gigas_aur_packages_go_by_their_names() {
+    let c = Catalog::builtin();
+    // No PKGBUILD left in a gigas-aur folder it moved out of.
+    for (cat, id) in [
+        ("social", "concord-client"),
+        ("gaming", "dwproton-slim-bin"),
+    ] {
+        assert!(builtin_item(&c, cat, id).is_none(), "{cat}/{id}");
+    }
+    for (cat, id) in [
+        ("editors", "mitos"),
+        ("editors", "mitos-git"),
+        ("social", "concord"),
+        ("social", "concord-git"),
+        ("social", "concord-streaming"),
+        ("social", "concord-streaming-git"),
+        ("social", "tgrs"),
+        ("social", "tgrs-git"),
+        ("gaming", "dwproton-bin"),
+        ("browsers", "carboxyl"),
+        ("browsers", "ladybird"),
+        ("browsers", "ladybird-git"),
+        ("browsers", "ladybird-bin"),
+        ("browsers", "thorium-browser-bin"),
+    ] {
+        let item = builtin_item(&c, cat, id).unwrap_or_else(|| panic!("{cat}/{id}"));
+        assert_eq!(item.aur, std::slice::from_ref(&item.id), "{cat}/{id}");
+        assert!(item.pkgbuilds.is_empty(), "{cat}/{id}");
+    }
+    for kernel in ["linux-cachyos-bcachefs", "linux-cachyos-bcachefs-nvidia"] {
+        let item = builtin_item(&c, "kernel-source", kernel).expect(kernel);
+        assert_eq!(item.pkgbuilds[0].path, format!("aur/{kernel}"));
+    }
+    let frozen = builtin_item(&c, "gaming", "steam-frozen").expect("steam-frozen");
+    assert_eq!(frozen.pkgbuilds[0].path, "private/steam-frozen");
+    let concord = builtin_item(&c, "social", "concord-config").expect("concord config");
+    assert_eq!(concord.requires, ["social/concord"]);
+}
