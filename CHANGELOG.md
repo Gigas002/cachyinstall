@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- AI category: removed obsolete `gemini-cli`, displayed `openai-codex` as `codex (openai-codex)`, and added `comfyui` (AUR), `airi` (`airi-bin`, AUR), and local STT/TTS items (`whisper-cpp`, `piper-tts`, `espeak-ng`)
 - Per-program configs: `editors/mitos-config`, `desktop-utils/waysip-config`, separate `file-managers/yazi-plugins` (`package.toml` + `ya pkg install`) alongside `file-managers/yazi-config`, and per-component Hyprland configs (`hyprpaper-config`, `hyprlock-config`, `hypridle-config`, `hyprland-qt-support-config`, `xdg-desktop-portal-hyprland-config`)
 - Catalog items now support symmetric `conflicts` (mutually exclusive peers; the TUI swaps them on toggle and shows conflicts in details, while answer validation rejects selecting both) and `requires_any` (alternative requirement groups, so a config item works with either the release or `-git` variant); PKGBUILD-based AUR helpers build via `makepkg` before `paru_repos` and AUR packages
 

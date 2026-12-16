@@ -3663,7 +3663,14 @@ selected = true
 [[category]]
 id = "ai"
 name = "AI"
-description = "Coding agents for the terminal, and runtimes for local models. The agents need an account with their provider; local models need a lot of RAM or VRAM."
+description = "Coding agents for the terminal, local model runtimes, image generation, companions, and local STT/TTS. Agents need an account with their provider; local models need a lot of RAM or VRAM."
+
+[[category.item]]
+id = "airi-bin"
+name = "airi"
+description = "Self-hosted AI companion (Project AIRI; pair with local LLM, STT and TTS backends)"
+aur = ["airi-bin"]
+why = "Off: a self-hosted AI companion from the AUR; pair with ollama/llama-cpp, whisper-cpp (STT) and piper-tts (TTS)"
 
 [[category.item]]
 id = "antigravity-cli"
@@ -3677,9 +3684,21 @@ why = "On: the coding agent of this setup; needs a Claude account"
 selected = true
 
 [[category.item]]
-id = "gemini-cli"
-description = "Open-source AI agent that brings Gemini into your terminal"
-why = "Off: a coding agent; needs a Google account or API key"
+id = "openai-codex"
+name = "codex (openai-codex)"
+description = "OpenAI's lightweight coding agent that runs in your terminal"
+why = "Off: a coding agent; needs an OpenAI account or API key"
+
+[[category.item]]
+id = "comfyui"
+description = "Modular diffusion model GUI, API and backend with a node graph interface (AUR)"
+aur = ["comfyui"]
+why = "Off: local image/video generation UI from the AUR; needs a GPU with plenty of VRAM"
+
+[[category.item]]
+id = "espeak-ng"
+description = "Multi-lingual software speech synthesizer (also used as a phonemizer by neural TTS engines)"
+why = "Off: lightweight TTS and phonemizer for piper-tts / AIRI"
 
 [[category.item]]
 id = "llama-cpp"
@@ -3711,19 +3730,25 @@ requires = ["ai/ollama"]
 why = "Off: GPU acceleration on any Vulkan driver, smaller than CUDA or ROCm"
 
 [[category.item]]
-id = "openai-codex"
-description = "OpenAI's lightweight coding agent that runs in your terminal"
-why = "Off: a coding agent; needs an OpenAI account or API key"
-
-[[category.item]]
 id = "opencode"
 description = "The open source coding agent: works with many providers and with local models"
 why = "Off: a provider-neutral coding agent; pairs with ollama for fully local use"
 
 [[category.item]]
+id = "piper-tts"
+description = "Fast, local neural text-to-speech engine (AUR; pairs with AIRI)"
+aur = ["piper-tts"]
+why = "Off: local neural TTS from the AUR for voice output (e.g. AIRI)"
+
+[[category.item]]
 id = "python-huggingface-hub"
 description = "Hugging Face Hub client: the hf command downloads models and datasets"
 why = "Off: fetches models from Hugging Face for llama.cpp or other runtimes"
+
+[[category.item]]
+id = "whisper-cpp"
+description = "Local speech-to-text inference in C/C++ (OpenAI Whisper; pairs with AIRI)"
+why = "Off: local STT for voice input (e.g. AIRI)"
 
 [[category]]
 id = "keyring"
