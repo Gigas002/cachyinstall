@@ -419,7 +419,11 @@ fn install_needs_the_problems_fixed() {
     w.go(Page::Summary);
     focus(&mut w, FieldId::Install);
     press(&mut w, KeyCode::Enter);
-    assert!(w.popup.is_none());
+    let Some(Popup::Text { title, lines, .. }) = &w.popup else {
+        panic!("expected problems popup, got {:?}", w.popup);
+    };
+    assert!(title.contains("problem(s) to fix first"), "{title}");
+    assert!(!lines.is_empty());
     assert!(
         w.status
             .as_ref()

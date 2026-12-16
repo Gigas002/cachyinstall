@@ -13,6 +13,7 @@ All notable changes to this project will be documented in this file.
 ### Changed
 
 - Locale page: `LC_ALL` displays `none` (instead of `same as language`) when unset, since setting `LC_ALL` overrides every other locale category
+- Summary page: problems are pinned at the top above the facts (so long package lists never clip them), facts scroll with `PgUp`/`PgDn`/`J`/`K`, and activating Install or View plan while problems exist opens a popup listing them
 
 - gigas-aur packages that aren't on the AUR, or whose AUR namesake is another program (mitos, concord-git, thorium-browser-bin, waycast, wayfreeze), require the gigas-aur PKGBUILD repos: picking one picks them, and unpicking the repos unpicks them, instead of a failed or wrong build
 - Packages that moved in gigas-aur go by their current names through paru: mitos, tgrs and tgrs-git (were PKGBUILDs in `private/`), concord (was concord-client), dwproton-bin (was dwproton-slim-bin); the bcachefs kernels build from `aur/`. New: mitos-git, concord-git, concord-streaming(-git), carboxyl, steam-frozen, ladybird and ladybird-git (next to ladybird-bin), and gigas-aur's thorium-browser-bin next to the AUR's Thorium builds

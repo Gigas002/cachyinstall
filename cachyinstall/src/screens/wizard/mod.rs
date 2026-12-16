@@ -214,6 +214,8 @@ pub struct Wizard {
     pub selection: BTreeSet<ItemRef>,
     /// Packages page.
     pub packages: Packages,
+    /// Scroll offset for the Summary page's facts list.
+    pub summary_scroll: usize,
     /// Text being edited.
     pub edit: Option<Edit>,
     /// Popup.
@@ -251,6 +253,7 @@ impl Wizard {
             passphrase2: Secret::default(),
             selection,
             packages: Packages::default(),
+            summary_scroll: 0,
             edit: None,
             popup: None,
             status: None,
@@ -611,24 +614,44 @@ impl Wizard {
                 "cachyinstall-answers.toml".into(),
                 false,
             ),
-            FieldId::ViewPlan => match self.build_plan() {
-                Ok(p) => {
-                    let script = p.to_script(&self.session.context.target);
-                    self.popup = Some(Popup::Text {
-                        title: format!(
-                            "Install plan: {} steps, {} actions",
-                            p.steps.len(),
-                            p.len()
-                        ),
-                        lines: script.lines().map(str::to_owned).collect(),
-                        scroll: 0,
-                    });
+            FieldId::ViewPlan => {
+                let problems = self.problems();
+                if !problems.is_empty() {
+                    self.show_problems(&problems);
+                    return;
                 }
-                Err(e) => self.set_status(e, true),
-            },
+                match self.build_plan() {
+                    Ok(p) => {
+                        let script = p.to_script(&self.session.context.target);
+                        self.popup = Some(Popup::Text {
+                            title: format!(
+                                "Install plan: {} steps, {} actions",
+                                p.steps.len(),
+                                p.len()
+                            ),
+                            lines: script.lines().map(str::to_owned).collect(),
+                            scroll: 0,
+                        });
+                    }
+                    Err(e) => self.set_status(e, true),
+                }
+            }
             FieldId::Install => self.confirm_install(),
             _ => {}
         }
+    }
+
+    /// Shows the current problems in a popup and status bar so they can't be missed.
+    fn show_problems(&mut self, problems: &[String]) {
+        self.set_status(
+            format!("fix {} problem(s) first (listed at top)", problems.len()),
+            true,
+        );
+        self.popup = Some(Popup::Text {
+            title: format!("{} problem(s) to fix first", problems.len()),
+            lines: problems.iter().map(|p| format!("- {p}")).collect(),
+            scroll: 0,
+        });
     }
 
     /// The plan for the current answers, or why there is none.
@@ -636,7 +659,7 @@ impl Wizard {
         let problems = self.problems();
         if !problems.is_empty() {
             return Err(format!(
-                "fix {} problem(s) first (listed above)",
+                "fix {} problem(s) first (listed at top)",
                 problems.len()
             ));
         }
@@ -645,6 +668,11 @@ impl Wizard {
     }
 
     fn confirm_install(&mut self) {
+        let problems = self.problems();
+        if !problems.is_empty() {
+            self.show_problems(&problems);
+            return;
+        }
         let plan = match self.build_plan() {
             Ok(p) => p,
             Err(e) => return self.set_status(e, true),

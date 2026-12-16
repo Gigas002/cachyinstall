@@ -30,6 +30,8 @@ pub struct Props {
     pub rows: Vec<FieldRow>,
     /// The selected button.
     pub cursor: usize,
+    /// Scroll offset for the facts list.
+    pub scroll: usize,
     /// The selected button is highlighted (not while text is edited).
     pub focused: bool,
 }
@@ -114,21 +116,14 @@ pub fn props(w: &Wizard) -> Props {
         problems: w.problems(),
         rows: form::rows(&w.fields()),
         cursor: w.cursor[w.page.index()],
+        scroll: w.summary_scroll,
         focused: w.edit.is_none(),
     }
 }
 
-/// The facts and the problems as lines `width` wide.
-fn lines(p: &Props, width: usize) -> Vec<Line<'static>> {
+/// The readiness banner or wrapped problems list, always pinned at the top.
+fn problem_lines(p: &Props, width: usize) -> Vec<Line<'static>> {
     let mut v: Vec<Line<'static>> = Vec::new();
-    let value_w = width.saturating_sub(KEY_W).max(10);
-    for (k, val) in &p.facts {
-        for (i, part) in wrap_words(val, value_w).into_iter().enumerate() {
-            let key = if i == 0 { k } else { "" };
-            v.push(lines::key_value(key, KEY_W, part));
-        }
-    }
-    v.push(Line::from(""));
     if p.problems.is_empty() {
         v.push(Line::styled("Ready to install.", Tone::Good.style()));
     } else {
@@ -146,18 +141,45 @@ fn lines(p: &Props, width: usize) -> Vec<Line<'static>> {
             }
         }
     }
+    v.push(Line::from(""));
     v
 }
 
-/// Draws `p` in `area`: the facts on top, the buttons at the bottom.
+/// The facts as lines `width` wide.
+fn fact_lines(p: &Props, width: usize) -> Vec<Line<'static>> {
+    let mut v: Vec<Line<'static>> = Vec::new();
+    let value_w = width.saturating_sub(KEY_W).max(10);
+    for (k, val) in &p.facts {
+        for (i, part) in wrap_words(val, value_w).into_iter().enumerate() {
+            let key = if i == 0 { k } else { "" };
+            v.push(lines::key_value(key, KEY_W, part));
+        }
+    }
+    v
+}
+
+/// Draws `p` in `area`: problems pinned on top, scrollable facts in the middle, buttons at the bottom.
 pub fn render(p: &Props, area: Rect, buf: &mut Buffer) {
     let b = titled("Summary");
     let inner = b.inner(area);
     b.render(area, buf);
-    let [top, list] =
-        Layout::vertical([Constraint::Min(3), Constraint::Length(p.rows.len() as u16)])
-            .areas(inner);
-    Paragraph::new(lines(p, top.width as usize)).render(top, buf);
+    let btn_h = p.rows.len() as u16;
+    let body_h = inner.height.saturating_sub(btn_h);
+    let probs = problem_lines(p, inner.width as usize);
+    let prob_h = (probs.len() as u16).min(body_h.saturating_sub(2).max(1));
+    let [prob_area, facts_area, list] = Layout::vertical([
+        Constraint::Length(prob_h),
+        Constraint::Min(0),
+        Constraint::Length(btn_h),
+    ])
+    .areas(inner);
+    Paragraph::new(probs).render(prob_area, buf);
+    let facts = fact_lines(p, facts_area.width as usize);
+    let max_scroll = facts.len().saturating_sub(facts_area.height as usize);
+    let scroll = p.scroll.min(max_scroll) as u16;
+    Paragraph::new(facts)
+        .scroll((scroll, 0))
+        .render(facts_area, buf);
     let selected = p.focused.then_some(p.cursor);
     Widget::render(
         List::new(form::items(&p.rows, selected, list.width as usize)),
