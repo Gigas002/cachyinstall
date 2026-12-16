@@ -994,3 +994,56 @@ requires_any = [["tools/foo", "tools/foo-git"]]
         "{err:?}"
     );
 }
+
+#[test]
+fn mitos_waysip_yazi_and_per_hypr_component_configs() {
+    let c = Catalog::builtin();
+    let mitos = builtin_item(&c, "editors", "mitos-config").expect("mitos-config");
+    assert_eq!(mitos.dotfiles, ["HOME/.config/mitos"]);
+    assert_eq!(
+        mitos.requires_any,
+        vec![vec!["editors/mitos", "editors/mitos-git"]]
+    );
+
+    let waysip = builtin_item(&c, "desktop-utils", "waysip-config").expect("waysip-config");
+    assert_eq!(waysip.dotfiles, ["HOME/.config/waysip"]);
+    assert_eq!(
+        waysip.requires_any,
+        vec![vec![
+            "desktop-utils/waysip-ng",
+            "desktop-utils/waysip-ng-git"
+        ]]
+    );
+
+    let yazi_cfg = builtin_item(&c, "file-managers", "yazi-config").expect("yazi-config");
+    let yazi_plg = builtin_item(&c, "file-managers", "yazi-plugins").expect("yazi-plugins");
+    assert!(
+        !yazi_cfg
+            .dotfiles
+            .iter()
+            .any(|d| d.ends_with("package.toml"))
+    );
+    assert_eq!(yazi_plg.dotfiles, ["HOME/.config/yazi/package.toml"]);
+    assert_eq!(yazi_plg.user_commands, vec![vec!["ya", "pkg", "install"]]);
+
+    // Per-component Hyprland configs sit under their own programs.
+    for (cat, id, req) in [
+        ("hyprland", "hyprland-config", "hyprland/hyprland"),
+        ("hyprland", "hyprpaper-config", "hyprland/hyprpaper"),
+        (
+            "hyprland",
+            "hyprland-qt-support-config",
+            "hyprland/hyprland-qt-support",
+        ),
+        ("lockers", "hyprlock-config", "lockers/hyprlock"),
+        ("idle", "hypridle-config", "idle/hypridle"),
+        (
+            "portals",
+            "xdg-desktop-portal-hyprland-config",
+            "portals/xdg-desktop-portal-hyprland",
+        ),
+    ] {
+        let item = builtin_item(&c, cat, id).unwrap_or_else(|| panic!("{cat}/{id}"));
+        assert_eq!(item.requires, [req], "{cat}/{id}");
+    }
+}

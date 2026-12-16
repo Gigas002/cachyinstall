@@ -944,6 +944,14 @@ description = "xdg-desktop-portal backend for Hyprland (screen sharing, global s
 why = "Off: only with Hyprland"
 
 [[category.item]]
+id = "xdg-desktop-portal-hyprland-config"
+name = "xdg-desktop-portal-hyprland config"
+description = "xdph.conf from software-and-services"
+requires = ["portals/xdg-desktop-portal-hyprland"]
+dotfiles = ["HOME/.config/hypr/xdph.conf"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+
+[[category.item]]
 id = "xdg-desktop-portal-kde"
 description = "xdg-desktop-portal backend for Qt/KF6"
 why = "Off: only with Plasma"
@@ -1104,9 +1112,28 @@ why = "Off: optional; pick it when wanted"
 [[category.item]]
 id = "hyprland-config"
 name = "hyprland config"
-description = "hypr configs from software-and-services (Hyprland, hypridle, hyprlock, hyprpaper, portals): tune monitors and input for this machine"
+description = "Hyprland compositor config, session target and portal settings from software-and-services: tune monitors and input for this machine"
 requires = ["hyprland/hyprland"]
-dotfiles = ["HOME/.config/hypr", "HOME/.config/systemd/user/hyprland-session.target", "HOME/.config/xdg-desktop-portal/hyprland-portals.conf"]
+dotfiles = [
+    "HOME/.config/hypr/hyprland.lua",
+    "HOME/.config/hypr/animations.lua",
+    "HOME/.config/hypr/autostart.lua",
+    "HOME/.config/hypr/env.lua",
+    "HOME/.config/hypr/font.lua",
+    "HOME/.config/hypr/helpers.lua",
+    "HOME/.config/hypr/input.lua",
+    "HOME/.config/hypr/keybindings.lua",
+    "HOME/.config/hypr/layouts.lua",
+    "HOME/.config/hypr/.luarc.json",
+    "HOME/.config/hypr/misc.lua",
+    "HOME/.config/hypr/monitors.lua",
+    "HOME/.config/hypr/render.lua",
+    "HOME/.config/hypr/rules.lua",
+    "HOME/.config/hypr/themes",
+    "HOME/.config/hypr/xwayland.lua",
+    "HOME/.config/systemd/user/hyprland-session.target",
+    "HOME/.config/xdg-desktop-portal/hyprland-portals.conf",
+]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 rewrite = [
     { file = "HOME/.config/hypr/monitors.lua", from = "output = \"DP-3\"", to = "output = \"{monitor}\"" },
@@ -1115,8 +1142,6 @@ rewrite = [
     { file = "HOME/.config/hypr/monitors.lua", from = "mode = \"2560x1440@100\"", to = "mode = \"preferred\"" },
     { file = "HOME/.config/hypr/monitors.lua", from = "position = \"-1440x-470\"", to = "position = \"auto\"" },
     { file = "HOME/.config/hypr/monitors.lua", from = "transform = 3,", to = "transform = 0," },
-    { file = "HOME/.config/hypr/hyprpaper.conf", from = "monitor = DP-3", to = "monitor = {monitor}" },
-    { file = "HOME/.config/hypr/hyprpaper.conf", from = "monitor = HDMI-A-1", to = "monitor = {monitor2}" },
 ]
 
 [[category.item]]
@@ -1130,9 +1155,33 @@ description = "Qt6 QML style for hypr* programs"
 why = "Off: only for hypr's Qt programs (hyprpolkitagent)"
 
 [[category.item]]
+id = "hyprland-qt-support-config"
+name = "hyprland qt/toolkit config"
+description = "application-style.conf, hyprqt6engine.conf and hyprtoolkit.conf from software-and-services"
+requires = ["hyprland/hyprland-qt-support"]
+dotfiles = [
+    "HOME/.config/hypr/application-style.conf",
+    "HOME/.config/hypr/hyprqt6engine.conf",
+    "HOME/.config/hypr/hyprtoolkit.conf",
+]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+
+[[category.item]]
 id = "hyprpaper"
 description = "a blazing fast wayland wallpaper utility with IPC controls"
 why = "Off: Hyprland's wallpaper daemon; only with Hyprland"
+
+[[category.item]]
+id = "hyprpaper-config"
+name = "hyprpaper config"
+description = "hyprpaper.conf from software-and-services"
+requires = ["hyprland/hyprpaper"]
+dotfiles = ["HOME/.config/hypr/hyprpaper.conf"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+rewrite = [
+    { file = "HOME/.config/hypr/hyprpaper.conf", from = "monitor = DP-3", to = "monitor = {monitor}" },
+    { file = "HOME/.config/hypr/hyprpaper.conf", from = "monitor = HDMI-A-1", to = "monitor = {monitor2}" },
+]
 
 [[category.item]]
 id = "hyprpicker"
@@ -2223,6 +2272,14 @@ requires = ["aur-helper/gigas-aur"]
 why = "Off: helix is the default; mitos is a fast modal editor from gigas-aur (AUR's mitos is another program)"
 
 [[category.item]]
+id = "mitos-config"
+name = "mitos config"
+description = "Config and Sweet theme from software-and-services"
+requires_any = [["editors/mitos", "editors/mitos-git"]]
+dotfiles = ["HOME/.config/mitos"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+
+[[category.item]]
 id = "mitos-git"
 description = "Fast and minimal modal text editor (git)"
 aur = ["mitos-git"]
@@ -2385,10 +2442,25 @@ selected = true
 [[category.item]]
 id = "yazi-config"
 name = "yazi config"
-description = "Config from software-and-services"
+description = "yazi.toml, keymap.toml, theme.toml, init.lua and Sweet flavor from software-and-services"
 requires = ["file-managers/yazi"]
-dotfiles = ["HOME/.config/yazi"]
+dotfiles = [
+    "HOME/.config/yazi/yazi.toml",
+    "HOME/.config/yazi/keymap.toml",
+    "HOME/.config/yazi/theme.toml",
+    "HOME/.config/yazi/init.lua",
+    "HOME/.config/yazi/flavors",
+]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+
+[[category.item]]
+id = "yazi-plugins"
+name = "yazi plugins"
+description = "package.toml from software-and-services and ya pkg install (chmod, compress, git, mount, catppuccin-mocha)"
+requires = ["file-managers/yazi"]
+dotfiles = ["HOME/.config/yazi/package.toml"]
+user_commands = [["ya", "pkg", "install"]]
+why = "Installs yazi plugins and flavors declared in software-and-services: only when asked"
 
 [[category]]
 id = "media"
@@ -3371,6 +3443,14 @@ requires = ["aur-helper/gigas-aur"]
 why = "Off: region selection for screenshots; needs the gigas-aur repos"
 
 [[category.item]]
+id = "waysip-config"
+name = "waysip config"
+description = "waysip config.toml from software-and-services"
+requires_any = [["desktop-utils/waysip-ng", "desktop-utils/waysip-ng-git"]]
+dotfiles = ["HOME/.config/waysip"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+
+[[category.item]]
 id = "waysip-ng-git"
 description = "Area selector for Wayland compositors, like slurp (installs `waysip`, git)"
 aur = ["waysip-ng-git"]
@@ -3735,6 +3815,14 @@ description = "hyprland’s GPU-accelerated screen locking utility"
 why = "Off: Hyprland's locker"
 
 [[category.item]]
+id = "hyprlock-config"
+name = "hyprlock config"
+description = "hyprlock.conf from software-and-services"
+requires = ["lockers/hyprlock"]
+dotfiles = ["HOME/.config/hypr/hyprlock.conf"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+
+[[category.item]]
 id = "swaylock"
 description = "Screen locker for Wayland"
 why = "Off: a locker for wlroots compositors"
@@ -3756,6 +3844,14 @@ description = "Dim, lock and suspend after inactivity."
 id = "hypridle"
 description = "hyprland’s idle daemon"
 why = "Off: locks and blanks Hyprland when idle"
+
+[[category.item]]
+id = "hypridle-config"
+name = "hypridle config"
+description = "hypridle.conf from software-and-services"
+requires = ["idle/hypridle"]
+dotfiles = ["HOME/.config/hypr/hypridle.conf"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "swayidle"

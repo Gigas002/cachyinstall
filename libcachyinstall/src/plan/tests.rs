@@ -1116,7 +1116,7 @@ fn configs_are_fitted_to_the_machine_and_user() {
     );
     has_line(
         &p,
-        r#"in /mnt/home/alice/.config/hypr: "/home/gigas/" -> "/home/alice/""#,
+        r#"in /mnt/home/alice/.config/hypr/hyprland.lua: "/home/gigas/" -> "/home/alice/""#,
     );
     has_line(&p, r#""name = gigas002" -> "name = Alice Liddell""#);
     // The owner keeps their identity, and their home needs no rewrite.
@@ -1143,11 +1143,11 @@ fn edited_configs_replace_the_repository_copies() {
     let mut a = answers();
     select(&mut a, &["hyprland/hyprland", "hyprland/hyprland-config"]);
     let mut c = ctx();
-    c.staged = vec!["HOME/.config/hypr".into()];
+    c.staged = vec!["HOME/.config/hypr/monitors.lua".into()];
     let p = build(&a, &Catalog::builtin(), &Hardware::demo(), &c).unwrap();
     let s = p.to_script("/mnt");
     assert!(
-        s.contains("/run/cachyinstall/configs/HOME/.config/hypr /mnt/var/tmp/cachyinstall-configs/HOME/.config/hypr"),
+        s.contains("/run/cachyinstall/configs/HOME/.config/hypr/monitors.lua /mnt/var/tmp/cachyinstall-configs/HOME/.config/hypr/monitors.lua"),
         "{s}"
     );
     no_line(&p, "monitors.lua:");
