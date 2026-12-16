@@ -702,7 +702,15 @@ fn way_family_replaces_wayshot_and_waysip() {
         );
     }
     let config = builtin_item(&c, "desktop-utils", "wayshot-config").expect("wayshot config");
-    assert_eq!(config.requires, ["desktop-utils/wayshot-ng"]);
+    assert_eq!(
+        config.requires_any,
+        vec![vec![
+            "desktop-utils/wayshot-ng",
+            "desktop-utils/wayshot-ng-git",
+            "desktop-utils/wayshot-ng-kwin",
+            "desktop-utils/wayshot-ng-kwin-git",
+        ]]
+    );
 }
 
 #[test]
@@ -716,7 +724,13 @@ fn gigas_portal_config_replaces_termfilechooser() {
     }
     let config =
         builtin_item(&c, "portals", "xdg-desktop-portal-gigas-config").expect("gigas config");
-    assert_eq!(config.requires, ["portals/xdg-desktop-portal-gigas"]);
+    assert_eq!(
+        config.requires_any,
+        vec![vec![
+            "portals/xdg-desktop-portal-gigas",
+            "portals/xdg-desktop-portal-gigas-git",
+        ]]
+    );
     assert_eq!(config.dotfiles, ["HOME/.config/xdg-desktop-portal-gigas"]);
     assert!(!config.selected);
 }
@@ -755,22 +769,65 @@ fn ai_category_has_agents_and_local_models() {
 }
 
 #[test]
-fn the_paru_fork_is_an_add_on_under_paru() {
+fn the_paru_fork_is_a_conflicting_peer_of_paru() {
     let c = Catalog::builtin();
     let cat = c.categories.iter().find(|c| c.id == "aur-helper").unwrap();
-    for (id, path) in [
-        ("paru-fork", "private/paru"),
-        ("paru-fork-git", "private/paru-git"),
-    ] {
-        let i = cat.items.iter().position(|i| i.id == id).expect(id);
-        let item = &cat.items[i];
-        assert_eq!(item.requires, ["aur-helper/paru"]);
-        assert!(cat.is_sub_item(i), "{id} isn't drawn under paru");
-        assert!(!item.selected, "{id}");
-        assert_eq!(item.pkgbuilds.len(), 1);
-        assert_eq!(item.pkgbuilds[0].path, path);
-        assert!(item.aur_helper.is_none(), "{id} isn't a helper of its own");
+    assert!(
+        builtin_item(&c, "aur-helper", "paru-fork-git").is_none(),
+        "paru-fork-git was removed"
+    );
+    let i = cat
+        .items
+        .iter()
+        .position(|i| i.id == "paru-fork")
+        .expect("paru-fork");
+    let item = &cat.items[i];
+    assert!(item.requires.is_empty());
+    assert!(!cat.is_sub_item(i), "paru-fork is a peer, not a sub-item");
+    assert!(!item.selected);
+    assert_eq!(item.pkgbuilds.len(), 1);
+    assert_eq!(item.pkgbuilds[0].path, "private/paru");
+    assert_eq!(item.aur_helper, Some(AurHelper::Paru));
+    assert!(
+        c.conflicts_of(&ItemRef::new("aur-helper", "paru"))
+            .contains(&ItemRef::new("aur-helper", "paru-fork"))
+    );
+}
+
+#[test]
+fn git_variants_conflict_and_alacritty_kitty_is_a_peer() {
+    let c = Catalog::builtin();
+    // Every <base> / <base>-git pair in pick-any categories conflicts.
+    for cat in c.categories.iter().filter(|cat| cat.choice == Choice::Many) {
+        for item in &cat.items {
+            if let Some(base) = item.id.strip_suffix("-git")
+                && cat.items.iter().any(|x| x.id == base)
+            {
+                let a = ItemRef::new(&cat.id, base);
+                let b = ItemRef::new(&cat.id, &item.id);
+                assert!(
+                    c.conflicts_of(&a).contains(&b),
+                    "{a} must conflict with {b}"
+                );
+            }
+        }
     }
+    // alacritty-kitty is a peer of alacritty, not a sub-item.
+    let terms = c.category("terminals").expect("terminals");
+    let kitty_idx = terms
+        .items
+        .iter()
+        .position(|i| i.id == "alacritty-kitty")
+        .expect("alacritty-kitty");
+    assert!(!terms.is_sub_item(kitty_idx));
+    assert!(terms.items[kitty_idx].superseded_by.is_empty());
+    assert!(
+        c.conflicts_of(&ItemRef::new("terminals", "alacritty"))
+            .contains(&ItemRef::new("terminals", "alacritty-kitty"))
+    );
+    // makepkg-config lives in Package management, not Devtools.
+    assert!(builtin_item(&c, "packaging", "makepkg-config").is_some());
+    assert!(builtin_item(&c, "devtools", "makepkg-config").is_none());
 }
 
 /// Packages only gigas-aur has: missing from the AUR, or the AUR's package of that name
@@ -870,7 +927,15 @@ fn moved_gigas_aur_packages_go_by_their_names() {
     let frozen = builtin_item(&c, "gaming", "steam-frozen").expect("steam-frozen");
     assert_eq!(frozen.pkgbuilds[0].path, "private/steam-frozen");
     let concord = builtin_item(&c, "social", "concord-config").expect("concord config");
-    assert_eq!(concord.requires, ["social/concord"]);
+    assert_eq!(
+        concord.requires_any,
+        vec![vec![
+            "social/concord",
+            "social/concord-git",
+            "social/concord-streaming",
+            "social/concord-streaming-git",
+        ]]
+    );
 }
 
 #[test]

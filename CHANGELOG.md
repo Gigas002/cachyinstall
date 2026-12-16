@@ -14,6 +14,9 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- `aur-helper/paru-fork` is now a mutually exclusive peer of `aur-helper/paru` (built with `makepkg` before `paru_repos` and AUR packages); `paru-fork-git` was removed, and `gigas-aur` / `paru-config` work with either
+- `-git` and non-`-git` package pairs (and variant families like `alacritty`/`alacritty-kitty`/`alacritty-kitty-git`, `concord*`, `wayshot-ng*`, `ladybird*`, `bald`/`bald-bin`, `libreoffice-*`) now conflict cleanly, `alacritty-kitty` is no longer drawn as a sub-item of `alacritty`, and shared config items accept any variant
+- Moved `makepkg-config` from Devtools to Package management (`packaging/makepkg-config`)
 - Locale page: `LC_ALL` displays `none` (instead of `same as language`) when unset, since setting `LC_ALL` overrides every other locale category
 - Summary page: problems are pinned at the top above the facts (so long package lists never clip them), facts scroll with `PgUp`/`PgDn`/`J`/`K`, and activating Install or View plan while problems exist opens a popup listing them
 

@@ -1213,19 +1213,31 @@ fn filesystem_options_reach_mkfs_zpool_and_fstab() {
 }
 
 #[test]
-fn the_paru_fork_replaces_the_repository_paru() {
-    // paru-git conflicts with the paru the install bootstraps with: --useask lets paru
-    // answer pacman's "remove paru?" itself, which --noconfirm alone answers "no".
+fn the_paru_fork_bootstraps_before_paru_repos_without_repo_paru() {
     let mut a = answers();
-    select(&mut a, &["aur-helper/paru", "aur-helper/paru-fork-git"]);
+    select(
+        &mut a,
+        &[
+            "-aur-helper/paru",
+            "aur-helper/paru-fork",
+            "aur-helper/gigas-aur",
+        ],
+    );
     let p = plan(&a);
-    has_line(
-        &p,
-        "paru -Bi --noconfirm --skipreview --useask /home/gigas/documents/repos/gigas-aur/private/paru-git",
+    let script = p.to_script("/mnt");
+    let makepkg_pos = script
+        .find("env -C /home/gigas/documents/repos/gigas-aur/private/paru makepkg --syncdeps --install --noconfirm")
+        .expect("paru-fork builds via makepkg");
+    let sync_pos = script
+        .find("paru -Sy --noconfirm --pkgbuilds")
+        .expect("gigas-aur syncs paru repos");
+    assert!(
+        makepkg_pos < sync_pos,
+        "paru-fork must build before paru -Sy --pkgbuilds"
     );
     let pkgs = has_line(&p, "pacman -Syu");
     assert!(
-        pkgs.split(' ').any(|w| w == "paru"),
-        "bootstrap paru: {pkgs}"
+        !pkgs.split(' ').any(|w| w == "paru"),
+        "repo paru must not be installed alongside paru-fork: {pkgs}"
     );
 }

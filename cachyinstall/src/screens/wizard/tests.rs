@@ -1367,3 +1367,28 @@ fn locale_page_sets_individual_lc_fields() {
     assert_eq!(all_opts[0], "none");
     assert_eq!(*current, 0);
 }
+
+#[test]
+fn conflicting_items_auto_swap_and_keep_shared_config() {
+    let mut w = blank();
+    let alacritty = ItemRef::new("terminals", "alacritty");
+    let kitty = ItemRef::new("terminals", "alacritty-kitty");
+    let cfg = ItemRef::new("terminals", "alacritty-config");
+
+    w.toggle_item(&cfg);
+    assert!(w.selection.contains(&cfg));
+    assert!(w.selection.contains(&alacritty));
+
+    // Toggling alacritty-kitty replaces alacritty while keeping alacritty-config.
+    w.toggle_item(&kitty);
+    assert!(w.selection.contains(&kitty));
+    assert!(!w.selection.contains(&alacritty));
+    assert!(w.selection.contains(&cfg));
+    assert!(
+        w.status
+            .as_ref()
+            .is_some_and(|(m, err)| !*err && m.contains("replaced alacritty with alacritty-kitty")),
+        "{:?}",
+        w.status
+    );
+}
