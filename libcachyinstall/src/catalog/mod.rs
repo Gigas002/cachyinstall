@@ -96,6 +96,10 @@ impl Category {
     pub fn is_addon(&self, item: &Item) -> bool {
         let prefix = format!("{}/", self.id);
         item.requires.iter().any(|r| r.starts_with(&prefix))
+            || item
+                .requires_any
+                .iter()
+                .any(|g| g.iter().any(|r| r.starts_with(&prefix)))
     }
 
     /// The meta items of this category that list `id` as a member.
@@ -120,6 +124,7 @@ impl Category {
         let under = |it: &Item, j: usize| {
             let above = format!("{}/{}", self.id, self.items[j].id);
             it.requires.contains(&above)
+                || it.requires_any.iter().any(|g| g.contains(&above))
                 || it.superseded_by.contains(&above)
                 || self.items[j].members.contains(&it.id)
         };
@@ -254,6 +259,15 @@ pub struct Item {
     /// its program, a login shell its shell.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub requires: Vec<String>,
+    /// Alternative requirement groups: for each inner list, at least one item must be
+    /// picked (e.g. a config satisfied by either `foo` or `foo-git`). Picking this item
+    /// when none in a group is picked picks the first one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub requires_any: Vec<Vec<String>>,
+    /// Items that cannot be picked together with this one (`<category>/<item>`).
+    /// Symmetric: listing B on A also conflicts A with B.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub conflicts: Vec<String>,
     /// Needs the `[multilib]` repository (32-bit libraries), which is off by default.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub multilib: bool,
@@ -364,6 +378,9 @@ pub struct Resolved {
     pub aur: BTreeSet<String>,
     /// PKGBUILDs, in catalog order.
     pub pkgbuilds: Vec<Pkgbuild>,
+    /// PKGBUILDs that build the AUR helper itself (built with makepkg before paru_repos
+    /// and AUR packages).
+    pub aur_helper_pkgbuilds: Vec<Pkgbuild>,
     /// Base packages to leave out.
     pub replaces: BTreeSet<String>,
     /// Packages of items that replace base packages: installed with the base system, so
@@ -451,6 +468,30 @@ impl Catalog {
             .collect()
     }
 
+    /// Items that conflict with `r` (symmetric: listed on `r` or listing `r`).
+    pub fn conflicts_of(&self, r: &ItemRef) -> BTreeSet<ItemRef> {
+        let mut out = BTreeSet::new();
+        let target = r.to_string();
+        if let Some(item) = self.item(r) {
+            for c in item.conflicts.iter().filter_map(|s| ItemRef::parse(s)) {
+                if c != *r {
+                    out.insert(c);
+                }
+            }
+        }
+        for cat in &self.categories {
+            for item in &cat.items {
+                if item.conflicts.iter().any(|c| c == &target) {
+                    let other = ItemRef::new(&cat.id, &item.id);
+                    if other != *r {
+                        out.insert(other);
+                    }
+                }
+            }
+        }
+        out
+    }
+
     /// The selection with everything its items require, recursively, and the locked
     /// items.
     pub fn with_requirements(&self, selection: &BTreeSet<ItemRef>) -> BTreeSet<ItemRef> {
@@ -464,7 +505,20 @@ impl Catalog {
         let mut todo: Vec<ItemRef> = selection.iter().cloned().collect();
         while let Some(r) = todo.pop() {
             let Some(item) = self.item(&r) else { continue };
-            for req in item.requires.iter().filter_map(|s| ItemRef::parse(s)) {
+            let mut needed: Vec<ItemRef> = item
+                .requires
+                .iter()
+                .filter_map(|s| ItemRef::parse(s))
+                .collect();
+            for group in &item.requires_any {
+                let parsed: Vec<ItemRef> = group.iter().filter_map(|s| ItemRef::parse(s)).collect();
+                if !parsed.iter().any(|x| out.contains(x))
+                    && let Some(first) = parsed.into_iter().next()
+                {
+                    needed.push(first);
+                }
+            }
+            for req in needed {
                 if out.contains(&req) {
                     continue;
                 }
@@ -526,17 +580,41 @@ impl Catalog {
         out
     }
 
-    /// Picked items that require `r`, directly or through others.
+    /// Picked items that would lose a requirement if `r` were removed from `selection`.
+    /// Items with `requires_any` stay if another alternative in their group is still picked.
     pub fn dependents(&self, selection: &BTreeSet<ItemRef>, r: &ItemRef) -> BTreeSet<ItemRef> {
-        selection
-            .iter()
-            .filter(|s| *s != r)
-            .filter(|s| {
-                self.with_requirements(&BTreeSet::from([(*s).clone()]))
-                    .contains(r)
-            })
-            .cloned()
-            .collect()
+        let mut gone = BTreeSet::from([r.clone()]);
+        loop {
+            let mut added = false;
+            for s in selection {
+                if gone.contains(s) {
+                    continue;
+                }
+                let Some(item) = self.item(s) else { continue };
+                let missing_req = item
+                    .requires
+                    .iter()
+                    .filter_map(|x| ItemRef::parse(x))
+                    .any(|req| gone.contains(&req));
+                let missing_any = item.requires_any.iter().any(|group| {
+                    let parsed: Vec<ItemRef> =
+                        group.iter().filter_map(|x| ItemRef::parse(x)).collect();
+                    !parsed.is_empty()
+                        && !parsed
+                            .iter()
+                            .any(|alt| selection.contains(alt) && !gone.contains(alt))
+                });
+                if missing_req || missing_any {
+                    gone.insert(s.clone());
+                    added = true;
+                }
+            }
+            if !added {
+                break;
+            }
+        }
+        gone.remove(r);
+        gone
     }
 
     /// Checks a selection and adds it up, with the items it requires. Every problem is
@@ -583,7 +661,11 @@ impl Catalog {
                         .extend(i.repo_packages().into_iter().map(str::to_owned));
                 }
                 for p in &i.pkgbuilds {
-                    if !out.pkgbuilds.contains(p) {
+                    if i.aur_helper.is_some() {
+                        if !out.aur_helper_pkgbuilds.contains(p) {
+                            out.aur_helper_pkgbuilds.push(p.clone());
+                        }
+                    } else if !out.pkgbuilds.contains(p) {
                         out.pkgbuilds.push(p.clone());
                     }
                 }
@@ -608,9 +690,19 @@ impl Catalog {
                 out.kernel_modules.extend(i.kernel_modules.iter().cloned());
                 if let Some(h) = i.aur_helper {
                     // Several can be installed; the installer drives the first of
-                    // paru, yay, aura.
+                    // paru, yay, aura. Items built from a PKGBUILD (like the paru fork)
+                    // provide the helper without installing the repository package.
                     out.aur_helper = Some(out.aur_helper.map_or(h, |o| o.min(h)));
-                    out.packages.insert(h.command().to_owned());
+                    if i.pkgbuilds.is_empty() && i.aur.is_empty() {
+                        out.packages.insert(h.command().to_owned());
+                    }
+                }
+            }
+        }
+        for r in selection {
+            for other in self.conflicts_of(r) {
+                if r < &other && selection.contains(&other) {
+                    problems.push(format!("`{r}` conflicts with `{other}`: pick at most one"));
                 }
             }
         }
@@ -824,6 +916,41 @@ impl Catalog {
                         }
                         Some(_) if *req == at => {
                             return bad(format!("`{at}` requires itself"));
+                        }
+                        Some(_) => {}
+                    }
+                }
+                for group in &i.requires_any {
+                    if group.is_empty() {
+                        return bad(format!("`{at}` has an empty `requires_any` group"));
+                    }
+                    for req in group {
+                        let target = ItemRef::parse(req)
+                            .and_then(|r| Some((self.category(&r.category)?, self.item(&r)?)));
+                        match target {
+                            None => {
+                                return bad(format!(
+                                    "`{at}` requires_any `{req}`, which is not in the catalog"
+                                ));
+                            }
+                            Some(_) if *req == at => {
+                                return bad(format!("`{at}` requires itself"));
+                            }
+                            Some(_) => {}
+                        }
+                    }
+                }
+                for conf in &i.conflicts {
+                    let target = ItemRef::parse(conf)
+                        .and_then(|r| Some((self.category(&r.category)?, self.item(&r)?)));
+                    match target {
+                        None => {
+                            return bad(format!(
+                                "`{at}` conflicts with `{conf}`, which is not in the catalog"
+                            ));
+                        }
+                        Some(_) if *conf == at => {
+                            return bad(format!("`{at}` conflicts with itself"));
                         }
                         Some(_) => {}
                     }

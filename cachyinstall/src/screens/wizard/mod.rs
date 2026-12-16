@@ -964,6 +964,7 @@ impl Wizard {
             return;
         };
         let Some(item) = catalog.item(r) else { return };
+        let mut replaced: Vec<ItemRef> = Vec::new();
         if cat.is_choice(item) {
             // The old choice goes, and with it what needed it (its config).
             let old: Vec<ItemRef> = self
@@ -976,13 +977,13 @@ impl Wizard {
                 })
                 .cloned()
                 .collect();
+            self.selection.insert(r.clone());
             for o in &old {
                 for d in catalog.dependents(&self.selection, o) {
                     self.selection.remove(&d);
                 }
                 self.selection.remove(o);
             }
-            self.selection.insert(r.clone());
         } else if self.selection.contains(r) {
             let mut gone = catalog.dependents(&self.selection, r);
             // A meta package's members go with it; a member unpicked unpicks its meta,
@@ -1015,10 +1016,30 @@ impl Wizard {
             for m in &item.members {
                 self.selection.insert(ItemRef::new(&cat.id, m));
             }
+            // Auto-swap mutually conflicting items, keeping shared dependents (requires_any).
+            let conflicts = catalog.conflicts_of(r);
+            replaced = self
+                .selection
+                .iter()
+                .filter(|x| conflicts.contains(*x))
+                .cloned()
+                .collect();
+            for c in &replaced {
+                for d in catalog.dependents(&self.selection, c) {
+                    self.selection.remove(&d);
+                }
+                self.selection.remove(c);
+            }
         }
         let before = self.selection.len();
         self.selection = catalog.with_requirements(&self.selection);
-        if self.selection.len() > before {
+        if !replaced.is_empty() {
+            let names: Vec<&str> = replaced.iter().map(|x| x.item.as_str()).collect();
+            self.status = Some((
+                format!("replaced {} with {}", names.join(", "), r.item),
+                false,
+            ));
+        } else if self.selection.len() > before {
             self.status = Some(("picked what it needs too".into(), false));
         }
     }

@@ -216,6 +216,31 @@ pub fn props(w: &Wizard) -> Props {
                     Tone::Dim.style(),
                 ));
             }
+            let conflicts = w
+                .session
+                .catalog
+                .conflicts_of(&ItemRef::new(&cat.id, &item.id));
+            if !conflicts.is_empty() {
+                let list: Vec<String> = conflicts
+                    .iter()
+                    .map(|c| {
+                        let name = w
+                            .session
+                            .catalog
+                            .item(c)
+                            .map_or(c.item.as_str(), |i| i.display_name());
+                        if w.selection.contains(c) {
+                            format!("{name} (picked; swaps on toggle)")
+                        } else {
+                            name.to_owned()
+                        }
+                    })
+                    .collect();
+                details.push(Line::styled(
+                    format!("conflicts with: {}", list.join(", ")),
+                    Tone::Dim.style(),
+                ));
+            }
             if !item.members.is_empty() {
                 details.push(Line::styled(
                     format!(

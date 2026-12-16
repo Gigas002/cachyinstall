@@ -872,3 +872,60 @@ fn moved_gigas_aur_packages_go_by_their_names() {
     let concord = builtin_item(&c, "social", "concord-config").expect("concord config");
     assert_eq!(concord.requires, ["social/concord"]);
 }
+
+#[test]
+fn conflicts_and_requires_any_validate_and_resolve() {
+    let raw = r#"
+[[category]]
+id = "tools"
+name = "Tools"
+
+[[category.item]]
+id = "foo"
+
+[[category.item]]
+id = "foo-git"
+conflicts = ["tools/foo"]
+
+[[category.item]]
+id = "foo-config"
+requires_any = [["tools/foo", "tools/foo-git"]]
+"#;
+    let c = Catalog::parse(raw, "test").expect("valid catalog");
+    let foo = ItemRef::new("tools", "foo");
+    let foo_git = ItemRef::new("tools", "foo-git");
+    let cfg = ItemRef::new("tools", "foo-config");
+
+    // Symmetry: foo conflicts with foo-git even though only foo-git declared it.
+    assert!(c.conflicts_of(&foo).contains(&foo_git));
+    assert!(c.conflicts_of(&foo_git).contains(&foo));
+
+    // Picking foo-config picks the first alternative (foo).
+    let with_req = c.with_requirements(&BTreeSet::from([cfg.clone()]));
+    assert!(with_req.contains(&foo));
+    assert!(!with_req.contains(&foo_git));
+
+    // Picking foo-config when foo-git is already picked keeps foo-git (doesn't pull foo).
+    let with_git = c.with_requirements(&BTreeSet::from([foo_git.clone(), cfg.clone()]));
+    assert!(with_git.contains(&foo_git));
+    assert!(!with_git.contains(&foo));
+    assert!(c.resolve(&with_git).is_ok());
+
+    // Dependents: removing foo while foo-git is also present keeps foo-config.
+    let both = BTreeSet::from([foo.clone(), foo_git.clone(), cfg.clone()]);
+    assert!(!c.dependents(&both, &foo).contains(&cfg));
+    // Removing foo when it's the only alternative drops foo-config.
+    let only_foo = BTreeSet::from([foo.clone(), cfg.clone()]);
+    assert!(c.dependents(&only_foo, &foo).contains(&cfg));
+
+    // Resolving both conflicting items reports a problem.
+    let err = c
+        .resolve(&BTreeSet::from([foo.clone(), foo_git.clone()]))
+        .unwrap_err();
+    assert!(
+        err.iter().any(|p| p.contains("tools/foo")
+            && p.contains("conflicts with")
+            && p.contains("tools/foo-git")),
+        "{err:?}"
+    );
+}
