@@ -437,7 +437,9 @@ pub fn fields(w: &Wizard, page: Page) -> Vec<Field> {
             ));
             f.push(heading("locale fields (LC_*; Enter to pick)"));
             for (i, (var, help, val, inherits_formats)) in l.lc_entries().into_iter().enumerate() {
-                let default_label = if inherits_formats && !l.formats.is_empty() {
+                let default_label = if var == "LC_ALL" {
+                    "none".to_owned()
+                } else if inherits_formats && !l.formats.is_empty() {
                     format!("same as formats ({})", l.formats)
                 } else {
                     "same as language".to_owned()

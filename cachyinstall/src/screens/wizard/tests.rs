@@ -1347,4 +1347,19 @@ fn locale_page_sets_individual_lc_fields() {
     // Resetting to index 0 clears the override.
     super::fields::set_choice(&mut w, lc_time.id, options, 0);
     assert_eq!(w.session.answers.locale.lc_time, "");
+
+    // LC_ALL defaults to "none" (not "same as language") because setting it overrides all LC_*.
+    let lc_all = fields
+        .iter()
+        .find(|f| f.label == "LC_ALL")
+        .expect("LC_ALL field present");
+    let super::fields::Kind::Choice {
+        options: all_opts,
+        current,
+    } = &lc_all.kind
+    else {
+        panic!("LC_ALL must be a choice");
+    };
+    assert_eq!(all_opts[0], "none");
+    assert_eq!(*current, 0);
 }
