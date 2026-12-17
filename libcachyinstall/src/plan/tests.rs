@@ -90,6 +90,7 @@ fn default_plan_follows_the_calamares_sequence() {
             "Install the base system",
             "Check the bcachefs module",
             "Configure the system",
+            "Set up swap (zswap + swap partition)",
             "Install drivers (chwd)",
             "Install selected packages",
             "Create user gigas",
@@ -136,7 +137,7 @@ fn default_plan_follows_the_calamares_sequence() {
     );
     has_line(
         &p,
-        "set LINUX_OPTIONS=\"nowatchdog quiet pcie_aspm=off zswap.enabled=0 amd_pstate=guided\" in /mnt/etc/sdboot-manage.conf",
+        "set LINUX_OPTIONS=\"nowatchdog quiet pcie_aspm=off zswap.enabled=1 zswap.compressor=zstd zswap.max_pool_percent=20 zswap.shrinker_enabled=Y zswap.accept_threshold_percent=90 amd_pstate=guided\" in /mnt/etc/sdboot-manage.conf",
     );
     has_line(
         &p,
@@ -323,7 +324,7 @@ fn limine_gets_machine_id_and_root_uuid() {
     assert!(get("/mnt/boot/limine.conf").contains("machine-id=0123456789abcdef0123456789abcdef"));
     assert!(
         get("/mnt/etc/default/limine")
-            .contains("root=UUID=11111111-2222-3333-4444-555555555555 rw nowatchdog quiet pcie_aspm=off splash zswap.enabled=0 amd_pstate=guided")
+            .contains("root=UUID=11111111-2222-3333-4444-555555555555 rw nowatchdog quiet pcie_aspm=off splash zswap.enabled=1 zswap.compressor=zstd zswap.max_pool_percent=20 zswap.shrinker_enabled=Y zswap.accept_threshold_percent=90 amd_pstate=guided")
     );
     assert!(get("/mnt/etc/mkinitcpio.conf.d/20-cachyinstall.conf").contains(" plymouth bcachefs "));
     assert_eq!(
@@ -520,6 +521,7 @@ fn manual_layout_keeps_disks() {
         format_esp: false,
         root: vec![Member::new("/dev/nvme0n1p4")],
     };
+    a.swap.partition = "/dev/nvme0n1p2".into();
     let p = plan(&a);
     assert!(!p.steps.iter().any(|s| s.title == "Partition disks"));
     no_line(&p, "mkfs.fat");
@@ -732,7 +734,7 @@ fn home_dirs_follow_the_answers_when_xdg_user_dirs_is_selected() {
 #[test]
 fn swap_partition_at_the_end_with_zswap() {
     let mut a = answers();
-    a.swap.mode = crate::answers::SwapMode::ZswapPartition;
+    a.swap.mode = Some(crate::answers::SwapMode::ZswapPartition);
     a.swap.size_mib = 4096;
     let p = plan(&a);
     has_line(&p, "--new=2:0:-4096M --typecode=2:8304");
@@ -755,13 +757,16 @@ fn swap_partition_at_the_end_with_zswap() {
 fn swap_file_and_default_zram() {
     let mut a = answers();
     // CachyOS's zram: nothing to do.
+    a.swap.mode = Some(crate::answers::SwapMode::Zram);
     let p = plan(&a);
     no_line(&p, "zram-generator.conf");
     no_line(&p, "mkswap");
     assert!(!p.steps.iter().any(|s| s.title.starts_with("Set up swap")));
+    // The default on ext4: zswap + swap file.
     a.filesystem = Filesystem::Ext4;
-    a.swap.mode = crate::answers::SwapMode::ZswapFile;
+    a.swap.mode = None;
     let p = plan(&a);
+    has_line(&p, "write /mnt/etc/systemd/zram-generator.conf");
     has_line(&p, "arch-chroot /mnt mkswap --file /swapfile --size 8192M");
     // No swap partition: the root takes the whole disk.
     has_line(&p, "--new=2:0:0 --typecode=2:8304");
@@ -939,7 +944,7 @@ fn btrfs_gets_cachyos_subvolumes() {
     let mut a = answers();
     a.filesystem = Filesystem::Btrfs;
     a.btrfs.extra_args = vec!["--csum".into(), "xxhash".into()];
-    a.swap.mode = SwapMode::ZswapFile;
+    a.swap.mode = Some(SwapMode::ZswapFile);
     a.swap.size_mib = 4096;
     let p = plan(&a);
     has_line(
@@ -1062,7 +1067,7 @@ fn zfs_gets_cachyos_pool_and_module_per_kernel() {
     );
     // GRUB, swap files and kernels without a zfs package are refused.
     a.boot.loader = Bootloader::Grub;
-    a.swap.mode = SwapMode::ZswapFile;
+    a.swap.mode = Some(SwapMode::ZswapFile);
     a.boot.kernels = vec!["linux-cachyos-rt-bore".into()];
     let e = build(&a, &Catalog::builtin(), &Hardware::demo(), &ctx())
         .unwrap_err()

@@ -44,9 +44,13 @@ fn wipe_layout_with_extra_disks() {
             "--new=1:0:+2048M",
             "--typecode=1:ef00",
             "--change-name=1:EFI",
-            "--new=2:0:0",
+            "--new=2:0:-8192M",
             "--typecode=2:8304",
             "--change-name=2:cachyos",
+            // The default swap on bcachefs: zswap + swap partition.
+            "--new=3:0:0",
+            "--typecode=3:8200",
+            "--change-name=3:swap",
             "/dev/nvme0n1",
         ]
     );

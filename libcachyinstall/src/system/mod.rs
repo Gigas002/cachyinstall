@@ -148,7 +148,7 @@ pub fn kernel_params(a: &Answers, cpu: CpuVendor, plymouth: bool) -> String {
     }
     let mut auto: Vec<String> = a
         .swap
-        .kernel_params()
+        .kernel_params(a.filesystem)
         .split_whitespace()
         .map(str::to_owned)
         .collect();

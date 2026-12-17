@@ -1100,7 +1100,6 @@ Packages page
   Left / Right      categories / items
   Space / Enter     pick an item
   /                 search every category
-  a                 all / none in the category
   d                 back to the defaults
   D                 install the highlighted item as a dependency (pacman --asdeps), or not
   e                 extra packages (any repository package, typed)

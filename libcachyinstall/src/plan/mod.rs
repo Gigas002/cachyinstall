@@ -616,7 +616,9 @@ impl Builder<'_> {
             Filesystem::Zfs => {}
             Filesystem::Btrfs => {
                 // Subvolumes are made on the top level, then mounted in their place.
-                let subvolumes = system::btrfs_subvolumes(self.a.swap.mode == SwapMode::ZswapFile);
+                let subvolumes = system::btrfs_subvolumes(
+                    self.a.swap.mode(self.a.filesystem) == SwapMode::ZswapFile,
+                );
                 actions.push(run(vec![
                     "mount".into(),
                     "--mkdir".into(),
@@ -829,11 +831,12 @@ impl Builder<'_> {
     /// zram's settings (or zram off), and the swap file. zswap is a kernel parameter.
     fn swap(&self) -> Step {
         let sw = &self.a.swap;
+        let mode = sw.mode(self.a.filesystem);
         let mut actions = Vec::new();
-        if let Some(conf) = sw.zram_conf() {
+        if let Some(conf) = sw.zram_conf(self.a.filesystem) {
             actions.push(write(self.t("/etc/systemd/zram-generator.conf"), conf));
         }
-        if sw.mode == SwapMode::ZswapFile && self.a.filesystem == Filesystem::Btrfs {
+        if mode == SwapMode::ZswapFile && self.a.filesystem == Filesystem::Btrfs {
             // A btrfs swap file must be NOCOW and uncompressed: btrfs makes it so.
             actions.push(chroot(vec![
                 "btrfs".into(),
@@ -843,7 +846,7 @@ impl Builder<'_> {
                 format!("{}M", sw.size_mib),
                 system::BTRFS_SWAP_FILE.into(),
             ]));
-        } else if sw.mode == SwapMode::ZswapFile {
+        } else if mode == SwapMode::ZswapFile {
             actions.push(chroot(vec![
                 "mkswap".into(),
                 "--file".into(),
@@ -853,7 +856,7 @@ impl Builder<'_> {
             ]));
         }
         Step {
-            title: format!("Set up swap ({})", sw.mode.name()),
+            title: format!("Set up swap ({})", mode.name()),
             actions,
         }
     }
@@ -978,12 +981,12 @@ impl Builder<'_> {
                     self.a.filesystem,
                     &self.ctx.root_uuid,
                     plan.root.len(),
-                    self.a.swap.mode == SwapMode::ZswapFile,
+                    self.a.swap.mode(self.a.filesystem) == SwapMode::ZswapFile,
                     &self.a.btrfs.mount_options(),
                 ),
                 esp: plan.esp,
                 swap: plan.swap.or_else(|| {
-                    (self.a.swap.mode == SwapMode::ZswapFile)
+                    (self.a.swap.mode(self.a.filesystem) == SwapMode::ZswapFile)
                         .then(|| system::swap_file(self.a.filesystem).into())
                 }),
             }],

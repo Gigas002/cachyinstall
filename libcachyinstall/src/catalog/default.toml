@@ -2645,7 +2645,7 @@ why = "Off: sets Qt's style and fonts outside Plasma"
 id = "qt6ct-config"
 name = "qt6ct config"
 description = "Config from software-and-services"
-requires = ["theming/qt6ct"]
+requires_any = [["theming/qt6ct", "theming/qt6ct-kde"]]
 dotfiles = ["HOME/.config/qt6ct"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
@@ -2653,8 +2653,8 @@ why = "Copies a config from software-and-services over the program's defaults: a
 id = "qt6ct-kde"
 description = "qt6ct patched to use KDE's color schemes and Qt Quick styles in Qt programs outside Plasma (AUR; replaces qt6ct)"
 aur = ["qt6ct-kde"]
+conflicts = ["theming/qt6ct"]
 why = "Off: an alternative to qt6ct for KDE color schemes and styles"
-superseded_by = ["theming/qt6ct"]
 
 [[category]]
 id = "bars"

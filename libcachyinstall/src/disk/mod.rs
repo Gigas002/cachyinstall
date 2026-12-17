@@ -68,7 +68,7 @@ pub fn plan(a: &Answers) -> DiskPlan {
             esp_size_mib,
             extra,
         } => {
-            let swap_mib = a.swap.partition_mib(&a.disk);
+            let swap_mib = a.swap.partition_mib(a.filesystem, &a.disk);
             let mut partitions = vec![
                 NewPartition {
                     number: 1,
@@ -130,7 +130,11 @@ pub fn plan(a: &Answers) -> DiskPlan {
             esp: esp.clone(),
             format_esp: *format_esp,
             root: root.iter().map(|m| (m.device.clone(), m.clone())).collect(),
-            swap: a.swap.mode.partition().then(|| a.swap.partition.clone()),
+            swap: a
+                .swap
+                .mode(a.filesystem)
+                .partition()
+                .then(|| a.swap.partition.clone()),
         },
     }
 }

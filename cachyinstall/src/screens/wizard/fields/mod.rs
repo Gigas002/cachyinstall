@@ -3,7 +3,7 @@
 
 use libcachyinstall::answers::{
     AMD_PSTATE, Answers, Bootloader, Filesystem, KERNEL_MODULES, KERNELS, Layout, Member,
-    RootLogin, Secret, SwapMode, XDG_USER_DIRS, ZRAM_ALGORITHMS,
+    RootLogin, Secret, SwapMode, XDG_USER_DIRS, ZRAM_ALGORITHMS, ZSWAP_COMPRESSORS,
 };
 use libcachyinstall::bcachefs::{BLOCK_SIZE, CHECKSUM, COMPRESSION, STR_HASH};
 use libcachyinstall::mkfs::{
@@ -143,6 +143,10 @@ pub enum FieldId {
     SwapPartition,
     ZramSize,
     ZramAlgorithm,
+    ZswapCompressor,
+    ZswapMaxPool,
+    ZswapShrinker,
+    ZswapAccept,
     MemberLabel(usize),
     MemberDurability(usize),
     MemberFailureDomain(usize),
@@ -821,17 +825,45 @@ fn disk_fields(w: &Wizard, f: &mut Vec<Field>) {
 fn swap_fields(w: &Wizard, f: &mut Vec<Field>) {
     let a = &w.session.answers;
     let sw = &a.swap;
+    let mode = sw.mode(a.filesystem);
     f.push(heading("swap"));
     let modes: Vec<String> = SwapMode::ALL.iter().map(|m| m.name().to_owned()).collect();
     f.push(choice(
         FieldId::SwapKind,
         "Swap",
         modes,
-        sw.mode.name(),
-        "zram: compressed swap in RAM (CachyOS's default). zswap: compressed cache in front of a disk swap. No swap files on bcachefs.",
+        mode.name(),
+        "zswap: compressed cache in front of a disk swap (default: a swap file, or a partition on bcachefs and ZFS, which hold no swap files). zram: compressed swap in RAM (CachyOS's default).",
     ));
     let manual = matches!(a.disk, Layout::Manual { .. });
-    if sw.mode == SwapMode::Zram {
+    if mode.zswap() {
+        f.push(choice(
+            FieldId::ZswapCompressor,
+            "zswap compressor",
+            ZSWAP_COMPRESSORS.iter().map(|x| (*x).to_owned()).collect(),
+            &sw.zswap_compressor,
+            "zstd compresses best; lz4 is faster.",
+        ));
+        f.push(text(
+            FieldId::ZswapMaxPool,
+            "zswap max pool (%)",
+            &sw.zswap_max_pool_percent.to_string(),
+            "Share of RAM the compressed pool may take, 1-100 (kernel default 20).",
+        ));
+        f.push(toggle(
+            FieldId::ZswapShrinker,
+            "zswap shrinker",
+            sw.zswap_shrinker,
+            "Write cold pages from the pool out to the disk swap before the pool fills.",
+        ));
+        f.push(text(
+            FieldId::ZswapAccept,
+            "zswap accept threshold (%)",
+            &sw.zswap_accept_threshold_percent.to_string(),
+            "Once full, the pool takes pages again below this share of its maximum, 0-100 (kernel default 90).",
+        ));
+    }
+    if mode == SwapMode::Zram {
         f.push(text(
             FieldId::ZramSize,
             "zram size (MiB)",
@@ -845,7 +877,7 @@ fn swap_fields(w: &Wizard, f: &mut Vec<Field>) {
             &sw.zram_algorithm,
             "zstd compresses best; lz4 is faster.",
         ));
-    } else if sw.mode.partition() && manual {
+    } else if mode.partition() && manual {
         let parts: Vec<&Partition> = w
             .session
             .hardware
@@ -866,10 +898,10 @@ fn swap_fields(w: &Wizard, f: &mut Vec<Field>) {
             "Formatted as swap (mkswap).",
         ));
     }
-    if sw.mode == SwapMode::ZswapFile || (sw.mode.partition() && !manual) {
+    if mode == SwapMode::ZswapFile || (mode.partition() && !manual) {
         f.push(text(
             FieldId::SwapSize,
-            if sw.mode == SwapMode::ZswapFile {
+            if mode == SwapMode::ZswapFile {
                 "Swap file (MiB)"
             } else {
                 "Swap partition (MiB)"
@@ -1264,6 +1296,8 @@ pub fn text_value(w: &Wizard, id: FieldId) -> String {
         FieldId::JournalSize => a.journal_max_use.clone(),
         FieldId::SwapSize => a.swap.size_mib.to_string(),
         FieldId::ZramSize => a.swap.zram_size.clone(),
+        FieldId::ZswapMaxPool => a.swap.zswap_max_pool_percent.to_string(),
+        FieldId::ZswapAccept => a.swap.zswap_accept_threshold_percent.to_string(),
         FieldId::UserName => a.user.name.clone(),
         FieldId::FullName => a.user.full_name.clone(),
         FieldId::EnvVar(i) => a.environment.get(i).cloned().unwrap_or_default(),
@@ -1291,6 +1325,11 @@ fn member_mut(w: &mut Wizard, i: usize) -> Option<&mut Member> {
     }
 }
 
+/// `v` as a percentage, 0-100.
+fn percent(v: &str) -> Option<u8> {
+    v.trim().parse().ok().filter(|n| *n <= 100)
+}
+
 /// Stores an edited text (or secret). Returns an error message for unusable input.
 pub fn set_text(w: &mut Wizard, id: FieldId, v: String) -> Result<(), String> {
     let a = &mut w.session.answers;
@@ -1313,6 +1352,15 @@ pub fn set_text(w: &mut Wizard, id: FieldId, v: String) -> Result<(), String> {
                 .map_err(|_| format!("`{v}` is not a number of MiB"))?;
         }
         FieldId::ZramSize => a.swap.zram_size = v.trim().to_owned(),
+        FieldId::ZswapMaxPool => {
+            a.swap.zswap_max_pool_percent = percent(&v)
+                .filter(|n| *n >= 1)
+                .ok_or_else(|| format!("`{v}` is not a percentage from 1 to 100"))?;
+        }
+        FieldId::ZswapAccept => {
+            a.swap.zswap_accept_threshold_percent =
+                percent(&v).ok_or_else(|| format!("`{v}` is not a percentage from 0 to 100"))?;
+        }
         FieldId::BcLabel => a.bcachefs.fs_label = v.trim().to_owned(),
         FieldId::BcExtra => {
             a.bcachefs.extra_args = v.split_whitespace().map(str::to_owned).collect()
@@ -1464,8 +1512,9 @@ pub fn set_choice(w: &mut Wizard, id: FieldId, options: &[String], i: usize) {
         FieldId::Filesystem => {
             a.filesystem = Filesystem::ALL.get(i).copied().unwrap_or_default();
         }
-        FieldId::SwapKind => a.swap.mode = SwapMode::ALL.get(i).copied().unwrap_or_default(),
+        FieldId::SwapKind => a.swap.mode = SwapMode::ALL.get(i).copied(),
         FieldId::ZramAlgorithm => a.swap.zram_algorithm = value,
+        FieldId::ZswapCompressor => a.swap.zswap_compressor = value,
         FieldId::SwapPartition => {
             if let Some(p) = hw.disks.iter().flat_map(|d| &d.partitions).nth(i) {
                 a.swap.partition.clone_from(&p.path);
@@ -1561,6 +1610,7 @@ pub fn toggle_field(w: &mut Wizard, id: FieldId) {
     match id {
         FieldId::RankMirrors => a.rank_mirrors = !a.rank_mirrors,
         FieldId::Multilib => a.multilib = !a.multilib,
+        FieldId::ZswapShrinker => a.swap.zswap_shrinker = !a.swap.zswap_shrinker,
         FieldId::MitigationsOff => a.boot.mitigations_off = !a.boot.mitigations_off,
         FieldId::Ext4Journal => a.ext4.journal = !a.ext4.journal,
         FieldId::Ext4FastCommit => a.ext4.fast_commit = !a.ext4.fast_commit,
