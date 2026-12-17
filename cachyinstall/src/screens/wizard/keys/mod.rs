@@ -332,32 +332,6 @@ impl Wizard {
                 p.filter.clear();
                 p.item = 0;
             }
-            KeyCode::Char('a') if p.filter.is_empty() => {
-                let at = p.category;
-                if let Some(cat) = self.package_categories().get(at).cloned()
-                    && cat.choice == Choice::Many
-                    && cat.id != REQUIRED
-                {
-                    let refs: Vec<ItemRef> = cat
-                        .items
-                        .iter()
-                        .filter(|i| !i.locked)
-                        .map(|i| ItemRef::new(&cat.id, &i.id))
-                        .collect();
-                    let all = refs.iter().all(|r| self.selection.contains(r));
-                    for r in refs {
-                        if all {
-                            for d in self.session.catalog.dependents(&self.selection, &r) {
-                                self.selection.remove(&d);
-                            }
-                            self.selection.remove(&r);
-                        } else {
-                            self.selection.insert(r);
-                        }
-                    }
-                    self.selection = self.session.catalog.with_requirements(&self.selection);
-                }
-            }
             KeyCode::Char('d') => {
                 let c = &self.session.catalog;
                 self.selection = c.with_requirements(&c.defaults());

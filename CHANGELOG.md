@@ -16,6 +16,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Packages page: the `a` hotkey (all / none in a category) is gone
 - Theming: `qt6ct-kde` conflicts with `qt6ct` (picking one unpicks the other) instead of sitting under it, and the qt6ct config works with either
 - `aur-helper/paru-fork` is now a mutually exclusive peer of `aur-helper/paru` (built with `makepkg` before `paru_repos` and AUR packages); `paru-fork-git` was removed, and `gigas-aur` / `paru-config` work with either
 - `-git` and non-`-git` package pairs (and variant families like `alacritty`/`alacritty-kitty`/`alacritty-kitty-git`, `concord*`, `wayshot-ng*`, `ladybird*`, `bald`/`bald-bin`, `libreoffice-*`) now conflict cleanly, `alacritty-kitty` is no longer drawn as a sub-item of `alacritty`, and shared config items accept any variant

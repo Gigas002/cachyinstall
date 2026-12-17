@@ -352,32 +352,17 @@ fn aur_helpers_are_checkboxes_and_paru_is_preferred() {
 }
 
 #[test]
-fn all_none_and_defaults() {
+fn a_picks_nothing_and_d_restores_the_defaults() {
     let mut w = blank();
     w.go(Page::Packages);
-    let apps = w
+    w.packages.category = w
         .package_categories()
         .iter()
         .position(|c| c.id == "disk-usage")
         .unwrap();
-    w.packages.category = apps;
-    let n = w.package_categories()[apps].items.len();
+    let before = w.selection.clone();
     press(&mut w, KeyCode::Char('a'));
-    assert_eq!(
-        w.selection
-            .iter()
-            .filter(|r| r.category == "disk-usage")
-            .count(),
-        n
-    );
-    press(&mut w, KeyCode::Char('a'));
-    assert_eq!(
-        w.selection
-            .iter()
-            .filter(|r| r.category == "disk-usage")
-            .count(),
-        0
-    );
+    assert_eq!(w.selection, before);
     press(&mut w, KeyCode::Char('d'));
     assert_eq!(w.selection, w.session.catalog.defaults());
 }
@@ -1000,9 +985,8 @@ superseded_by = ["chwd"]
     let shown = screen(&w, 120, 60);
     assert!(shown.contains("[#] base"), "{shown}");
     assert!(shown.contains("└ hwinfo (superseded, Hardware)"), "{shown}");
-    // Can't be unpicked; 'a' leaves the selection alone.
+    // Can't be unpicked.
     w.toggle_item(&ItemRef::new(REQUIRED, "base"));
-    press(&mut w, KeyCode::Char('a'));
     assert!(w.selection.is_empty());
     // The superseded item can still be picked from there.
     w.packages.on_items = true;
@@ -1205,16 +1189,12 @@ fn locked_items_stay_picked() {
             .as_ref()
             .is_some_and(|(m, _)| m.contains("can't be unpicked"))
     );
-    // All/none leaves it alone.
     w.go(Page::Packages);
     w.packages.category = w
         .package_categories()
         .iter()
         .position(|c| c.id == "shells")
         .unwrap();
-    press(&mut w, KeyCode::Char('a'));
-    press(&mut w, KeyCode::Char('a'));
-    assert!(w.selection.contains(&bash));
     w.packages.on_items = true;
     w.packages.item = item_at(&w, "bash");
     assert!(screen(&w, 120, 40).contains("[#] bash always"));

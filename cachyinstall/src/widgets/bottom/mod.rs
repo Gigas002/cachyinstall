@@ -62,7 +62,7 @@ pub fn props(w: &Wizard) -> Props {
                 Some(Err(_)) => "q quit (the log is in the log file)  Up/Down scroll",
             },
             (Page::Packages, _) => {
-                "Left/Right panes  Space pick  / search  a all  d defaults  e extra  Tab next  F1 help"
+                "Left/Right panes  Space pick  / search  d defaults  e extra  Tab next  F1 help"
             }
             _ => {
                 "Up/Down move  Left/Right change  Enter edit  Tab next page  F2 save  F1 help  q quit"
