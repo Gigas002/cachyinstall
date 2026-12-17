@@ -19,8 +19,10 @@ per-package catalog picker.
   blocks, journal, fast commit; XFS block size, reflink, big timestamps, reverse mapping;
   btrfs compression, checksum, data and metadata profiles, node size; ZFS ashift,
   compression, record size, access times; plus extra `mkfs` arguments.
-- **Swap**: zram (CachyOS's default, size and compression editable), zswap in front of a
-  swap partition or a swap file (not on bcachefs), a plain swap partition, or none.
+- **Swap**: zswap in front of a swap file (the default) or a swap partition (the default
+  on bcachefs and ZFS, which hold no swap files), with its compressor, pool size,
+  shrinker and accept threshold editable; zram (CachyOS's default, size and compression
+  editable); a plain swap partition; or none.
 - **Bootloaders**: systemd-boot (default), Limine or GRUB. UEFI only.
 - **Kernels**: any number of the packaged CachyOS kernels, with prebuilt nvidia-open or
   ZFS module packages for each, and linux-cachyos-bcachefs (bcachefs built in) built

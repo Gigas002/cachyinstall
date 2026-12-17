@@ -317,8 +317,10 @@ pub const ZRAM_ALGORITHMS: &[&str] = &["zstd", "lz4", "lz4hc", "lzo-rle", "lzo",
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct Swap {
-    /// What kind.
-    pub mode: SwapMode,
+    /// What kind. Unset is the default: zswap + swap file, or zswap + swap partition on a
+    /// root filesystem that can't hold a swap file ([`Swap::mode`]).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mode: Option<SwapMode>,
     /// Size of the new swap partition (erase-disk layouts) or swap file, in MiB.
     pub size_mib: u64,
     /// The existing partition to format as swap (use-existing-partitions layouts).
@@ -327,18 +329,28 @@ pub struct Swap {
     pub zram_size: String,
     /// zram's compression algorithm.
     pub zram_algorithm: String,
+    /// zswap's compressor (`zswap.compressor`), one of [`ZSWAP_COMPRESSORS`].
+    pub zswap_compressor: String,
+    /// Share of RAM zswap's pool may take (`zswap.max_pool_percent`), 1-100.
+    pub zswap_max_pool_percent: u8,
+    /// Write cold pages from the pool out to the disk swap before it fills
+    /// (`zswap.shrinker_enabled`).
+    pub zswap_shrinker: bool,
+    /// After the pool filled, take pages again once it is below this share of its maximum
+    /// (`zswap.accept_threshold_percent`), 0-100.
+    pub zswap_accept_threshold_percent: u8,
 }
 
 /// Kinds of swap.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum SwapMode {
-    /// Compressed swap in RAM (zram-generator), CachyOS's default.
-    #[default]
+    /// Compressed swap in RAM (zram-generator), CachyOS's own default.
     Zram,
     /// zswap (compressed cache) in front of a swap partition.
     ZswapPartition,
-    /// zswap in front of a swap file (ext4 and XFS: bcachefs has no swap files).
+    /// zswap in front of a swap file (btrfs, ext4 and XFS: bcachefs and ZFS have no swap
+    /// files).
     ZswapFile,
     /// A plain swap partition.
     Partition,
@@ -378,33 +390,52 @@ impl SwapMode {
     }
 }
 
+/// Compressors zswap may use: those built into CachyOS's kernels (the pool starts
+/// before modules load).
+pub const ZSWAP_COMPRESSORS: &[&str] = &["zstd", "lz4", "lzo-rle", "lzo"];
+
 impl Default for Swap {
     fn default() -> Self {
         Self {
-            mode: SwapMode::Zram,
+            mode: None,
             size_mib: 8192,
             partition: String::new(),
             // What cachyos-settings' zram-generator.conf sets.
             zram_size: "ram".into(),
             zram_algorithm: "zstd".into(),
+            // CachyOS's kernel config defaults.
+            zswap_compressor: "zstd".into(),
+            zswap_max_pool_percent: 20,
+            zswap_shrinker: true,
+            zswap_accept_threshold_percent: 90,
         }
     }
 }
 
 impl Swap {
+    /// The kind of swap on root filesystem `fs`: the chosen one, else zswap + swap file,
+    /// or zswap + swap partition where `fs` can't hold a swap file.
+    pub fn mode(&self, fs: Filesystem) -> SwapMode {
+        self.mode.unwrap_or(if fs.holds_swap_file() {
+            SwapMode::ZswapFile
+        } else {
+            SwapMode::ZswapPartition
+        })
+    }
+
     /// MiB a new swap partition takes from the ESP disk (erase-disk layouts).
-    pub fn partition_mib(&self, layout: &Layout) -> u64 {
+    pub fn partition_mib(&self, fs: Filesystem, layout: &Layout) -> u64 {
         match layout {
-            Layout::Wipe { .. } if self.mode.partition() => self.size_mib,
+            Layout::Wipe { .. } if self.mode(fs).partition() => self.size_mib,
             _ => 0,
         }
     }
 
     /// `/etc/systemd/zram-generator.conf`, when it differs from cachyos-settings' file
     /// (which it replaces): CachyOS's own settings write nothing, other modes turn zram off.
-    pub fn zram_conf(&self) -> Option<String> {
+    pub fn zram_conf(&self, fs: Filesystem) -> Option<String> {
         let d = Self::default();
-        match self.mode {
+        match self.mode(fs) {
             SwapMode::Zram
                 if self.zram_size == d.zram_size && self.zram_algorithm == d.zram_algorithm =>
             {
@@ -418,31 +449,52 @@ impl Swap {
         }
     }
 
-    /// Kernel parameters for zswap: on with zstd, or off (with zram, and a plain swap
-    /// partition).
-    pub fn kernel_params(&self) -> &'static str {
-        match self.mode {
-            m if m.zswap() => "zswap.enabled=1 zswap.compressor=zstd",
+    /// Kernel parameters for zswap: on with its settings, or off (with zram, and a plain
+    /// swap partition).
+    pub fn kernel_params(&self, fs: Filesystem) -> String {
+        match self.mode(fs) {
+            m if m.zswap() => format!(
+                "zswap.enabled=1 zswap.compressor={} zswap.max_pool_percent={} zswap.shrinker_enabled={} zswap.accept_threshold_percent={}",
+                self.zswap_compressor,
+                self.zswap_max_pool_percent,
+                if self.zswap_shrinker { "Y" } else { "N" },
+                self.zswap_accept_threshold_percent
+            ),
             // zram and zswap would compress the same pages twice.
-            SwapMode::Partition | SwapMode::Zram => "zswap.enabled=0",
-            _ => "",
+            SwapMode::Partition | SwapMode::Zram => "zswap.enabled=0".into(),
+            _ => String::new(),
         }
     }
 
     fn problems(&self, fs: Filesystem, layout: &Layout, hw: &Hardware, p: &mut Vec<String>) {
-        if self.mode == SwapMode::ZswapFile && matches!(fs, Filesystem::Bcachefs | Filesystem::Zfs)
-        {
+        let mode = self.mode(fs);
+        if mode == SwapMode::ZswapFile && !fs.holds_swap_file() {
             p.push(format!(
                 "{} can't hold a swap file: pick zswap + swap partition, or btrfs/ext4/XFS",
                 fs.name()
             ));
         }
-        let sized = self.mode == SwapMode::ZswapFile
-            || (self.mode.partition() && matches!(layout, Layout::Wipe { .. }));
+        let sized = mode == SwapMode::ZswapFile
+            || (mode.partition() && matches!(layout, Layout::Wipe { .. }));
         if sized && !(256..=1 << 20).contains(&self.size_mib) {
             p.push("swap size must be 256 MiB to 1 TiB".into());
         }
-        if self.mode == SwapMode::Zram {
+        if mode.zswap() {
+            if !ZSWAP_COMPRESSORS.contains(&self.zswap_compressor.as_str()) {
+                p.push(format!(
+                    "unknown zswap compressor `{}` ({})",
+                    self.zswap_compressor,
+                    ZSWAP_COMPRESSORS.join(", ")
+                ));
+            }
+            if !(1..=100).contains(&self.zswap_max_pool_percent) {
+                p.push("zswap max pool must be 1 to 100 percent".into());
+            }
+            if self.zswap_accept_threshold_percent > 100 {
+                p.push("zswap accept threshold must be 0 to 100 percent".into());
+            }
+        }
+        if mode == SwapMode::Zram {
             if !ZRAM_ALGORITHMS.contains(&self.zram_algorithm.as_str()) {
                 p.push(format!("unknown zram algorithm `{}`", self.zram_algorithm));
             }
@@ -459,7 +511,7 @@ impl Swap {
             }
         }
         if let Layout::Manual { esp, root, .. } = layout
-            && self.mode.partition()
+            && mode.partition()
         {
             match hw.partition(&self.partition) {
                 None if self.partition.is_empty() => p.push("pick the swap partition".into()),
@@ -896,6 +948,11 @@ impl Filesystem {
             Self::Zfs => "zfs",
         }
     }
+
+    /// Whether it can hold a swap file (bcachefs and ZFS can't).
+    pub fn holds_swap_file(self) -> bool {
+        !matches!(self, Self::Bcachefs | Self::Zfs)
+    }
 }
 
 /// Bootloader.
@@ -1267,7 +1324,9 @@ impl Answers {
                             let need = esp_size_mib
                                 .checked_add(MIN_ROOT_MIB)
                                 .and_then(|mib| {
-                                    mib.checked_add(self.swap.partition_mib(&self.disk))
+                                    mib.checked_add(
+                                        self.swap.partition_mib(self.filesystem, &self.disk),
+                                    )
                                 })
                                 .and_then(|mib| mib.checked_mul(1 << 20));
                             if m.device == disk.device && need.is_none_or(|n| d.size < n) {

@@ -18,7 +18,7 @@ fn bcachefs_hooks_use_udev_and_the_bcachefs_hook() {
 #[test]
 fn kernel_params_add_splash_once() {
     let mut a = Answers::default();
-    a.swap.mode = SwapMode::None;
+    a.swap.mode = Some(SwapMode::None);
     let intel = CpuVendor::Intel;
     assert_eq!(
         kernel_params(&a, intel, false),
@@ -35,7 +35,8 @@ fn kernel_params_add_splash_once() {
 #[test]
 fn kernel_params_for_amd_mitigations_and_zram() {
     let mut a = Answers::default();
-    // zram (the default swap) turns zswap off; AMD CPUs get amd_pstate=guided.
+    a.swap.mode = Some(SwapMode::Zram);
+    // zram turns zswap off; AMD CPUs get amd_pstate=guided.
     assert_eq!(
         kernel_params(&a, CpuVendor::Amd, false),
         "nowatchdog quiet pcie_aspm=off zswap.enabled=0 amd_pstate=guided"
@@ -50,6 +51,17 @@ fn kernel_params_for_amd_mitigations_and_zram() {
     assert_eq!(
         kernel_params(&a, CpuVendor::Amd, false),
         "amd_pstate=active zswap.enabled=0 mitigations=off"
+    );
+}
+
+#[test]
+fn kernel_params_turn_on_zswap_by_default() {
+    let mut a = Answers::default();
+    a.swap.zswap_compressor = "lz4".into();
+    a.swap.zswap_shrinker = false;
+    assert_eq!(
+        kernel_params(&a, CpuVendor::Intel, false),
+        "nowatchdog quiet pcie_aspm=off zswap.enabled=1 zswap.compressor=lz4 zswap.max_pool_percent=20 zswap.shrinker_enabled=N zswap.accept_threshold_percent=90"
     );
 }
 

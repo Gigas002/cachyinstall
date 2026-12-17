@@ -186,7 +186,7 @@ modules exist only for `-rc` and aren't offered. **Rejected**: listing module pa
 as kernels (they aren't), and building the bcachefs kernel before the bootloader (an
 hour inside pacstrap with nothing to fall back on).
 
-## 2026-12-01 Swap choices
+## 2026-12-01 Swap choices (default changed 2026-12-17)
 
 **Context**: the user wants swap configurable (zram, zswap...). **Decision** (user): one
 choice of zram (default), zswap + swap partition, zswap + swap file, swap partition, none.
@@ -483,3 +483,19 @@ wayfreeze other tools) requires `aur-helper/gigas-aur`; a test lists them. **Why
 unpicked gigas-aur repo otherwise means a failed build, or a different program under the
 same name. **Checked**: names against the AUR RPC on 2026-12-15, and every `pkgbuilds`
 path against a gigas-aur checkout.
+
+---
+
+## 2026-12-17 zswap + swap file by default, and zswap's settings
+
+**Decision** (the user, through the QA selector): the default swap is zswap + swap file;
+on a root that can't hold one (bcachefs, ZFS) it is zswap + swap partition. The answers'
+`swap.mode` is optional: unset means that default, resolved against the filesystem
+(`Swap::mode`), so changing the filesystem moves the default along and an answers file
+without a mode stays valid on every filesystem. zswap's compressor, `max_pool_percent`,
+`shrinker_enabled` and `accept_threshold_percent` are editable and always written to the
+kernel command line, with CachyOS's kernel defaults (zstd, 20, Y, 90). **Chosen** (mine):
+the compressors offered are the ones built into CachyOS's kernels (zstd, lz4, lzo-rle,
+lzo): zswap starts before modules load, and lz4hc, 842 and deflate are modules there.
+**Alternatives**: a fixed default that the Summary flags on bcachefs (an invalid default
+install); changing the default filesystem.

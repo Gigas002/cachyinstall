@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use libcachyinstall::answers::{Answers, Layout};
+use libcachyinstall::answers::{Answers, Filesystem, Layout, SwapMode};
 use libcachyinstall::catalog::{Catalog, ItemRef};
 use libcachyinstall::hardware::Hardware;
 use libcachyinstall::plan::Context;
@@ -760,7 +760,40 @@ fn kernels_are_checkboxes_with_module_packages_and_source_builds() {
 fn swap_fields_follow_the_kind() {
     let mut w = blank();
     w.go(Page::Filesystem);
+    // The default on bcachefs, which holds no swap file; a file on ext4.
+    assert_eq!(value(&w, FieldId::SwapKind), "zswap + swap partition");
+    w.session.answers.filesystem = Filesystem::Ext4;
+    assert_eq!(value(&w, FieldId::SwapKind), "zswap + swap file");
+    assert_eq!(value(&w, FieldId::ZswapCompressor), "zstd");
+    assert_eq!(value(&w, FieldId::ZswapMaxPool), "20");
+    assert_eq!(value(&w, FieldId::ZswapShrinker), "[x]");
+    assert_eq!(value(&w, FieldId::ZswapAccept), "90");
+    assert!(!w.fields().iter().any(|f| f.id == FieldId::ZramSize));
+    focus(&mut w, FieldId::ZswapCompressor);
+    press(&mut w, KeyCode::Right);
+    assert_eq!(w.session.answers.swap.zswap_compressor, "lz4");
+    focus(&mut w, FieldId::ZswapShrinker);
+    press(&mut w, KeyCode::Char(' '));
+    assert!(!w.session.answers.swap.zswap_shrinker);
+    focus(&mut w, FieldId::ZswapMaxPool);
+    press(&mut w, KeyCode::Enter);
+    press_ctrl_u_and_type(&mut w, "0");
+    assert!(
+        w.status
+            .as_ref()
+            .is_some_and(|(m, err)| *err && m.contains("1 to 100"))
+    );
+    press(&mut w, KeyCode::Enter);
+    press_ctrl_u_and_type(&mut w, "35");
+    assert_eq!(w.session.answers.swap.zswap_max_pool_percent, 35);
+    focus(&mut w, FieldId::ZswapAccept);
+    press(&mut w, KeyCode::Enter);
+    press_ctrl_u_and_type(&mut w, "80");
+    assert_eq!(w.session.answers.swap.zswap_accept_threshold_percent, 80);
+    // zram has its own fields.
+    w.session.answers.swap.mode = Some(SwapMode::Zram);
     assert_eq!(value(&w, FieldId::ZramSize), "ram");
+    assert!(!w.fields().iter().any(|f| f.id == FieldId::ZswapCompressor));
     focus(&mut w, FieldId::SwapKind);
     press(&mut w, KeyCode::Right);
     assert_eq!(value(&w, FieldId::SwapKind), "zswap + swap partition");

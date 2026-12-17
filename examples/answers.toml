@@ -130,12 +130,17 @@ pictures = "images"
 videos = "videos"
 
 [swap]
-# zram (CachyOS's default) | zswap-partition | zswap-file (btrfs/ext4/xfs) | partition | none
-mode = "zram"
-zram_size = "ram"           # zram-generator expression of ram (MiB): "ram / 2", "min(ram, 8192)"
-zram_algorithm = "zstd"     # zstd | lz4 | lz4hc | lzo-rle | lzo | 842
+# zswap-file (btrfs/ext4/xfs) | zswap-partition | zram (CachyOS's default) | partition | none
+# Unset: zswap-file, or zswap-partition where the root can't hold a swap file (bcachefs, zfs).
+# mode = "zswap-file"
 size_mib = 8192             # new swap partition (erase-disk) or /swapfile
 partition = ""              # existing partition formatted as swap (use-existing-partitions)
+zswap_compressor = "zstd"   # zstd | lz4 | lzo-rle | lzo
+zswap_max_pool_percent = 20 # share of RAM the compressed pool may take, 1-100
+zswap_shrinker = true       # write cold pages out to the disk swap before the pool fills
+zswap_accept_threshold_percent = 90   # once full, take pages again below this share, 0-100
+zram_size = "ram"           # zram-generator expression of ram (MiB): "ram / 2", "min(ram, 8192)"
+zram_algorithm = "zstd"     # zstd | lz4 | lz4hc | lzo-rle | lzo | 842
 
 [boot]
 loader = "systemd-boot"   # systemd-boot | limine | grub

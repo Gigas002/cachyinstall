@@ -16,6 +16,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Swap defaults to zswap + swap file (zswap + swap partition on bcachefs and ZFS, which hold no swap files) instead of zram; zswap's compressor, max pool percent, shrinker and accept threshold are editable on the Filesystem page and in answers files (`zswap_*`)
 - Packages page: the `a` hotkey (all / none in a category) is gone
 - Theming: `qt6ct-kde` conflicts with `qt6ct` (picking one unpicks the other) instead of sitting under it, and the qt6ct config works with either
 - `aur-helper/paru-fork` is now a mutually exclusive peer of `aur-helper/paru` (built with `makepkg` before `paru_repos` and AUR packages); `paru-fork-git` was removed, and `gigas-aur` / `paru-config` work with either

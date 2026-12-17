@@ -323,13 +323,27 @@ fn home_dirs() {
 #[test]
 fn swap_problems() {
     let mut a = valid();
-    a.swap.mode = SwapMode::ZswapFile;
+    a.swap.mode = Some(SwapMode::ZswapFile);
     has(&problems(&a), "bcachefs can't hold a swap file");
     a.filesystem = Filesystem::Ext4;
     assert_eq!(problems(&a), Vec::<String>::new());
+    a.swap.zswap_compressor = "gzip".into();
+    a.swap.zswap_max_pool_percent = 0;
+    a.swap.zswap_accept_threshold_percent = 101;
+    let p = problems(&a);
+    has(&p, "unknown zswap compressor `gzip`");
+    has(&p, "zswap max pool must be 1 to 100 percent");
+    has(&p, "zswap accept threshold must be 0 to 100 percent");
+    a.swap = Swap {
+        mode: Some(SwapMode::ZswapFile),
+        ..Swap::default()
+    };
     a.swap.size_mib = 10;
     has(&problems(&a), "swap size must be 256 MiB to 1 TiB");
-    a.swap = Swap::default();
+    a.swap = Swap {
+        mode: Some(SwapMode::Zram),
+        ..Swap::default()
+    };
     a.swap.zram_algorithm = "gzip".into();
     a.swap.zram_size = "ram; rm".into();
     let p = problems(&a);
@@ -337,7 +351,7 @@ fn swap_problems() {
     has(&p, "zram size `ram; rm`");
     // The swap partition takes room from the root disk: /dev/sda is 500 GiB.
     a.swap = Swap {
-        mode: SwapMode::Partition,
+        mode: Some(SwapMode::Partition),
         size_mib: 495 << 10,
         ..Swap::default()
     };
@@ -356,23 +370,63 @@ fn swap_problems() {
 }
 
 #[test]
+fn default_swap_is_zswap_with_a_file_where_the_filesystem_holds_one() {
+    let s = Swap::default();
+    assert_eq!(s.mode(Filesystem::Ext4), SwapMode::ZswapFile);
+    assert_eq!(s.mode(Filesystem::Btrfs), SwapMode::ZswapFile);
+    assert_eq!(s.mode(Filesystem::Bcachefs), SwapMode::ZswapPartition);
+    assert_eq!(s.mode(Filesystem::Zfs), SwapMode::ZswapPartition);
+    // The default is valid on every filesystem.
+    for fs in Filesystem::ALL {
+        let a = Answers {
+            filesystem: fs,
+            ..valid()
+        };
+        let p: Vec<String> = problems(&a)
+            .into_iter()
+            .filter(|p| p.contains("swap"))
+            .collect();
+        assert_eq!(p, Vec::<String>::new(), "{fs:?}");
+    }
+    // An unset mode isn't written to answers files, and reads back unset.
+    let t = toml::to_string(&Answers::default()).unwrap();
+    let swap = t
+        .split("[swap]\n")
+        .nth(1)
+        .unwrap()
+        .split("\n[")
+        .next()
+        .unwrap();
+    assert!(!swap.contains("mode ="), "{swap}");
+    assert!(swap.contains("zswap_compressor = \"zstd\""), "{swap}");
+    assert_eq!(toml::from_str::<Answers>(&t).unwrap().swap.mode, None);
+}
+
+#[test]
 fn zram_conf_and_zswap_params() {
-    let mut s = Swap::default();
+    let fs = Filesystem::Ext4;
+    let mut s = Swap {
+        mode: Some(SwapMode::Zram),
+        ..Swap::default()
+    };
     // CachyOS's own file stays.
-    assert_eq!(s.zram_conf(), None);
-    assert_eq!(s.kernel_params(), "zswap.enabled=0");
+    assert_eq!(s.zram_conf(fs), None);
+    assert_eq!(s.kernel_params(fs), "zswap.enabled=0");
     s.zram_size = "min(ram, 8192)".into();
     s.zram_algorithm = "lz4".into();
-    let c = s.zram_conf().unwrap();
+    let c = s.zram_conf(fs).unwrap();
     assert!(
         c.contains("[zram0]\ncompression-algorithm = lz4\nzram-size = min(ram, 8192)\n"),
         "{c}"
     );
-    s.mode = SwapMode::ZswapPartition;
-    assert!(!s.zram_conf().unwrap().contains("[zram0]"));
-    assert_eq!(s.kernel_params(), "zswap.enabled=1 zswap.compressor=zstd");
-    s.mode = SwapMode::Partition;
-    assert_eq!(s.kernel_params(), "zswap.enabled=0");
+    s.mode = Some(SwapMode::ZswapPartition);
+    assert!(!s.zram_conf(fs).unwrap().contains("[zram0]"));
+    assert_eq!(
+        s.kernel_params(fs),
+        "zswap.enabled=1 zswap.compressor=zstd zswap.max_pool_percent=20 zswap.shrinker_enabled=Y zswap.accept_threshold_percent=90"
+    );
+    s.mode = Some(SwapMode::Partition);
+    assert_eq!(s.kernel_params(fs), "zswap.enabled=0");
     let t = toml::to_string(&Answers { swap: s, ..valid() }).unwrap();
     assert!(t.contains("mode = \"partition\""), "{t}");
 }
