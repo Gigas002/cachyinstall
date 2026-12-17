@@ -6,11 +6,21 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- AI category: removed obsolete `gemini-cli`, displayed `openai-codex` as `codex (openai-codex)`, and added `comfyui` (AUR), `airi` (`airi-bin`, AUR), and local STT/TTS items (`whisper-cpp`, `piper-tts`, `espeak-ng`)
+- Per-program configs: `editors/mitos-config`, `desktop-utils/waysip-config`, separate `file-managers/yazi-plugins` (`package.toml` + `ya pkg install`) alongside `file-managers/yazi-config`, and per-component Hyprland configs (`hyprpaper-config`, `hyprlock-config`, `hypridle-config`, `hyprland-qt-support-config`, `xdg-desktop-portal-hyprland-config`)
+- Catalog items now support symmetric `conflicts` (mutually exclusive peers; the TUI swaps them on toggle and shows conflicts in details, while answer validation rejects selecting both) and `requires_any` (alternative requirement groups, so a config item works with either the release or `-git` variant); PKGBUILD-based AUR helpers build via `makepkg` before `paru_repos` and AUR packages
+
 - The Gigas002 paru fork as an add-on under paru: `aur-helper/paru-fork` and `paru-fork-git`, built from gigas-aur's `private/paru` and `private/paru-git` over CachyOS's paru (off by default); paru now builds PKGBUILDs with `--useask` so a conflicting build (paru-git) replaces the installed package
 - An "AI" category: coding agents (claude-code, on by default and moved from Devtools; opencode, openai-codex, gemini-cli, antigravity-cli) and local models (ollama with its service and its CUDA, ROCm and Vulkan backends under it, llama-cpp, python-huggingface-hub)
 - bcachefs 1.40 format options: `journal_replicas` (Filesystem page, `[bcachefs] journal_replicas`) and a failure domain per device (`failure_domain` on disk members), passed to `bcachefs format` only when set
 
 ### Changed
+
+- `aur-helper/paru-fork` is now a mutually exclusive peer of `aur-helper/paru` (built with `makepkg` before `paru_repos` and AUR packages); `paru-fork-git` was removed, and `gigas-aur` / `paru-config` work with either
+- `-git` and non-`-git` package pairs (and variant families like `alacritty`/`alacritty-kitty`/`alacritty-kitty-git`, `concord*`, `wayshot-ng*`, `ladybird*`, `bald`/`bald-bin`, `libreoffice-*`) now conflict cleanly, `alacritty-kitty` is no longer drawn as a sub-item of `alacritty`, and shared config items accept any variant
+- Moved `makepkg-config` from Devtools to Package management (`packaging/makepkg-config`)
+- Locale page: `LC_ALL` displays `none` (instead of `same as language`) when unset, since setting `LC_ALL` overrides every other locale category
+- Summary page: problems are pinned at the top above the facts (so long package lists never clip them), facts scroll with `PgUp`/`PgDn`/`J`/`K`, and activating Install or View plan while problems exist opens a popup listing them
 
 - gigas-aur packages that aren't on the AUR, or whose AUR namesake is another program (mitos, concord-git, thorium-browser-bin, waycast, wayfreeze), require the gigas-aur PKGBUILD repos: picking one picks them, and unpicking the repos unpicks them, instead of a failed or wrong build
 - Packages that moved in gigas-aur go by their current names through paru: mitos, tgrs and tgrs-git (were PKGBUILDs in `private/`), concord (was concord-client), dwproton-bin (was dwproton-slim-bin); the bcachefs kernels build from `aur/`. New: mitos-git, concord-git, concord-streaming(-git), carboxyl, steam-frozen, ladybird and ladybird-git (next to ladybird-bin), and gigas-aur's thorium-browser-bin next to the AUR's Thorium builds

@@ -363,6 +363,9 @@ impl Builder<'_> {
         steps.push(self.initramfs());
         steps.push(self.bootloader());
         steps.push(self.services());
+        if let Some(step) = self.aur_helper_pkgbuilds() {
+            steps.push(step);
+        }
         if let Some(step) = self.paru_repos() {
             steps.push(step);
         }
@@ -883,6 +886,7 @@ impl Builder<'_> {
             }
         }
         let clones = !self.r.pkgbuilds.is_empty()
+            || !self.r.aur_helper_pkgbuilds.is_empty()
             || !self.r.dotfiles.is_empty()
             || (self.r.aur_helper == Some(AurHelper::Paru) && !self.r.paru_repos.is_empty());
         if clones && !pkgs.iter().any(|p| p == "git") {
@@ -1083,6 +1087,59 @@ impl Builder<'_> {
         }
     }
 
+    /// Builds PKGBUILDs that provide the AUR helper itself (e.g. a paru fork) using
+    /// `makepkg --syncdeps --install` before `paru_repos` and AUR packages run.
+    fn aur_helper_pkgbuilds(&self) -> Option<Step> {
+        let r = self.r;
+        if r.aur_helper_pkgbuilds.is_empty() {
+            return None;
+        }
+        let user = &self.a.user.name;
+        let sudoers = self.t("/etc/sudoers.d/99-cachyinstall-build");
+        let mut actions = vec![Action::Write {
+            path: sudoers.clone(),
+            content: Content::Text(format!("{user} ALL=(ALL) NOPASSWD: ALL\n")),
+            mode: 0o440,
+        }];
+        let mut cloned: Vec<&str> = Vec::new();
+        for p in &r.aur_helper_pkgbuilds {
+            let dir = self.clone_dir(&p.repo);
+            if !cloned.contains(&p.repo.as_str()) {
+                cloned.push(&p.repo);
+                actions.push(optional(retry(
+                    as_user(
+                        chroot(vec![
+                            "git".into(),
+                            "clone".into(),
+                            "--depth".into(),
+                            "1".into(),
+                            p.repo.clone(),
+                            dir.clone(),
+                        ]),
+                        user,
+                    ),
+                    2,
+                )));
+            }
+            let pkgdir = format!("{dir}/{}", p.path);
+            let argv = vec![
+                "env".into(),
+                "-C".into(),
+                pkgdir,
+                "makepkg".into(),
+                "--syncdeps".into(),
+                "--install".into(),
+                "--noconfirm".into(),
+            ];
+            actions.push(optional(as_user(chroot(argv), user)));
+        }
+        actions.push(Action::Remove { path: sudoers });
+        Some(Step {
+            title: "Build AUR helper".into(),
+            actions,
+        })
+    }
+
     fn aur(&self) -> Option<Step> {
         let r = self.r;
         if r.aur.is_empty() && r.pkgbuilds.is_empty() {
@@ -1116,7 +1173,11 @@ impl Builder<'_> {
             argv.extend(r.aur.iter().cloned());
             actions.push(optional(retry(as_user(chroot(argv), user), 1)));
         }
-        let mut cloned: Vec<&str> = Vec::new();
+        let mut cloned: Vec<&str> = r
+            .aur_helper_pkgbuilds
+            .iter()
+            .map(|p| p.repo.as_str())
+            .collect();
         for p in &r.pkgbuilds {
             let dir = self.clone_dir(&p.repo);
             if !cloned.contains(&p.repo.as_str()) {
@@ -1182,7 +1243,9 @@ impl Builder<'_> {
         let dir = self.clone_dir(repo);
         let mut actions = Vec::new();
         // The AUR step already cloned it when PKGBUILDs come from the same repository.
-        if !r.pkgbuilds.iter().any(|p| p.repo == *repo) {
+        if !r.pkgbuilds.iter().any(|p| p.repo == *repo)
+            && !r.aur_helper_pkgbuilds.iter().any(|p| p.repo == *repo)
+        {
             actions.push(optional(retry(
                 as_user(
                     chroot(vec![

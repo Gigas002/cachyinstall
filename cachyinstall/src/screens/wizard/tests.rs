@@ -419,7 +419,11 @@ fn install_needs_the_problems_fixed() {
     w.go(Page::Summary);
     focus(&mut w, FieldId::Install);
     press(&mut w, KeyCode::Enter);
-    assert!(w.popup.is_none());
+    let Some(Popup::Text { title, lines, .. }) = &w.popup else {
+        panic!("expected problems popup, got {:?}", w.popup);
+    };
+    assert!(title.contains("problem(s) to fix first"), "{title}");
+    assert!(!lines.is_empty());
     assert!(
         w.status
             .as_ref()
@@ -1347,4 +1351,44 @@ fn locale_page_sets_individual_lc_fields() {
     // Resetting to index 0 clears the override.
     super::fields::set_choice(&mut w, lc_time.id, options, 0);
     assert_eq!(w.session.answers.locale.lc_time, "");
+
+    // LC_ALL defaults to "none" (not "same as language") because setting it overrides all LC_*.
+    let lc_all = fields
+        .iter()
+        .find(|f| f.label == "LC_ALL")
+        .expect("LC_ALL field present");
+    let super::fields::Kind::Choice {
+        options: all_opts,
+        current,
+    } = &lc_all.kind
+    else {
+        panic!("LC_ALL must be a choice");
+    };
+    assert_eq!(all_opts[0], "none");
+    assert_eq!(*current, 0);
+}
+
+#[test]
+fn conflicting_items_auto_swap_and_keep_shared_config() {
+    let mut w = blank();
+    let alacritty = ItemRef::new("terminals", "alacritty");
+    let kitty = ItemRef::new("terminals", "alacritty-kitty");
+    let cfg = ItemRef::new("terminals", "alacritty-config");
+
+    w.toggle_item(&cfg);
+    assert!(w.selection.contains(&cfg));
+    assert!(w.selection.contains(&alacritty));
+
+    // Toggling alacritty-kitty replaces alacritty while keeping alacritty-config.
+    w.toggle_item(&kitty);
+    assert!(w.selection.contains(&kitty));
+    assert!(!w.selection.contains(&alacritty));
+    assert!(w.selection.contains(&cfg));
+    assert!(
+        w.status
+            .as_ref()
+            .is_some_and(|(m, err)| !*err && m.contains("replaced alacritty with alacritty-kitty")),
+        "{:?}",
+        w.status
+    );
 }

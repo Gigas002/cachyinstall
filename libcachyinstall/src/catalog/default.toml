@@ -30,7 +30,7 @@ selected = true
 id = "gigas-aur"
 name = "gigas-aur PKGBUILD repos"
 description = "Register Gigas002/gigas-aur (aur and private) in paru.conf and sync with paru -Sy --pkgbuilds"
-requires = ["aur-helper/paru"]
+requires_any = [["aur-helper/paru", "aur-helper/paru-fork"]]
 paru_repos = [
     { name = "gigas-aur", url = "https://github.com/Gigas002/gigas-aur.git", path = "aur", skip_review = true },
     { name = "gigas-private", url = "https://github.com/Gigas002/gigas-aur.git", path = "private", skip_review = true },
@@ -39,31 +39,24 @@ why = "On: adds Gigas002's vetted aur/ and private/ PKGBUILD repositories to par
 selected = true
 
 [[category.item]]
-id = "paru-fork"
-name = "paru (Gigas002 fork)"
-description = "Gigas002/paru: paru with rustls and a pinned aur-depends fork, built from gigas-aur's private/paru over CachyOS's paru"
-requires = ["aur-helper/paru"]
-pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/paru" }]
-why = "Off: replaces the repository's paru after the install; a newer CachyOS paru replaces it again on update"
-
-[[category.item]]
-id = "paru-fork-git"
-name = "paru-git (Gigas002 fork)"
-description = "Gigas002/paru from its git master, built from gigas-aur's private/paru-git; replaces (conflicts with) paru"
-requires = ["aur-helper/paru"]
-pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/paru-git" }]
-why = "Off: git build of the paru fork; follows master, updated with paru's devel checks"
-
-[[category.item]]
 id = "paru-config"
 name = "paru config"
 description = "paru.conf from software-and-services"
-requires = ["aur-helper/paru"]
+requires_any = [["aur-helper/paru", "aur-helper/paru-fork"]]
 dotfiles = ["HOME/.config/paru"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 rewrite = [
     { file = "HOME/.config/paru/paru.conf", from = "/home/gigas/documents/repos/", to = "{home}/{repos}/" },
 ]
+
+[[category.item]]
+id = "paru-fork"
+name = "paru (Gigas002 fork)"
+description = "Gigas002/paru: paru with rustls and a pinned aur-depends fork, built from gigas-aur's private/paru"
+aur_helper = "paru"
+conflicts = ["aur-helper/paru"]
+pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/paru" }]
+why = "Off: builds Gigas002's paru fork instead of CachyOS's repository paru"
 
 [[category.item]]
 id = "yay"
@@ -391,6 +384,7 @@ id = "netman-git"
 description = "TUI applet analogue of network-manager-applet (git)"
 aur = ["netman-git"]
 why = "Off: git build of netman"
+conflicts = ["network/netman"]
 
 [[category.item]]
 id = "networkmanager"
@@ -526,6 +520,16 @@ id = "downgrade"
 description = "Bash script for downgrading one or more packages to a version in your cache or the A.L.A."
 selected = true
 why = "On: goes back to an older package version when an update breaks something"
+
+[[category.item]]
+id = "makepkg-config"
+name = "makepkg config"
+description = "Config from software-and-services"
+dotfiles = ["HOME/.config/pacman/makepkg.conf"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+rewrite = [
+    { file = "HOME/.config/pacman/makepkg.conf", from = "PACKAGER=\"gigas002 <gigas002@pm.me>\"", to = "#PACKAGER=\"{full_name} <your e-mail>\"", others = true },
+]
 
 [[category.item]]
 id = "pacman-contrib"
@@ -726,6 +730,7 @@ id = "pavuc-git"
 description = "A pavucontrol analogue TUI built with ratatui (git)"
 aur = ["pavuc-git"]
 why = "Off: git build of pavuc"
+conflicts = ["audio/pavuc"]
 
 [[category.item]]
 id = "pavucontrol"
@@ -911,7 +916,7 @@ why = "Off: script-driven portals (a terminal file picker among them) instead of
 id = "xdg-desktop-portal-gigas-config"
 name = "xdg-desktop-portal-gigas config"
 description = "config.toml and the portal scripts (file chooser in yazi, screenshots, screencast, notifications...) from software-and-services"
-requires = ["portals/xdg-desktop-portal-gigas"]
+requires_any = [["portals/xdg-desktop-portal-gigas", "portals/xdg-desktop-portal-gigas-git"]]
 dotfiles = ["HOME/.config/xdg-desktop-portal-gigas"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
@@ -921,6 +926,7 @@ description = "Modular, script-driven xdg-desktop-portal backend in Rust (git)"
 aur = ["xdg-desktop-portal-gigas-git"]
 requires = ["aur-helper/gigas-aur"]
 why = "Off: git build of xdg-desktop-portal-gigas"
+conflicts = ["portals/xdg-desktop-portal-gigas"]
 
 [[category.item]]
 id = "xdg-desktop-portal-gnome"
@@ -936,6 +942,14 @@ why = "Off: the fallback backend (file picker, settings) for most desktops"
 id = "xdg-desktop-portal-hyprland"
 description = "xdg-desktop-portal backend for Hyprland (screen sharing, global shortcuts)"
 why = "Off: only with Hyprland"
+
+[[category.item]]
+id = "xdg-desktop-portal-hyprland-config"
+name = "xdg-desktop-portal-hyprland config"
+description = "xdph.conf from software-and-services"
+requires = ["portals/xdg-desktop-portal-hyprland"]
+dotfiles = ["HOME/.config/hypr/xdph.conf"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "xdg-desktop-portal-kde"
@@ -1098,9 +1112,28 @@ why = "Off: optional; pick it when wanted"
 [[category.item]]
 id = "hyprland-config"
 name = "hyprland config"
-description = "hypr configs from software-and-services (Hyprland, hypridle, hyprlock, hyprpaper, portals): tune monitors and input for this machine"
+description = "Hyprland compositor config, session target and portal settings from software-and-services: tune monitors and input for this machine"
 requires = ["hyprland/hyprland"]
-dotfiles = ["HOME/.config/hypr", "HOME/.config/systemd/user/hyprland-session.target", "HOME/.config/xdg-desktop-portal/hyprland-portals.conf"]
+dotfiles = [
+    "HOME/.config/hypr/hyprland.lua",
+    "HOME/.config/hypr/animations.lua",
+    "HOME/.config/hypr/autostart.lua",
+    "HOME/.config/hypr/env.lua",
+    "HOME/.config/hypr/font.lua",
+    "HOME/.config/hypr/helpers.lua",
+    "HOME/.config/hypr/input.lua",
+    "HOME/.config/hypr/keybindings.lua",
+    "HOME/.config/hypr/layouts.lua",
+    "HOME/.config/hypr/.luarc.json",
+    "HOME/.config/hypr/misc.lua",
+    "HOME/.config/hypr/monitors.lua",
+    "HOME/.config/hypr/render.lua",
+    "HOME/.config/hypr/rules.lua",
+    "HOME/.config/hypr/themes",
+    "HOME/.config/hypr/xwayland.lua",
+    "HOME/.config/systemd/user/hyprland-session.target",
+    "HOME/.config/xdg-desktop-portal/hyprland-portals.conf",
+]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 rewrite = [
     { file = "HOME/.config/hypr/monitors.lua", from = "output = \"DP-3\"", to = "output = \"{monitor}\"" },
@@ -1109,8 +1142,6 @@ rewrite = [
     { file = "HOME/.config/hypr/monitors.lua", from = "mode = \"2560x1440@100\"", to = "mode = \"preferred\"" },
     { file = "HOME/.config/hypr/monitors.lua", from = "position = \"-1440x-470\"", to = "position = \"auto\"" },
     { file = "HOME/.config/hypr/monitors.lua", from = "transform = 3,", to = "transform = 0," },
-    { file = "HOME/.config/hypr/hyprpaper.conf", from = "monitor = DP-3", to = "monitor = {monitor}" },
-    { file = "HOME/.config/hypr/hyprpaper.conf", from = "monitor = HDMI-A-1", to = "monitor = {monitor2}" },
 ]
 
 [[category.item]]
@@ -1124,9 +1155,33 @@ description = "Qt6 QML style for hypr* programs"
 why = "Off: only for hypr's Qt programs (hyprpolkitagent)"
 
 [[category.item]]
+id = "hyprland-qt-support-config"
+name = "hyprland qt/toolkit config"
+description = "application-style.conf, hyprqt6engine.conf and hyprtoolkit.conf from software-and-services"
+requires = ["hyprland/hyprland-qt-support"]
+dotfiles = [
+    "HOME/.config/hypr/application-style.conf",
+    "HOME/.config/hypr/hyprqt6engine.conf",
+    "HOME/.config/hypr/hyprtoolkit.conf",
+]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+
+[[category.item]]
 id = "hyprpaper"
 description = "a blazing fast wayland wallpaper utility with IPC controls"
 why = "Off: Hyprland's wallpaper daemon; only with Hyprland"
+
+[[category.item]]
+id = "hyprpaper-config"
+name = "hyprpaper config"
+description = "hyprpaper.conf from software-and-services"
+requires = ["hyprland/hyprpaper"]
+dotfiles = ["HOME/.config/hypr/hyprpaper.conf"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+rewrite = [
+    { file = "HOME/.config/hypr/hyprpaper.conf", from = "monitor = DP-3", to = "monitor = {monitor}" },
+    { file = "HOME/.config/hypr/hyprpaper.conf", from = "monitor = HDMI-A-1", to = "monitor = {monitor2}" },
+]
 
 [[category.item]]
 id = "hyprpicker"
@@ -2077,7 +2132,7 @@ why = "Off: from the AUR; a console greeter like tuigreet"
 id = "ratgreet-config"
 name = "ratgreet config"
 description = "ratgreet theme from software-and-services (/etc/ratgreet)"
-requires = ["display-manager/ratgreet"]
+requires_any = [["display-manager/ratgreet", "display-manager/ratgreet-git"]]
 dotfiles = ["etc/ratgreet"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
@@ -2142,7 +2197,7 @@ why = "Off: the notification daemon poshanka draws for"
 id = "notred-config"
 name = "notred config"
 description = "notred config and user unit from software-and-services"
-requires = ["notifications/notred"]
+requires_any = [["notifications/notred", "notifications/notred-git"]]
 dotfiles = ["HOME/.config/notred", "HOME/.config/systemd/user/notred.service"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
@@ -2151,6 +2206,7 @@ id = "notred-git"
 description = "Freedesktop notification daemon platform (session D-Bus + IPC, git)"
 aur = ["notred-git"]
 why = "Off: git build of notred"
+conflicts = ["notifications/notred"]
 
 [[category.item]]
 id = "poshanka"
@@ -2163,7 +2219,7 @@ why = "Off: poshanka shows notred's notifications"
 id = "poshanka-config"
 name = "poshanka config"
 description = "poshanka config and user unit from software-and-services"
-requires = ["notifications/poshanka"]
+requires_any = [["notifications/poshanka", "notifications/poshanka-git"]]
 dotfiles = ["HOME/.config/poshanka", "HOME/.config/systemd/user/poshanka.service"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
@@ -2172,6 +2228,7 @@ id = "poshanka-git"
 description = "Wayland-native popup renderer that subscribes to notred (or similar FDN daemon, git)"
 aur = ["poshanka-git"]
 why = "Off: git build of poshanka"
+conflicts = ["notifications/poshanka"]
 
 [[category.item]]
 id = "swaync"
@@ -2215,11 +2272,20 @@ requires = ["aur-helper/gigas-aur"]
 why = "Off: helix is the default; mitos is a fast modal editor from gigas-aur (AUR's mitos is another program)"
 
 [[category.item]]
+id = "mitos-config"
+name = "mitos config"
+description = "Config and Sweet theme from software-and-services"
+requires_any = [["editors/mitos", "editors/mitos-git"]]
+dotfiles = ["HOME/.config/mitos"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+
+[[category.item]]
 id = "mitos-git"
 description = "Fast and minimal modal text editor (git)"
 aur = ["mitos-git"]
 requires = ["aur-helper/gigas-aur"]
 why = "Off: git build of mitos"
+conflicts = ["editors/mitos"]
 
 [[category.item]]
 id = "nano"
@@ -2285,6 +2351,7 @@ id = "libreoffice-still"
 description = "LibreOffice maintenance branch: the same suite, older and more conservative (conflicts with fresh)"
 why = "Off: fresh is the usual pick; still trades new features for fewer changes"
 superseded_by = ["office/libreoffice-fresh"]
+conflicts = ["office/libreoffice-fresh"]
 
 [[category.item]]
 id = "onlyoffice-bin"
@@ -2375,10 +2442,25 @@ selected = true
 [[category.item]]
 id = "yazi-config"
 name = "yazi config"
-description = "Config from software-and-services"
+description = "yazi.toml, keymap.toml, theme.toml, init.lua and Sweet flavor from software-and-services"
 requires = ["file-managers/yazi"]
-dotfiles = ["HOME/.config/yazi"]
+dotfiles = [
+    "HOME/.config/yazi/yazi.toml",
+    "HOME/.config/yazi/keymap.toml",
+    "HOME/.config/yazi/theme.toml",
+    "HOME/.config/yazi/init.lua",
+    "HOME/.config/yazi/flavors",
+]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+
+[[category.item]]
+id = "yazi-plugins"
+name = "yazi plugins"
+description = "package.toml from software-and-services and ya pkg install (chmod, compress, git, mount, catppuccin-mocha)"
+requires = ["file-managers/yazi"]
+dotfiles = ["HOME/.config/yazi/package.toml"]
+user_commands = [["ya", "pkg", "install"]]
+why = "Installs yazi plugins and flavors declared in software-and-services: only when asked"
 
 [[category]]
 id = "media"
@@ -2420,7 +2502,7 @@ why = "Off: a minimal image viewer"
 id = "imgvwr-config"
 name = "imgvwr config"
 description = "Config from software-and-services"
-requires = ["media/imgvwr"]
+requires_any = [["media/imgvwr", "media/imgvwr-git"]]
 dotfiles = ["HOME/.config/imgvwr"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
@@ -2429,6 +2511,7 @@ id = "imgvwr-git"
 description = "Minimal Wayland image viewer (git)"
 aur = ["imgvwr-git"]
 why = "Off: git build of imgvwr"
+conflicts = ["media/imgvwr"]
 
 [[category.item]]
 id = "imv"
@@ -2589,7 +2672,7 @@ why = "Off: a minimal bar"
 id = "abar-config"
 name = "abar config"
 description = "Config from software-and-services"
-requires = ["bars/abar"]
+requires_any = [["bars/abar", "bars/abar-git"]]
 dotfiles = ["HOME/.config/abar"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
@@ -2598,6 +2681,7 @@ id = "abar-git"
 description = "Minimalistic Wayland-native bar rendered with vello_cpu and parley (git)"
 aur = ["abar-git"]
 why = "Off: git build of abar"
+conflicts = ["bars/abar"]
 
 [[category.item]]
 id = "ashell"
@@ -2622,7 +2706,7 @@ why = "Off: a tray daemon for bars without a tray"
 id = "trayd-config"
 name = "trayd unit"
 description = "trayd user unit from software-and-services"
-requires = ["bars/trayd"]
+requires_any = [["bars/trayd", "bars/trayd-git"]]
 dotfiles = ["HOME/.config/systemd/user/trayd.service"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
@@ -2631,6 +2715,7 @@ id = "trayd-git"
 description = "Minimalistic Wayland system tray daemon with IPC socket (git)"
 aur = ["trayd-git"]
 why = "Off: git build of trayd"
+conflicts = ["bars/trayd"]
 
 [[category.item]]
 id = "waybar"
@@ -2648,26 +2733,26 @@ description = "Fast, cross-platform OpenGL terminal"
 why = "Off: a GPU terminal"
 
 [[category.item]]
-id = "alacritty-kitty"
-description = "A cross-platform, GPU-accelerated terminal emulator (with kitty graphics protocol support)"
-pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/alacritty-kitty" }]
-why = "Off: a source-built alacritty that also shows kitty images"
-superseded_by = ["terminals/alacritty"]
-
-[[category.item]]
 id = "alacritty-config"
 name = "alacritty config"
 description = "Config from software-and-services"
-requires = ["terminals/alacritty-kitty"]
+requires_any = [["terminals/alacritty", "terminals/alacritty-kitty", "terminals/alacritty-kitty-git"]]
 dotfiles = ["HOME/.config/alacritty"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
+id = "alacritty-kitty"
+description = "A cross-platform, GPU-accelerated terminal emulator (with kitty graphics protocol support)"
+conflicts = ["terminals/alacritty"]
+pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/alacritty-kitty" }]
+why = "Off: a source-built alacritty that also shows kitty images"
+
+[[category.item]]
 id = "alacritty-kitty-git"
 description = "A cross-platform, GPU-accelerated terminal emulator (with kitty graphics protocol support, git)"
+conflicts = ["terminals/alacritty", "terminals/alacritty-kitty"]
 pkgbuilds = [{ repo = "https://github.com/Gigas002/gigas-aur.git", path = "private/alacritty-kitty-git" }]
 why = "Off: git build of alacritty-kitty"
-superseded_by = ["terminals/alacritty-kitty"]
 
 [[category.item]]
 id = "foot"
@@ -2753,7 +2838,7 @@ why = "Off: a terminal calendar"
 id = "calendar-tui-config"
 name = "calendar-tui config"
 description = "Config from software-and-services"
-requires = ["terminal-utils/calendar-tui"]
+requires_any = [["terminal-utils/calendar-tui", "terminal-utils/calendar-tui-git"]]
 dotfiles = ["HOME/.config/calendar-tui"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
@@ -2762,6 +2847,7 @@ id = "calendar-tui-git"
 description = "Interactive terminal calendar built with ratatui (git)"
 aur = ["calendar-tui-git"]
 why = "Off: git build of calendar-tui"
+conflicts = ["terminal-utils/calendar-tui"]
 
 [[category.item]]
 id = "carapace-bin"
@@ -2874,6 +2960,7 @@ id = "diskonaut-ng-git"
 description = "Interactive terminal disk-space navigator (diskonaut fork, git)"
 aur = ["diskonaut-ng-git"]
 why = "Off: git build of diskonaut-ng"
+conflicts = ["disk-usage/diskonaut-ng"]
 
 [[category.item]]
 id = "duf"
@@ -2907,7 +2994,7 @@ why = "Off: a Discord TUI"
 id = "concord-config"
 name = "concord config"
 description = "Config from software-and-services"
-requires = ["social/concord"]
+requires_any = [["social/concord", "social/concord-git", "social/concord-streaming", "social/concord-streaming-git"]]
 dotfiles = ["HOME/.config/concord/config.toml"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
@@ -2917,6 +3004,7 @@ description = "A feature-rich TUI client for Discord (git)"
 aur = ["concord-git"]
 requires = ["aur-helper/gigas-aur"]
 why = "Off: git build of concord (AUR's concord-git is another program)"
+conflicts = ["social/concord"]
 
 [[category.item]]
 id = "concord-streaming"
@@ -2924,6 +3012,7 @@ description = "A feature-rich TUI client for Discord, with voice chat and screen
 aur = ["concord-streaming"]
 requires = ["aur-helper/gigas-aur"]
 why = "Off: concord with voice and streaming; heavier to build"
+conflicts = ["social/concord", "social/concord-git"]
 
 [[category.item]]
 id = "concord-streaming-git"
@@ -2931,6 +3020,7 @@ description = "A feature-rich TUI client for Discord, with voice chat and screen
 aur = ["concord-streaming-git"]
 requires = ["aur-helper/gigas-aur"]
 why = "Off: git build of concord-streaming"
+conflicts = ["social/concord-streaming", "social/concord", "social/concord-git"]
 
 [[category.item]]
 id = "discord"
@@ -2966,7 +3056,7 @@ why = "Off: a Telegram TUI"
 id = "tgrs-config"
 name = "tgrs config"
 description = "Config from software-and-services"
-requires = ["social/tgrs"]
+requires_any = [["social/tgrs", "social/tgrs-git"]]
 dotfiles = ["HOME/.config/tgrs"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
@@ -2976,6 +3066,7 @@ description = "A simple TUI for Telegram (git)"
 aur = ["tgrs-git"]
 requires = ["aur-helper/gigas-aur"]
 why = "Off: git build of tgrs"
+conflicts = ["social/tgrs"]
 
 [[category]]
 id = "downloaders"
@@ -3038,6 +3129,7 @@ id = "carboxyl-git"
 description = "Terminal browser built on Servo — community fork of Carbonyl"
 aur = ["carboxyl-git"]
 why = "Off: a browser in the terminal, for curiosity"
+conflicts = ["browsers/carboxyl"]
 
 [[category.item]]
 id = "firefox"
@@ -3065,12 +3157,14 @@ description = "Truly independent web browser (AUR, prebuilt binary)"
 packages = []
 aur = ["ladybird-bin"]
 why = "Off: an early, independent browser"
+conflicts = ["browsers/ladybird"]
 
 [[category.item]]
 id = "ladybird-git"
 description = "Truly independent web browser, from git master (a long build)"
 aur = ["ladybird-git"]
 why = "Off: git build of ladybird; compiles for a long time"
+conflicts = ["browsers/ladybird", "browsers/ladybird-bin"]
 
 [[category.item]]
 id = "servo"
@@ -3151,7 +3245,7 @@ why = "Off: tofi in Rust"
 id = "tofi-config"
 name = "tofi config"
 description = "Config from software-and-services"
-requires = ["launchers/tofi-rs"]
+requires_any = [["launchers/tofi-rs", "launchers/tofi-rs-git"]]
 dotfiles = ["HOME/.config/tofi"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
@@ -3160,6 +3254,7 @@ id = "tofi-rs-git"
 description = "A Wayland application launcher — Rust port of tofi (git)"
 aur = ["tofi-rs-git"]
 why = "Off: git build of tofi-rs"
+conflicts = ["launchers/tofi-rs"]
 
 [[category.item]]
 id = "wofi"
@@ -3214,6 +3309,7 @@ description = "Screencast for Wayland compositors: raw frames or a PipeWire stre
 aur = ["waycast-git"]
 requires = ["aur-helper/gigas-aur"]
 why = "Off: git build of waycast"
+conflicts = ["desktop-utils/waycast"]
 
 [[category.item]]
 id = "waycast-kwin"
@@ -3221,6 +3317,7 @@ description = "Screencast for Wayland compositors: raw frames or a PipeWire stre
 aur = ["waycast-kwin"]
 requires = ["aur-helper/gigas-aur"]
 why = "Off: waycast that also captures on KDE Plasma (KWin)"
+conflicts = ["desktop-utils/waycast", "desktop-utils/waycast-git"]
 
 [[category.item]]
 id = "waycast-kwin-git"
@@ -3228,6 +3325,7 @@ description = "Screencast for Wayland compositors: raw frames or a PipeWire stre
 aur = ["waycast-kwin-git"]
 requires = ["aur-helper/gigas-aur"]
 why = "Off: git build of waycast-kwin"
+conflicts = ["desktop-utils/waycast-kwin", "desktop-utils/waycast", "desktop-utils/waycast-git"]
 
 [[category.item]]
 id = "wayfreeze"
@@ -3242,6 +3340,7 @@ description = "Freezes the screen of a Wayland compositor while a command runs (
 aur = ["wayfreeze-git"]
 requires = ["aur-helper/gigas-aur"]
 why = "Off: git build of wayfreeze"
+conflicts = ["desktop-utils/wayfreeze"]
 
 [[category.item]]
 id = "wayfreeze-kwin"
@@ -3249,6 +3348,7 @@ description = "Freezes the screen of a Wayland compositor while a command runs, 
 aur = ["wayfreeze-kwin"]
 requires = ["aur-helper/gigas-aur"]
 why = "Off: wayfreeze that also captures on KDE Plasma (KWin)"
+conflicts = ["desktop-utils/wayfreeze", "desktop-utils/wayfreeze-git"]
 
 [[category.item]]
 id = "wayfreeze-kwin-git"
@@ -3256,6 +3356,7 @@ description = "Freezes the screen of a Wayland compositor while a command runs, 
 aur = ["wayfreeze-kwin-git"]
 requires = ["aur-helper/gigas-aur"]
 why = "Off: git build of wayfreeze-kwin"
+conflicts = ["desktop-utils/wayfreeze-kwin", "desktop-utils/wayfreeze", "desktop-utils/wayfreeze-git"]
 
 [[category.item]]
 id = "wayout"
@@ -3277,6 +3378,7 @@ description = "Color picker for Wayland compositors implementing ext-image-copy-
 aur = ["waypicker-git"]
 requires = ["aur-helper/gigas-aur"]
 why = "Off: git build of waypicker"
+conflicts = ["desktop-utils/waypicker"]
 
 [[category.item]]
 id = "waypicker-kwin"
@@ -3284,6 +3386,7 @@ description = "Color picker for Wayland compositors implementing ext-image-copy-
 aur = ["waypicker-kwin"]
 requires = ["aur-helper/gigas-aur"]
 why = "Off: waypicker that also captures on KDE Plasma (KWin)"
+conflicts = ["desktop-utils/waypicker", "desktop-utils/waypicker-git"]
 
 [[category.item]]
 id = "waypicker-kwin-git"
@@ -3291,6 +3394,7 @@ description = "Color picker for Wayland compositors implementing ext-image-copy-
 aur = ["waypicker-kwin-git"]
 requires = ["aur-helper/gigas-aur"]
 why = "Off: git build of waypicker-kwin"
+conflicts = ["desktop-utils/waypicker-kwin", "desktop-utils/waypicker", "desktop-utils/waypicker-git"]
 
 [[category.item]]
 id = "wayshot-ng"
@@ -3303,7 +3407,7 @@ why = "Off: screenshots; needs the gigas-aur repos"
 id = "wayshot-config"
 name = "wayshot config"
 description = "Config from software-and-services"
-requires = ["desktop-utils/wayshot-ng"]
+requires_any = [["desktop-utils/wayshot-ng", "desktop-utils/wayshot-ng-git", "desktop-utils/wayshot-ng-kwin", "desktop-utils/wayshot-ng-kwin-git"]]
 dotfiles = ["HOME/.config/wayshot"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
@@ -3313,6 +3417,7 @@ description = "Screenshot tool for Wayland compositors implementing ext-image-co
 aur = ["wayshot-ng-git"]
 requires = ["aur-helper/gigas-aur"]
 why = "Off: git build of wayshot-ng"
+conflicts = ["desktop-utils/wayshot-ng"]
 
 [[category.item]]
 id = "wayshot-ng-kwin"
@@ -3320,6 +3425,7 @@ description = "Screenshot tool for Wayland compositors implementing ext-image-co
 aur = ["wayshot-ng-kwin"]
 requires = ["aur-helper/gigas-aur"]
 why = "Off: wayshot-ng that also captures on KDE Plasma (KWin)"
+conflicts = ["desktop-utils/wayshot-ng", "desktop-utils/wayshot-ng-git"]
 
 [[category.item]]
 id = "wayshot-ng-kwin-git"
@@ -3327,6 +3433,7 @@ description = "Screenshot tool for Wayland compositors implementing ext-image-co
 aur = ["wayshot-ng-kwin-git"]
 requires = ["aur-helper/gigas-aur"]
 why = "Off: git build of wayshot-ng-kwin"
+conflicts = ["desktop-utils/wayshot-ng-kwin", "desktop-utils/wayshot-ng", "desktop-utils/wayshot-ng-git"]
 
 [[category.item]]
 id = "waysip-ng"
@@ -3336,11 +3443,20 @@ requires = ["aur-helper/gigas-aur"]
 why = "Off: region selection for screenshots; needs the gigas-aur repos"
 
 [[category.item]]
+id = "waysip-config"
+name = "waysip config"
+description = "waysip config.toml from software-and-services"
+requires_any = [["desktop-utils/waysip-ng", "desktop-utils/waysip-ng-git"]]
+dotfiles = ["HOME/.config/waysip"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+
+[[category.item]]
 id = "waysip-ng-git"
 description = "Area selector for Wayland compositors, like slurp (installs `waysip`, git)"
 aur = ["waysip-ng-git"]
 requires = ["aur-helper/gigas-aur"]
 why = "Off: git build of waysip-ng"
+conflicts = ["desktop-utils/waysip-ng"]
 
 [[category.item]]
 id = "wl-clipboard"
@@ -3440,6 +3556,7 @@ id = "bald-bin"
 description = "Linker for ELF, Mach-O, PE/COFF, and WebAssembly (upstream binary)"
 aur = ["bald-bin"]
 why = "Off: prebuilt binary of bald"
+conflicts = ["devtools/bald"]
 
 [[category.item]]
 id = "boost"
@@ -3522,16 +3639,6 @@ description = "LLVM's debugger (rust-lldb for Rust)"
 why = "Off: a debugger, for developers"
 
 [[category.item]]
-id = "makepkg-config"
-name = "makepkg config"
-description = "Config from software-and-services"
-dotfiles = ["HOME/.config/pacman/makepkg.conf"]
-why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
-rewrite = [
-    { file = "HOME/.config/pacman/makepkg.conf", from = "PACKAGER=\"gigas002 <gigas002@pm.me>\"", to = "#PACKAGER=\"{full_name} <your e-mail>\"", others = true },
-]
-
-[[category.item]]
 id = "mold"
 description = "A modern, fast linker for C, C++ and Rust (cc -fuse-ld=mold)"
 why = "Off: a faster linker for developers"
@@ -3556,7 +3663,14 @@ selected = true
 [[category]]
 id = "ai"
 name = "AI"
-description = "Coding agents for the terminal, and runtimes for local models. The agents need an account with their provider; local models need a lot of RAM or VRAM."
+description = "Coding agents for the terminal, local model runtimes, image generation, companions, and local STT/TTS. Agents need an account with their provider; local models need a lot of RAM or VRAM."
+
+[[category.item]]
+id = "airi-bin"
+name = "airi"
+description = "Self-hosted AI companion (Project AIRI; pair with local LLM, STT and TTS backends)"
+aur = ["airi-bin"]
+why = "Off: a self-hosted AI companion from the AUR; pair with ollama/llama-cpp, whisper-cpp (STT) and piper-tts (TTS)"
 
 [[category.item]]
 id = "antigravity-cli"
@@ -3570,9 +3684,21 @@ why = "On: the coding agent of this setup; needs a Claude account"
 selected = true
 
 [[category.item]]
-id = "gemini-cli"
-description = "Open-source AI agent that brings Gemini into your terminal"
-why = "Off: a coding agent; needs a Google account or API key"
+id = "openai-codex"
+name = "codex (openai-codex)"
+description = "OpenAI's lightweight coding agent that runs in your terminal"
+why = "Off: a coding agent; needs an OpenAI account or API key"
+
+[[category.item]]
+id = "comfyui"
+description = "Modular diffusion model GUI, API and backend with a node graph interface (AUR)"
+aur = ["comfyui"]
+why = "Off: local image/video generation UI from the AUR; needs a GPU with plenty of VRAM"
+
+[[category.item]]
+id = "espeak-ng"
+description = "Multi-lingual software speech synthesizer (also used as a phonemizer by neural TTS engines)"
+why = "Off: lightweight TTS and phonemizer for piper-tts / AIRI"
 
 [[category.item]]
 id = "llama-cpp"
@@ -3604,19 +3730,25 @@ requires = ["ai/ollama"]
 why = "Off: GPU acceleration on any Vulkan driver, smaller than CUDA or ROCm"
 
 [[category.item]]
-id = "openai-codex"
-description = "OpenAI's lightweight coding agent that runs in your terminal"
-why = "Off: a coding agent; needs an OpenAI account or API key"
-
-[[category.item]]
 id = "opencode"
 description = "The open source coding agent: works with many providers and with local models"
 why = "Off: a provider-neutral coding agent; pairs with ollama for fully local use"
 
 [[category.item]]
+id = "piper-tts"
+description = "Fast, local neural text-to-speech engine (AUR; pairs with AIRI)"
+aur = ["piper-tts"]
+why = "Off: local neural TTS from the AUR for voice output (e.g. AIRI)"
+
+[[category.item]]
 id = "python-huggingface-hub"
 description = "Hugging Face Hub client: the hf command downloads models and datasets"
 why = "Off: fetches models from Hugging Face for llama.cpp or other runtimes"
+
+[[category.item]]
+id = "whisper-cpp"
+description = "Local speech-to-text inference in C/C++ (OpenAI Whisper; pairs with AIRI)"
+why = "Off: local STT for voice input (e.g. AIRI)"
 
 [[category]]
 id = "keyring"
@@ -3708,6 +3840,14 @@ description = "hyprland’s GPU-accelerated screen locking utility"
 why = "Off: Hyprland's locker"
 
 [[category.item]]
+id = "hyprlock-config"
+name = "hyprlock config"
+description = "hyprlock.conf from software-and-services"
+requires = ["lockers/hyprlock"]
+dotfiles = ["HOME/.config/hypr/hyprlock.conf"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+
+[[category.item]]
 id = "swaylock"
 description = "Screen locker for Wayland"
 why = "Off: a locker for wlroots compositors"
@@ -3729,6 +3869,14 @@ description = "Dim, lock and suspend after inactivity."
 id = "hypridle"
 description = "hyprland’s idle daemon"
 why = "Off: locks and blanks Hyprland when idle"
+
+[[category.item]]
+id = "hypridle-config"
+name = "hypridle config"
+description = "hypridle.conf from software-and-services"
+requires = ["idle/hypridle"]
+dotfiles = ["HOME/.config/hypr/hypridle.conf"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "swayidle"
@@ -3914,6 +4062,7 @@ id = "gaki-git"
 description = "Headless Steam launcher and library manager: CLI and TUI (git)"
 aur = ["gaki-git"]
 why = "Off: git build of gaki"
+conflicts = ["gaming/gaki"]
 
 [[category.item]]
 id = "gamemode"
@@ -3942,7 +4091,7 @@ why = "Off: only for gaming"
 id = "lootrs-config"
 name = "lootrs config"
 description = "Config from software-and-services"
-requires = ["gaming/lootrs"]
+requires_any = [["gaming/lootrs", "gaming/lootrs-git"]]
 dotfiles = ["HOME/.config/lootrs"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
@@ -3951,6 +4100,7 @@ id = "lootrs-git"
 description = "Minimal TUI and CLI for running Windows games through wine, Proton (umu) or natively (git)"
 aur = ["lootrs-git"]
 why = "Off: git build of lootrs"
+conflicts = ["gaming/lootrs"]
 
 [[category.item]]
 id = "mangohud"
@@ -3995,6 +4145,7 @@ id = "scanmem-rs-git"
 description = "Rust rewrite of scanmem/GameConqueror: process memory scanner and editor (git)"
 aur = ["scanmem-rs-git"]
 why = "Off: git build of scanmem-rs"
+conflicts = ["gaming/scanmem-rs"]
 
 [[category.item]]
 id = "sruman"
@@ -4008,6 +4159,7 @@ id = "sruman-git"
 description = "Steam Linux Runtime manager and launcher for native games, without Steam (git)"
 aur = ["sruman-git"]
 why = "Off: git build of sruman"
+conflicts = ["gaming/sruman"]
 
 [[category.item]]
 id = "steam-frozen"
@@ -4067,7 +4219,7 @@ why = "Off: only for World of Warcraft"
 id = "wau-config"
 name = "wau config"
 description = "Config from software-and-services"
-requires = ["gaming/wau"]
+requires_any = [["gaming/wau", "gaming/wau-git"]]
 dotfiles = ["HOME/.config/wau"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
@@ -4076,6 +4228,7 @@ id = "wau-git"
 description = "World of Warcraft Addon Updater (git)"
 aur = ["wau-git"]
 why = "Off: git build of wau"
+conflicts = ["gaming/wau"]
 
 [[category.item]]
 id = "wine-cachyos"

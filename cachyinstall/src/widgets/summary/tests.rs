@@ -24,8 +24,18 @@ fn problems_are_listed_and_wrapped() {
     w.go(Page::Summary);
     let p = props(&w);
     assert!(!p.problems.is_empty());
-    let rows = drawn(50, 300, |a, b| render(&p, a, b));
+    // Even on a short terminal (24 rows) with many packages selected, problems stay
+    // pinned at the top above the facts instead of being clipped off the bottom.
+    let rows = drawn(60, 24, |a, b| render(&p, a, b));
     let head = format!("{} problem(s) to fix first:", p.problems.len());
-    assert!(rows.iter().any(|r| r.contains(&head)), "{rows:#?}");
+    let head_row = rows
+        .iter()
+        .position(|r| r.contains(&head))
+        .expect("problems header visible at top");
+    let locale_row = rows
+        .iter()
+        .position(|r| r.contains("Locale"))
+        .expect("facts drawn below problems");
+    assert!(head_row < locale_row, "problems must be above facts");
     assert!(rows.iter().any(|r| r.contains("  - ")));
 }

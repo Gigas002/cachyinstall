@@ -723,7 +723,7 @@ impl Locale {
             ),
             (
                 "LC_ALL",
-                "Overrides LANG and every LC_* category when set.",
+                "Leave as none: overrides LANG and every LC_* category when set.",
                 &self.lc_all,
                 false,
             ),

@@ -131,6 +131,21 @@ impl Wizard {
             KeyCode::Right | KeyCode::Char('l') => self.cycle(true),
             KeyCode::Char(' ') => self.cycle(true),
             KeyCode::Enter => self.activate(),
+            KeyCode::PageUp if self.page == Page::Summary => {
+                self.summary_scroll = self.summary_scroll.saturating_sub(5);
+            }
+            KeyCode::PageDown if self.page == Page::Summary => {
+                self.summary_scroll = self.summary_scroll.saturating_add(5);
+            }
+            KeyCode::Char('K') if self.page == Page::Summary => {
+                self.summary_scroll = self.summary_scroll.saturating_sub(1);
+            }
+            KeyCode::Char('J') if self.page == Page::Summary => {
+                self.summary_scroll = self.summary_scroll.saturating_add(1);
+            }
+            KeyCode::Home if self.page == Page::Summary => {
+                self.summary_scroll = 0;
+            }
             _ => {}
         }
         // A changed form can have fewer rows (e.g. encryption turned off).

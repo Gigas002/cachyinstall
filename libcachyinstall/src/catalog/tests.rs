@@ -702,7 +702,15 @@ fn way_family_replaces_wayshot_and_waysip() {
         );
     }
     let config = builtin_item(&c, "desktop-utils", "wayshot-config").expect("wayshot config");
-    assert_eq!(config.requires, ["desktop-utils/wayshot-ng"]);
+    assert_eq!(
+        config.requires_any,
+        vec![vec![
+            "desktop-utils/wayshot-ng",
+            "desktop-utils/wayshot-ng-git",
+            "desktop-utils/wayshot-ng-kwin",
+            "desktop-utils/wayshot-ng-kwin-git",
+        ]]
+    );
 }
 
 #[test]
@@ -716,7 +724,13 @@ fn gigas_portal_config_replaces_termfilechooser() {
     }
     let config =
         builtin_item(&c, "portals", "xdg-desktop-portal-gigas-config").expect("gigas config");
-    assert_eq!(config.requires, ["portals/xdg-desktop-portal-gigas"]);
+    assert_eq!(
+        config.requires_any,
+        vec![vec![
+            "portals/xdg-desktop-portal-gigas",
+            "portals/xdg-desktop-portal-gigas-git",
+        ]]
+    );
     assert_eq!(config.dotfiles, ["HOME/.config/xdg-desktop-portal-gigas"]);
     assert!(!config.selected);
 }
@@ -733,13 +747,20 @@ fn ai_category_has_agents_and_local_models() {
         .map(|i| i.id.as_str())
         .collect();
     assert_eq!(picked, ["claude-code"]);
+    assert!(builtin_item(&c, "ai", "gemini-cli").is_none());
+    let codex = builtin_item(&c, "ai", "openai-codex").expect("openai-codex");
+    assert_eq!(codex.display_name(), "codex (openai-codex)");
     for id in [
+        "airi-bin",
         "antigravity-cli",
-        "gemini-cli",
+        "comfyui",
+        "espeak-ng",
         "openai-codex",
         "opencode",
+        "piper-tts",
         "llama-cpp",
         "python-huggingface-hub",
+        "whisper-cpp",
     ] {
         assert!(builtin_item(&c, "ai", id).is_some(), "{id}");
     }
@@ -755,22 +776,65 @@ fn ai_category_has_agents_and_local_models() {
 }
 
 #[test]
-fn the_paru_fork_is_an_add_on_under_paru() {
+fn the_paru_fork_is_a_conflicting_peer_of_paru() {
     let c = Catalog::builtin();
     let cat = c.categories.iter().find(|c| c.id == "aur-helper").unwrap();
-    for (id, path) in [
-        ("paru-fork", "private/paru"),
-        ("paru-fork-git", "private/paru-git"),
-    ] {
-        let i = cat.items.iter().position(|i| i.id == id).expect(id);
-        let item = &cat.items[i];
-        assert_eq!(item.requires, ["aur-helper/paru"]);
-        assert!(cat.is_sub_item(i), "{id} isn't drawn under paru");
-        assert!(!item.selected, "{id}");
-        assert_eq!(item.pkgbuilds.len(), 1);
-        assert_eq!(item.pkgbuilds[0].path, path);
-        assert!(item.aur_helper.is_none(), "{id} isn't a helper of its own");
+    assert!(
+        builtin_item(&c, "aur-helper", "paru-fork-git").is_none(),
+        "paru-fork-git was removed"
+    );
+    let i = cat
+        .items
+        .iter()
+        .position(|i| i.id == "paru-fork")
+        .expect("paru-fork");
+    let item = &cat.items[i];
+    assert!(item.requires.is_empty());
+    assert!(!cat.is_sub_item(i), "paru-fork is a peer, not a sub-item");
+    assert!(!item.selected);
+    assert_eq!(item.pkgbuilds.len(), 1);
+    assert_eq!(item.pkgbuilds[0].path, "private/paru");
+    assert_eq!(item.aur_helper, Some(AurHelper::Paru));
+    assert!(
+        c.conflicts_of(&ItemRef::new("aur-helper", "paru"))
+            .contains(&ItemRef::new("aur-helper", "paru-fork"))
+    );
+}
+
+#[test]
+fn git_variants_conflict_and_alacritty_kitty_is_a_peer() {
+    let c = Catalog::builtin();
+    // Every <base> / <base>-git pair in pick-any categories conflicts.
+    for cat in c.categories.iter().filter(|cat| cat.choice == Choice::Many) {
+        for item in &cat.items {
+            if let Some(base) = item.id.strip_suffix("-git")
+                && cat.items.iter().any(|x| x.id == base)
+            {
+                let a = ItemRef::new(&cat.id, base);
+                let b = ItemRef::new(&cat.id, &item.id);
+                assert!(
+                    c.conflicts_of(&a).contains(&b),
+                    "{a} must conflict with {b}"
+                );
+            }
+        }
     }
+    // alacritty-kitty is a peer of alacritty, not a sub-item.
+    let terms = c.category("terminals").expect("terminals");
+    let kitty_idx = terms
+        .items
+        .iter()
+        .position(|i| i.id == "alacritty-kitty")
+        .expect("alacritty-kitty");
+    assert!(!terms.is_sub_item(kitty_idx));
+    assert!(terms.items[kitty_idx].superseded_by.is_empty());
+    assert!(
+        c.conflicts_of(&ItemRef::new("terminals", "alacritty"))
+            .contains(&ItemRef::new("terminals", "alacritty-kitty"))
+    );
+    // makepkg-config lives in Package management, not Devtools.
+    assert!(builtin_item(&c, "packaging", "makepkg-config").is_some());
+    assert!(builtin_item(&c, "devtools", "makepkg-config").is_none());
 }
 
 /// Packages only gigas-aur has: missing from the AUR, or the AUR's package of that name
@@ -870,5 +934,123 @@ fn moved_gigas_aur_packages_go_by_their_names() {
     let frozen = builtin_item(&c, "gaming", "steam-frozen").expect("steam-frozen");
     assert_eq!(frozen.pkgbuilds[0].path, "private/steam-frozen");
     let concord = builtin_item(&c, "social", "concord-config").expect("concord config");
-    assert_eq!(concord.requires, ["social/concord"]);
+    assert_eq!(
+        concord.requires_any,
+        vec![vec![
+            "social/concord",
+            "social/concord-git",
+            "social/concord-streaming",
+            "social/concord-streaming-git",
+        ]]
+    );
+}
+
+#[test]
+fn conflicts_and_requires_any_validate_and_resolve() {
+    let raw = r#"
+[[category]]
+id = "tools"
+name = "Tools"
+
+[[category.item]]
+id = "foo"
+
+[[category.item]]
+id = "foo-git"
+conflicts = ["tools/foo"]
+
+[[category.item]]
+id = "foo-config"
+requires_any = [["tools/foo", "tools/foo-git"]]
+"#;
+    let c = Catalog::parse(raw, "test").expect("valid catalog");
+    let foo = ItemRef::new("tools", "foo");
+    let foo_git = ItemRef::new("tools", "foo-git");
+    let cfg = ItemRef::new("tools", "foo-config");
+
+    // Symmetry: foo conflicts with foo-git even though only foo-git declared it.
+    assert!(c.conflicts_of(&foo).contains(&foo_git));
+    assert!(c.conflicts_of(&foo_git).contains(&foo));
+
+    // Picking foo-config picks the first alternative (foo).
+    let with_req = c.with_requirements(&BTreeSet::from([cfg.clone()]));
+    assert!(with_req.contains(&foo));
+    assert!(!with_req.contains(&foo_git));
+
+    // Picking foo-config when foo-git is already picked keeps foo-git (doesn't pull foo).
+    let with_git = c.with_requirements(&BTreeSet::from([foo_git.clone(), cfg.clone()]));
+    assert!(with_git.contains(&foo_git));
+    assert!(!with_git.contains(&foo));
+    assert!(c.resolve(&with_git).is_ok());
+
+    // Dependents: removing foo while foo-git is also present keeps foo-config.
+    let both = BTreeSet::from([foo.clone(), foo_git.clone(), cfg.clone()]);
+    assert!(!c.dependents(&both, &foo).contains(&cfg));
+    // Removing foo when it's the only alternative drops foo-config.
+    let only_foo = BTreeSet::from([foo.clone(), cfg.clone()]);
+    assert!(c.dependents(&only_foo, &foo).contains(&cfg));
+
+    // Resolving both conflicting items reports a problem.
+    let err = c
+        .resolve(&BTreeSet::from([foo.clone(), foo_git.clone()]))
+        .unwrap_err();
+    assert!(
+        err.iter().any(|p| p.contains("tools/foo")
+            && p.contains("conflicts with")
+            && p.contains("tools/foo-git")),
+        "{err:?}"
+    );
+}
+
+#[test]
+fn mitos_waysip_yazi_and_per_hypr_component_configs() {
+    let c = Catalog::builtin();
+    let mitos = builtin_item(&c, "editors", "mitos-config").expect("mitos-config");
+    assert_eq!(mitos.dotfiles, ["HOME/.config/mitos"]);
+    assert_eq!(
+        mitos.requires_any,
+        vec![vec!["editors/mitos", "editors/mitos-git"]]
+    );
+
+    let waysip = builtin_item(&c, "desktop-utils", "waysip-config").expect("waysip-config");
+    assert_eq!(waysip.dotfiles, ["HOME/.config/waysip"]);
+    assert_eq!(
+        waysip.requires_any,
+        vec![vec![
+            "desktop-utils/waysip-ng",
+            "desktop-utils/waysip-ng-git"
+        ]]
+    );
+
+    let yazi_cfg = builtin_item(&c, "file-managers", "yazi-config").expect("yazi-config");
+    let yazi_plg = builtin_item(&c, "file-managers", "yazi-plugins").expect("yazi-plugins");
+    assert!(
+        !yazi_cfg
+            .dotfiles
+            .iter()
+            .any(|d| d.ends_with("package.toml"))
+    );
+    assert_eq!(yazi_plg.dotfiles, ["HOME/.config/yazi/package.toml"]);
+    assert_eq!(yazi_plg.user_commands, vec![vec!["ya", "pkg", "install"]]);
+
+    // Per-component Hyprland configs sit under their own programs.
+    for (cat, id, req) in [
+        ("hyprland", "hyprland-config", "hyprland/hyprland"),
+        ("hyprland", "hyprpaper-config", "hyprland/hyprpaper"),
+        (
+            "hyprland",
+            "hyprland-qt-support-config",
+            "hyprland/hyprland-qt-support",
+        ),
+        ("lockers", "hyprlock-config", "lockers/hyprlock"),
+        ("idle", "hypridle-config", "idle/hypridle"),
+        (
+            "portals",
+            "xdg-desktop-portal-hyprland-config",
+            "portals/xdg-desktop-portal-hyprland",
+        ),
+    ] {
+        let item = builtin_item(&c, cat, id).unwrap_or_else(|| panic!("{cat}/{id}"));
+        assert_eq!(item.requires, [req], "{cat}/{id}");
+    }
 }

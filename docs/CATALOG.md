@@ -43,6 +43,8 @@ rewrite = [                    # fits copied dotfiles to the machine (see below)
     { file = "HOME/.config/git/config", from = "name = u", to = "name = {full_name}", others = true },
 ]
 requires = ["shells/fish"]     # items picked along with this one
+requires_any = [["terminals/alacritty", "terminals/alacritty-kitty"]]  # any one satisfies the requirement
+conflicts = ["terminals/alacritty-kitty"]  # mutually exclusive (symmetric); TUI swaps on toggle
 members = ["kwin", "plasma-desktop"]   # a meta package or group: its items in this category
 multilib = true                # needs [multilib] (off by default; the TUI asks to turn it on)
 selected = true                # picked by default
@@ -58,8 +60,8 @@ bootloaders = ["limine"]       # only with these bootloaders (systemd-boot, limi
 Rules the installer checks when it loads a catalog: unique ids, no empty categories,
 exactly one `selected` choice in a `"one"` category, valid package and unit names,
 `https://` PKGBUILD repositories with relative paths inside them, absolute login shells,
-no empty commands, `requires` that name existing items, `members` that name other items
-of the same category, dotfiles only with a
+no empty commands, `requires`, `requires_any` and `conflicts` that name existing items
+(and not themselves), `members` that name other items of the same category, dotfiles only with a
 `dotfiles_repo` and as relative paths inside `dotfiles_root`, rewrites inside the item's
 dotfiles with a non-empty `from` and known placeholders.
 

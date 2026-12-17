@@ -308,3 +308,16 @@ ladybird-bin; thorium-browser-bin added next to the AUR builds. Never built here
   every `pkgbuilds` path checked against a gigas-aur checkout; the TUI starts and quits in
   a pty. Not run: an install in a VM; bcachefs-tools 1.40 itself; any package build
   (ladybird included, by request).
+- [x] 9 (feat/catalog-and-ux-fixes): 79f7f06 LC_ALL default label (`none`), 733866b Summary
+  problems pinned at top + scrollable facts + popup on Install/View plan, 55d0edc catalog
+  `conflicts` and `requires_any` + PKGBUILD AUR helper bootstrap, 4383d83 peer `paru-fork`
+  (dropped `paru-fork-git`), git/non-git conflicts across catalog, `alacritty-kitty` as peer,
+  moved `makepkg-config` to Package management, f6685f6 `mitos-config`, `waysip-config`,
+  separate `yazi-plugins` (`ya pkg install`), per-component Hyprland configs (`hyprpaper`,
+  `hyprlock`, `hypridle`, `hyprland-qt-support`, `xdg-desktop-portal-hyprland`), 2c70608 AI
+  category refresh (removed `gemini-cli`, `codex (openai-codex)` display name, added
+  `comfyui`, `airi-bin`, `whisper-cpp`, `piper-tts`, `espeak-ng`). Verified: all gates
+  (`fmt`, `typos`, `crates`, `deny`, `clippy` x3, `test` x3, `doc`), `scripts/stress.sh 20`,
+  and `cachyinstall catalog check` (480 repo packages, 0 missing). Not run: VM install or
+  live AUR/dotfile fetch (note: `HOME/.config/waysip` is not yet in `software-and-services`
+  and will copy once added there).
