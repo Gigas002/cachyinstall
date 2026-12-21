@@ -468,9 +468,10 @@ Recurring defects found by audits of projects built this way. Check new code aga
 
 Use the latest stable release of every dependency; versions live in
 `[workspace.dependencies]` as the major version (`"1"`, or `"0.30"` before 1.0);
-Cargo.lock pins the exact one. The release profile strips debug symbols. Dependabot
-proposes all updates in one weekly pull request (one for Cargo, one for GitHub Actions);
-apply it once CI passes, fixing what a major breaks in the same pull request.
+Cargo.lock pins the exact one. The release profile strips debug symbols. Every job starts
+with `cargo update`, committed on its own as `chore: bump deps` when `Cargo.lock` changes.
+Dependabot proposes all updates in one weekly pull request (one for Cargo, one for GitHub
+Actions); apply it once CI passes, fixing what a major breaks in the same pull request.
 
 ### 10.2 Active crates only
 
