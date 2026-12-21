@@ -10,14 +10,14 @@ fn missing_packages_are_parsed() {
 #[test]
 fn library_errors_map_to_exit_codes() {
     assert_eq!(
-        AppError::from(libcachyinstall::Error::Answers(vec![])).code(),
+        AppError::from(cachyinstall_core::Error::Answers(vec![])).code(),
         2
     );
     assert_eq!(
-        AppError::from(libcachyinstall::Error::Catalog("x".into())).code(),
+        AppError::from(cachyinstall_core::Error::Catalog("x".into())).code(),
         2
     );
-    let io = libcachyinstall::Error::io("cannot read", "/x", std::io::Error::other("e"));
+    let io = cachyinstall_core::Error::io("cannot read", "/x", std::io::Error::other("e"));
     assert_eq!(AppError::from(io).code(), 1);
 }
 

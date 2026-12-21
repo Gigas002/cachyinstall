@@ -1,10 +1,10 @@
 use std::collections::BTreeSet;
 
-use libcachyinstall::answers::{Answers, Filesystem, Layout, SwapMode};
-use libcachyinstall::catalog::{Catalog, ItemRef};
-use libcachyinstall::hardware::Hardware;
-use libcachyinstall::plan::Context;
-use libcachyinstall::runner::Event;
+use cachyinstall_core::answers::{Answers, Filesystem, Layout, SwapMode};
+use cachyinstall_core::catalog::{Catalog, ItemRef};
+use cachyinstall_core::hardware::Hardware;
+use cachyinstall_core::plan::Context;
+use cachyinstall_core::runner::Event;
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
@@ -346,7 +346,7 @@ fn aur_helpers_are_checkboxes_and_paru_is_preferred() {
     let r = w.session.catalog.resolve(&w.selection).unwrap();
     assert_eq!(
         r.aur_helper,
-        Some(libcachyinstall::catalog::AurHelper::Paru)
+        Some(cachyinstall_core::catalog::AurHelper::Paru)
     );
     assert!(r.packages.contains("yay") && r.packages.contains("paru"));
 }
@@ -592,7 +592,7 @@ fn install_screen_shows_the_log_tail() {
 
 #[test]
 fn ext4_and_xfs_take_their_own_extra_mkfs_arguments() {
-    use libcachyinstall::answers::Filesystem;
+    use cachyinstall_core::answers::Filesystem;
     let mut w = ready();
     w.go(Page::Filesystem);
     assert!(w.fields().iter().all(|f| f.id != FieldId::MkfsExtra));
@@ -611,7 +611,7 @@ fn ext4_and_xfs_take_their_own_extra_mkfs_arguments() {
 
 #[test]
 fn every_filesystem_has_its_format_menu() {
-    use libcachyinstall::answers::Filesystem;
+    use cachyinstall_core::answers::Filesystem;
     let mut w = ready();
     w.go(Page::Filesystem);
     w.session.answers.filesystem = Filesystem::Ext4;
@@ -961,8 +961,8 @@ fn cfdisk_runs_on_a_picked_disk_and_partitions_are_read_again() {
         esp: "/dev/nvme0n1p1".into(),
         format_esp: false,
         root: vec![
-            libcachyinstall::answers::Member::new("/dev/nvme0n1p4"),
-            libcachyinstall::answers::Member::new("/dev/sda1"),
+            cachyinstall_core::answers::Member::new("/dev/nvme0n1p4"),
+            cachyinstall_core::answers::Member::new("/dev/sda1"),
         ],
     };
     let mut disks = w.session.hardware.disks.clone();

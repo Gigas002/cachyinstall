@@ -10,7 +10,7 @@ onto this repository.
 
 | Crate | Layer | Owns |
 | ----- | ----- | ---- |
-| `libcachyinstall` | Domain and use cases | The installer: answers, the plan, disks and bcachefs, mkfs, pacman, stages and the runner; headless |
+| `cachyinstall-core` | Domain and use cases | The installer: answers, the plan, disks and bcachefs, mkfs, pacman, stages and the runner; headless |
 | `cachyinstall-tui-ui` | Design system | The terminal's look: `tokens/` (the theme), `atoms/`, `molecules/`, from plain values |
 | `cachyinstall` | Frontend | The binary: cli, config, settings, logger, and behind `tui` the terminal UI: screens (state, view model, view) and widgets |
 

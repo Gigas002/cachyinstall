@@ -120,7 +120,7 @@ scripts/gates.sh quick # fmt, clippy and tests at the default level only
 scripts/stress.sh 20  # every test binary 20 times in parallel
 ```
 
-The install is computed up front as a plan of typed actions (`libcachyinstall::plan`)
+The install is computed up front as a plan of typed actions (`cachyinstall_core::plan`)
 from the answers, the catalog and the detected hardware, as a pure function; the real
 runner executes it, `plan` and `--dry-run` print it, `--demo` walks it with a runner that
 does nothing. [docs/PLAN.md](docs/PLAN.md) has the design and what was verified in VMs,

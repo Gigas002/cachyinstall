@@ -1,10 +1,10 @@
 //! The summary page: what will be installed, what must be fixed first, and its buttons.
 
+use cachyinstall_core::answers::{Filesystem, Layout as DiskLayout, RootLogin};
 use cachyinstall_tui_ui::atoms::block::titled;
 use cachyinstall_tui_ui::atoms::lines;
 use cachyinstall_tui_ui::atoms::text::wrap_words;
 use cachyinstall_tui_ui::tokens::theme::Tone;
-use libcachyinstall::answers::{Filesystem, Layout as DiskLayout, RootLogin};
 use ratatui::buffer::Buffer;
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::text::Line;
@@ -96,7 +96,7 @@ pub fn props(w: &Wizard) -> Props {
         RootLogin::Separate => "root: own password",
     };
     facts.push(("User", format!("{} (wheel), {root}", a.user.name)));
-    let by_cat = libcachyinstall::catalog::group(&w.selection);
+    let by_cat = cachyinstall_core::catalog::group(&w.selection);
     let mut pk: Vec<String> = by_cat
         .iter()
         .map(|(c, items)| format!("{c}: {}", items.join(" ")))

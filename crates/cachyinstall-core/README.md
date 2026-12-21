@@ -1,4 +1,4 @@
-# libcachyinstall
+# cachyinstall-core
 
 cachyinstall's library: everything the installer decides and does, without a terminal.
 The `cachyinstall` binary builds on it; so do its tests.

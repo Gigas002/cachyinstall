@@ -1,19 +1,19 @@
 //! The form pages: which fields each page has, their values, and how a change is
 //! applied to the answers.
 
-use libcachyinstall::answers::{
+use cachyinstall_core::answers::{
     AMD_PSTATE, Answers, Bootloader, Filesystem, KERNEL_MODULES, KERNELS, Layout, Member,
     RootLogin, Secret, SwapMode, XDG_USER_DIRS, ZRAM_ALGORITHMS, ZSWAP_COMPRESSORS,
 };
-use libcachyinstall::bcachefs::{BLOCK_SIZE, CHECKSUM, COMPRESSION, STR_HASH};
-use libcachyinstall::mkfs::{
+use cachyinstall_core::bcachefs::{BLOCK_SIZE, CHECKSUM, COMPRESSION, STR_HASH};
+use cachyinstall_core::mkfs::{
     BTRFS_COMPRESS, BTRFS_CSUM, BTRFS_NODE_SIZE, BTRFS_PROFILE, EXT4_BLOCK_SIZE, EXT4_INODE_SIZE,
     XFS_BLOCK_SIZE, ZFS_ASHIFT, ZFS_ATIME, ZFS_COMPRESSION, ZFS_RECORDSIZE,
 };
 use std::borrow::Cow;
 
-use libcachyinstall::catalog::{Category, Choice, Item, ItemRef};
-use libcachyinstall::hardware::{Disk, Partition};
+use cachyinstall_core::catalog::{Category, Choice, Item, ItemRef};
+use cachyinstall_core::hardware::{Disk, Partition};
 
 use super::Wizard;
 
@@ -449,7 +449,7 @@ pub fn fields(w: &Wizard, page: Page) -> Vec<Field> {
                     "same as language".to_owned()
                 };
                 let mut opts = vec![default_label.clone()];
-                for b in libcachyinstall::answers::BUILTIN_LOCALES {
+                for b in cachyinstall_core::answers::BUILTIN_LOCALES {
                     if !hw.locales.iter().any(|x| x == b) {
                         opts.push((*b).to_owned());
                     }
@@ -1256,7 +1256,7 @@ fn fs_options(w: &Wizard, f: &mut Vec<Field>) {
 }
 
 /// The chosen filesystem's extra mkfs arguments (ext4, XFS or btrfs).
-fn mkfs_extra(a: &libcachyinstall::answers::Answers) -> &[String] {
+fn mkfs_extra(a: &cachyinstall_core::answers::Answers) -> &[String] {
     match a.filesystem {
         Filesystem::Xfs => &a.xfs.extra_args,
         Filesystem::Btrfs => &a.btrfs.extra_args,
@@ -1418,7 +1418,7 @@ pub fn set_text(w: &mut Wizard, id: FieldId, v: String) -> Result<(), String> {
         }
         FieldId::EnvVar(i) => {
             let v = v.trim().to_owned();
-            if !v.is_empty() && !libcachyinstall::answers::is_env_line(&v) {
+            if !v.is_empty() && !cachyinstall_core::answers::is_env_line(&v) {
                 return Err(format!("`{v}` must look like KEY=value"));
             }
             match (a.environment.get_mut(i), v.is_empty()) {

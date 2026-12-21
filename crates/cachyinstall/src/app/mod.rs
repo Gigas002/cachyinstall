@@ -5,11 +5,11 @@ use std::path::Path;
 use std::process::Command;
 use std::time::Duration;
 
-use libcachyinstall::answers::Answers;
-use libcachyinstall::catalog::Catalog;
-use libcachyinstall::hardware::{self, Hardware};
-use libcachyinstall::plan::{self, Context, Plan};
-use libcachyinstall::runner::{self, DemoRunner, Event, Runner, SystemRunner};
+use cachyinstall_core::answers::Answers;
+use cachyinstall_core::catalog::Catalog;
+use cachyinstall_core::hardware::{self, Hardware};
+use cachyinstall_core::plan::{self, Context, Plan};
+use cachyinstall_core::runner::{self, DemoRunner, Event, Runner, SystemRunner};
 
 use crate::settings::{Settings, Task};
 
@@ -37,9 +37,9 @@ impl AppError {
     }
 }
 
-impl From<libcachyinstall::Error> for AppError {
-    fn from(e: libcachyinstall::Error) -> Self {
-        use libcachyinstall::Error as E;
+impl From<cachyinstall_core::Error> for AppError {
+    fn from(e: cachyinstall_core::Error) -> Self {
+        use cachyinstall_core::Error as E;
         match e {
             E::Toml { .. } | E::Catalog(_) | E::Answers(_) => Self::Bad(e.to_string()),
             _ => Self::Failed(e.to_string()),
@@ -72,7 +72,7 @@ impl Session {
     pub fn package_info(
         &self,
         packages: &[String],
-    ) -> Result<Vec<libcachyinstall::query::PackageInfo>, String> {
+    ) -> Result<Vec<cachyinstall_core::query::PackageInfo>, String> {
         Self::package_info_for(self.demo, packages)
     }
 
@@ -81,11 +81,11 @@ impl Session {
     pub fn package_info_for(
         demo: bool,
         packages: &[String],
-    ) -> Result<Vec<libcachyinstall::query::PackageInfo>, String> {
+    ) -> Result<Vec<cachyinstall_core::query::PackageInfo>, String> {
         if demo {
             return Ok(packages
                 .iter()
-                .map(|p| libcachyinstall::query::PackageInfo {
+                .map(|p| cachyinstall_core::query::PackageInfo {
                     name: p.clone(),
                     version: "1.0-1".into(),
                     description: "demo: no lookup was made".into(),
@@ -95,7 +95,7 @@ impl Session {
                 })
                 .collect());
         }
-        libcachyinstall::query::info(packages).map_err(|e| e.to_string())
+        cachyinstall_core::query::info(packages).map_err(|e| e.to_string())
     }
 
     /// Repository and AUR packages matching `query` (canned in demo mode).
@@ -103,7 +103,7 @@ impl Session {
     pub fn package_search(
         &self,
         query: &str,
-    ) -> Result<Vec<libcachyinstall::query::Found>, String> {
+    ) -> Result<Vec<cachyinstall_core::query::Found>, String> {
         Self::package_search_for(self.demo, query)
     }
 
@@ -112,12 +112,12 @@ impl Session {
     pub fn package_search_for(
         demo: bool,
         query: &str,
-    ) -> Result<Vec<libcachyinstall::query::Found>, String> {
+    ) -> Result<Vec<cachyinstall_core::query::Found>, String> {
         if demo {
             return Ok(["", "-git", "-bin"]
                 .iter()
                 .enumerate()
-                .map(|(i, s)| libcachyinstall::query::Found {
+                .map(|(i, s)| cachyinstall_core::query::Found {
                     name: format!("{query}{s}"),
                     version: "1.0-1".into(),
                     description: "demo: no search was made".into(),
@@ -125,7 +125,7 @@ impl Session {
                 })
                 .collect());
         }
-        libcachyinstall::query::search(query).map_err(|e| e.to_string())
+        cachyinstall_core::query::search(query).map_err(|e| e.to_string())
     }
 
     /// The runner for this mode; the demo runner pauses `demo_delay` per action.

@@ -4,7 +4,7 @@ The `cachyinstall` binary: the interactive installer (feature `tui`), unattended
 installs, and the `plan` and `catalog` commands. How to use it is in the
 [README](../../README.md).
 
-May depend on: `libcachyinstall`, `cachyinstall-tui-ui`; restricted libraries: `clap`,
+May depend on: `cachyinstall-core`, `cachyinstall-tui-ui`; restricted libraries: `clap`,
 `dirs`, `ratatui`, `toml`, `tracing-subscriber` ([docs/CRATES.md](../../docs/CRATES.md)).
 
 | Module | What |

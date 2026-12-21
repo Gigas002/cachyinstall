@@ -10,12 +10,12 @@ use std::io;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use libcachyinstall::answers::Answers;
-use libcachyinstall::catalog::Item;
-use libcachyinstall::hardware::Disk;
-use libcachyinstall::plan::Plan;
-use libcachyinstall::query::{Found, PackageInfo};
-use libcachyinstall::runner::Event;
+use cachyinstall_core::answers::Answers;
+use cachyinstall_core::catalog::Item;
+use cachyinstall_core::hardware::Disk;
+use cachyinstall_core::plan::Plan;
+use cachyinstall_core::query::{Found, PackageInfo};
+use cachyinstall_core::runner::Event;
 use ratatui::crossterm::event::KeyEvent;
 
 use crate::app::Session;
@@ -244,7 +244,7 @@ fn edit_config(
     w: &mut Wizard,
     terminal: &mut dyn Terminal,
     system: &mut dyn System,
-    r: &libcachyinstall::catalog::ItemRef,
+    r: &cachyinstall_core::catalog::ItemRef,
 ) -> io::Result<()> {
     let Some(item) = w.session.catalog.item(r).cloned() else {
         return Ok(());

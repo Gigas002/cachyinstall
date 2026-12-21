@@ -4,11 +4,11 @@
 
 use std::collections::BTreeSet;
 
-use libcachyinstall::answers::{Layout, RootLogin, Secret};
-use libcachyinstall::catalog::{Category, Choice, Item, ItemRef};
-use libcachyinstall::disk;
-use libcachyinstall::plan::{self, Plan};
-use libcachyinstall::runner::Event;
+use cachyinstall_core::answers::{Layout, RootLogin, Secret};
+use cachyinstall_core::catalog::{Category, Choice, Item, ItemRef};
+use cachyinstall_core::disk;
+use cachyinstall_core::plan::{self, Plan};
+use cachyinstall_core::runner::Event;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 pub mod fields;
@@ -127,7 +127,7 @@ pub enum Popup {
         /// What was searched.
         query: String,
         /// What was found.
-        results: Vec<libcachyinstall::query::Found>,
+        results: Vec<cachyinstall_core::query::Found>,
         /// Picks, one per result.
         picked: Vec<bool>,
         /// Highlighted result.
@@ -273,7 +273,7 @@ impl Wizard {
     }
 
     /// Answers with the current selection stored in them.
-    pub fn answers(&self) -> libcachyinstall::answers::Answers {
+    pub fn answers(&self) -> cachyinstall_core::answers::Answers {
         let mut a = self.session.answers.clone();
         a.set_selection(&self.selection);
         a
@@ -362,7 +362,7 @@ impl Wizard {
         &mut self,
         id: u64,
         title: &str,
-        found: Result<Vec<libcachyinstall::query::PackageInfo>, String>,
+        found: Result<Vec<cachyinstall_core::query::PackageInfo>, String>,
     ) {
         if self.pending_lookup == Some(id) {
             self.pending_lookup = None;
@@ -375,7 +375,7 @@ impl Wizard {
         &mut self,
         id: u64,
         query: String,
-        found: Result<Vec<libcachyinstall::query::Found>, String>,
+        found: Result<Vec<cachyinstall_core::query::Found>, String>,
     ) {
         if self.pending_lookup == Some(id) {
             self.pending_lookup = None;
@@ -387,7 +387,7 @@ impl Wizard {
     pub fn show_info(
         &mut self,
         title: &str,
-        found: Result<Vec<libcachyinstall::query::PackageInfo>, String>,
+        found: Result<Vec<cachyinstall_core::query::PackageInfo>, String>,
     ) {
         match found {
             Err(e) => self.set_status(e, true),
@@ -412,7 +412,7 @@ impl Wizard {
     pub fn show_search(
         &mut self,
         query: String,
-        found: Result<Vec<libcachyinstall::query::Found>, String>,
+        found: Result<Vec<cachyinstall_core::query::Found>, String>,
     ) {
         match found {
             Err(e) => self.set_status(e, true),
@@ -435,7 +435,7 @@ impl Wizard {
     }
 
     /// Search picks become extra packages (repository or AUR); unticked ones go.
-    fn apply_search(&mut self, results: &[libcachyinstall::query::Found], picked: &[bool]) {
+    fn apply_search(&mut self, results: &[cachyinstall_core::query::Found], picked: &[bool]) {
         let p = &mut self.session.answers.packages;
         for (f, on) in results.iter().zip(picked) {
             let list = if f.aur {
@@ -460,7 +460,7 @@ impl Wizard {
             return;
         }
         let text = self.answers().to_toml();
-        match libcachyinstall::runner::write_file(
+        match cachyinstall_core::runner::write_file(
             std::path::Path::new(path),
             text.as_bytes(),
             0o600,
@@ -730,7 +730,7 @@ impl Wizard {
     }
 
     /// The disks after cfdisk ran: the picks of partitions that are gone are dropped.
-    pub fn disks_changed(&mut self, disks: Vec<libcachyinstall::hardware::Disk>) {
+    pub fn disks_changed(&mut self, disks: Vec<cachyinstall_core::hardware::Disk>) {
         self.session.hardware.disks = disks;
         let hw = &self.session.hardware;
         let exists = |p: &str| hw.partition(p).is_some();
@@ -822,7 +822,7 @@ impl Wizard {
             packages: Some(packages),
             ..Item::default()
         };
-        let mut items: Vec<Item> = libcachyinstall::pacman::required(
+        let mut items: Vec<Item> = cachyinstall_core::pacman::required(
             &a,
             &self.session.hardware,
             &r.replaces,
@@ -831,7 +831,7 @@ impl Wizard {
         .into_iter()
         .map(|q| as_item(q.package.clone(), q.why, vec![q.package]))
         .collect();
-        for (p, _) in libcachyinstall::pacman::BASE {
+        for (p, _) in cachyinstall_core::pacman::BASE {
             if !r.replaces.contains(*p) {
                 continue;
             }
@@ -1045,7 +1045,7 @@ impl Wizard {
     }
 
     /// Whether some of `item`'s configs were edited before the install.
-    pub fn config_edited(&self, item: &libcachyinstall::catalog::Item) -> bool {
+    pub fn config_edited(&self, item: &cachyinstall_core::catalog::Item) -> bool {
         item.dotfiles
             .iter()
             .any(|d| self.session.context.staged.contains(d))

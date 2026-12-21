@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
-use libcachyinstall::catalog::ItemRef;
-use libcachyinstall::runner::Event;
+use cachyinstall_core::catalog::ItemRef;
+use cachyinstall_core::runner::Event;
 use ratatui::crossterm::event::KeyCode;
 
 use super::{Foreground, Update, run};
@@ -186,7 +186,7 @@ fn lookups_run_in_background_and_can_be_cancelled_with_esc() {
             vec![Update::Info {
                 id: 1,
                 title: "aur/paru".into(),
-                result: Ok(vec![libcachyinstall::query::PackageInfo {
+                result: Ok(vec![cachyinstall_core::query::PackageInfo {
                     name: "paru".into(),
                     ..Default::default()
                 }]),

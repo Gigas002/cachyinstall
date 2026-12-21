@@ -6,11 +6,11 @@ use std::process::Command;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Duration;
 
-use libcachyinstall::answers::Answers;
-use libcachyinstall::catalog::Item;
-use libcachyinstall::hardware::Disk;
-use libcachyinstall::plan::Plan;
-use libcachyinstall::runner;
+use cachyinstall_core::answers::Answers;
+use cachyinstall_core::catalog::Item;
+use cachyinstall_core::hardware::Disk;
+use cachyinstall_core::plan::Plan;
+use cachyinstall_core::runner;
 
 use crate::app::Session;
 use crate::ui::{Foreground, Update};
@@ -54,7 +54,7 @@ impl crate::ui::System for Machine {
     }
 
     fn disks(&mut self) -> Result<Vec<Disk>, String> {
-        libcachyinstall::hardware::probe_disks().map_err(|e| e.to_string())
+        cachyinstall_core::hardware::probe_disks().map_err(|e| e.to_string())
     }
 
     fn package_info(&mut self, id: u64, title: String, packages: Vec<String>, demo: bool) {
@@ -80,7 +80,7 @@ impl crate::ui::System for Machine {
         answers: &Answers,
     ) -> Result<Vec<PathBuf>, String> {
         let s = session;
-        libcachyinstall::stage::stage(&s.catalog, item, answers, &s.hardware, &mut s.context)
+        cachyinstall_core::stage::stage(&s.catalog, item, answers, &s.hardware, &mut s.context)
             .map_err(|e| e.to_string())
     }
 

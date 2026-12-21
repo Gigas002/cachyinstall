@@ -370,7 +370,7 @@ impl Wizard {
                 };
                 if k.code == KeyCode::Char('c') {
                     self.request = Some(Request::EditConfig(r.clone()));
-                } else if libcachyinstall::stage::unstage(item, &mut self.session.context) {
+                } else if cachyinstall_core::stage::unstage(item, &mut self.session.context) {
                     self.set_status("edits dropped: the repository's config is installed", false);
                 } else {
                     self.set_status("not edited", false);

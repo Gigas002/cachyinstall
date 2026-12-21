@@ -98,10 +98,10 @@ checksum = "64fa3c856b712db6612c019f14756e64e4bcea13337a6b33b696333a9eaa2d06"
 name = "cachyinstall"
 version = "0.1.1"
 dependencies = [
+ "cachyinstall-core",
  "cachyinstall-tui-ui",
  "clap",
  "dirs",
- "libcachyinstall",
  "ratatui",
  "serde",
  "tempfile",
@@ -109,6 +109,17 @@ dependencies = [
  "toml",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "cachyinstall-core"
+version = "0.1.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "toml",
 ]
 
 [[package]]
@@ -470,17 +481,6 @@ name = "libc"
 version = "0.2.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
-
-[[package]]
-name = "libcachyinstall"
-version = "0.1.1"
-dependencies = [
- "serde",
- "serde_json",
- "tempfile",
- "thiserror",
- "toml",
-]
 
 [[package]]
 name = "libm"

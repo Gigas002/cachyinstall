@@ -1,11 +1,11 @@
 //! The packages page: the categories, the items of the highlighted one (or of a search),
 //! and the details of the highlighted item.
 
+use cachyinstall_core::catalog::{Choice, ItemRef};
 use cachyinstall_tui_ui::atoms::block::titled;
 use cachyinstall_tui_ui::atoms::marker;
 use cachyinstall_tui_ui::atoms::text::truncate;
 use cachyinstall_tui_ui::tokens::theme::{self, Tone};
-use libcachyinstall::catalog::{Choice, ItemRef};
 use ratatui::buffer::Buffer;
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::Style;

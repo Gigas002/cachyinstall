@@ -8,10 +8,10 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
 
-use libcachyinstall::answers::Answers;
-use libcachyinstall::catalog::{Catalog, Item};
-use libcachyinstall::hardware::{Disk, Hardware};
-use libcachyinstall::plan::{Context, Plan};
+use cachyinstall_core::answers::Answers;
+use cachyinstall_core::catalog::{Catalog, Item};
+use cachyinstall_core::hardware::{Disk, Hardware};
+use cachyinstall_core::plan::{Context, Plan};
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::layout::Rect;

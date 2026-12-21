@@ -13,7 +13,7 @@ default = ["tui"]
 tui = ["dep:ratatui", "dep:cachyinstall-tui-ui"]
 
 [dependencies]
-libcachyinstall.workspace = true
+cachyinstall-core.workspace = true
 cachyinstall-tui-ui = { workspace = true, optional = true }
 
 clap.workspace = true
