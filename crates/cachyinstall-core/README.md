@@ -4,7 +4,7 @@ cachyinstall's library: everything the installer decides and does, without a ter
 The `cachyinstall` binary builds on it; so do its tests.
 
 May depend on: no workspace crate; restricted libraries: `serde_json`, `toml`
-([docs/CRATES.md](../../docs/CRATES.md)).
+([crates/README.md](../README.md)).
 
 | Module | What |
 | ------ | ---- |
