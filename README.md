@@ -116,6 +116,7 @@ cargo build --release --no-default-features   # without the TUI: plan, catalog, 
 
 ```sh
 scripts/gates.sh      # every check CI runs: fmt, typos, deny, clippy and tests x3, docs
+scripts/gates.sh quick # fmt, clippy and tests at the default level only
 scripts/stress.sh 20  # every test binary 20 times in parallel
 ```
 
