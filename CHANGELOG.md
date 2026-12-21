@@ -16,6 +16,10 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- The crates moved into `crates/`, each in the folder of its name.
+- **Breaking**: `libcachyinstall` is now `cachyinstall-core` (Rust path
+  `cachyinstall_core`); depend on `cachyinstall-core` instead.
+- Tags no longer publish to crates.io for now: a release is on GitHub only.
 - Swap defaults to zswap + swap file (zswap + swap partition on bcachefs and ZFS, which hold no swap files) instead of zram; zswap's compressor, max pool percent, shrinker and accept threshold are editable on the Filesystem page and in answers files (`zswap_*`)
 - Packages page: the `a` hotkey (all / none in a category) is gone
 - Theming: `qt6ct-kde` conflicts with `qt6ct` (picking one unpicks the other) instead of sitting under it, and the qt6ct config works with either
