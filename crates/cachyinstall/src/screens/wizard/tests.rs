@@ -13,7 +13,7 @@ use super::fields::{FieldId, Page};
 use super::{Popup, REQUIRED, Request, StepState, Wizard};
 use crate::app::Session;
 
-const EXAMPLE: &str = include_str!("../../../../examples/answers.toml");
+const EXAMPLE: &str = include_str!("../../../../../examples/answers.toml");
 
 fn session(answers: Answers) -> Session {
     Session {

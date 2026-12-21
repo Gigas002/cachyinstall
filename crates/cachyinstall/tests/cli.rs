@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::process::{Command, Output};
 
-const ANSWERS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples/answers.toml");
+const ANSWERS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/answers.toml");
 
 fn run(home: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_cachyinstall"))

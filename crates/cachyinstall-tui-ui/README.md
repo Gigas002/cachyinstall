@@ -6,7 +6,7 @@ taking plain values (text, flags, an index). It knows nothing of installing; the
 markers, so it looks the same on the Linux console as in a terminal emulator.
 
 May depend on: no workspace crate; restricted libraries: `ratatui`
-([docs/CRATES.md](../docs/CRATES.md)).
+([docs/CRATES.md](../../docs/CRATES.md)).
 
 | Level | Module | What |
 | ----- | ------ | ---- |

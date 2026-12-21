@@ -44,7 +44,7 @@ pub fn session(answers: Answers, demo: bool) -> Session {
 
 /// A wizard on the example answers, every problem fixed.
 pub fn ready(demo: bool) -> Wizard {
-    let text = include_str!("../../examples/answers.toml");
+    let text = include_str!("../../../examples/answers.toml");
     Wizard::new(session(Answers::parse(text, "example").unwrap(), demo))
 }
 

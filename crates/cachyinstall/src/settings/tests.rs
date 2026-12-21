@@ -14,7 +14,7 @@ fn defaults() {
 
 #[test]
 fn example_config_is_the_defaults() {
-    let text = include_str!("../../../examples/config.toml");
+    let text = include_str!("../../../../examples/config.toml");
     let file = crate::config::parse(text, std::path::Path::new("examples/config.toml")).unwrap();
     assert_eq!(resolve(&cli(&[]), Some(file)).unwrap(), Settings::default());
 }

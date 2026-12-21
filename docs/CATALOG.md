@@ -1,7 +1,7 @@
 # Catalog format
 
 The package catalog lists the optional software the installer offers, grouped in
-categories. The built-in one is `libcachyinstall/src/catalog/default.toml`; replace it
+categories. The built-in one is `crates/libcachyinstall/src/catalog/default.toml`; replace it
 with `--catalog FILE` (or `catalog = "..."` in the config). `cachyinstall catalog show`
 prints the one in use, `cachyinstall catalog check` checks its repository packages exist.
 
