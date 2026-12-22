@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+## [0.2.0] - 2026-12-22
+
 ### Added
 
 - AI category: removed obsolete `gemini-cli`, displayed `openai-codex` as `codex (openai-codex)`, and added `comfyui` (AUR), `airi` (`airi-bin`, AUR), and local STT/TTS items (`whisper-cpp`, `piper-tts`, `espeak-ng`)
