@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 - The Gigas002 paru fork as an add-on under paru: `aur-helper/paru-fork` and `paru-fork-git`, built from gigas-aur's `private/paru` and `private/paru-git` over CachyOS's paru (off by default); paru now builds PKGBUILDs with `--useask` so a conflicting build (paru-git) replaces the installed package
 - An "AI" category: coding agents (claude-code, on by default and moved from Devtools; opencode, openai-codex, gemini-cli, antigravity-cli) and local models (ollama with its service and its CUDA, ROCm and Vulkan backends under it, llama-cpp, python-huggingface-hub)
+- Keyring: `keyring/oo7` (oo7-daemon, the Secret Service in Rust; conflicts with gnome-keyring). Picking oo7 or gnome-keyring now also unlocks it at login (its PAM module in `/etc/pam.d/login`, `greetd` and `passwd`) and enables its user unit for every user (`oo7-daemon.service`, `gnome-keyring-daemon.socket`)
 - bcachefs 1.40 format options: `journal_replicas` (Filesystem page, `[bcachefs] journal_replicas`) and a failure domain per device (`failure_domain` on disk members), passed to `bcachefs format` only when set
 
 ### Changed
