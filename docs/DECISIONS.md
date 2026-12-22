@@ -620,3 +620,20 @@ versions; the manifests change for a new major. **Alternatives**: full `x.y.z`
 requirements (every update edits the manifests). **Cost**: the manifests no longer state
 the lowest version the code works with; a minimal-versions resolution could pick a release
 without an API the code uses.
+
+## 2026-12-22 A picked keyring unlocks at login
+
+**Decision** (the user): a `keyring/oo7` item (off), and picking oo7 or gnome-keyring
+adds its PAM module (`pam_oo7.so`, `pam_gnome_keyring.so`) to `/etc/pam.d/login` and
+`/etc/pam.d/greetd` (`auth optional`, `session optional … auto_start`, `password
+optional`) and to `/etc/pam.d/passwd` (`password optional`), and enables its user unit
+globally (`oo7-daemon.service`, `gnome-keyring-daemon.socket`). oo7 conflicts with
+gnome-keyring. **Why**: the user's choice: the keyring unlocks with the login password
+on the console and greetd greeters, follows `passwd` changes, and runs for every user;
+oo7 ships no D-Bus activation file for `org.freedesktop.secrets`, so its unit has to be
+enabled; both serve that name, so only one can be picked. The lines go at the ends of
+the files (the ends of their stacks, after `pam_systemd` made `XDG_RUNTIME_DIR`); files
+that already name the module and missing files are left alone. **Alternatives**: the
+item only (the keyring asks for its own password); `system-local-login` (also read by
+other services). **Cost**: gdm, Plasma Login Manager and cosmic-greeter keep their own
+PAM files (GNOME's and Plasma's already unlock their keyrings).
