@@ -923,6 +923,31 @@ fn scheduler_and_ananicy_defaults() {
 }
 
 #[test]
+fn a_keyring_unlocks_at_login_and_starts_for_every_user() {
+    let p = plan(&answers());
+    no_line(&p, "pam_oo7.so");
+    no_line(&p, "pam_gnome_keyring.so");
+    for (item, module, unit) in [
+        ("keyring/oo7", "pam_oo7.so", "oo7-daemon.service"),
+        (
+            "keyring/gnome-keyring",
+            "pam_gnome_keyring.so",
+            "gnome-keyring-daemon.socket",
+        ),
+    ] {
+        let mut a = answers();
+        select(&mut a, &[item]);
+        let p = plan(&a);
+        let pam = has_line(&p, module);
+        for f in ["/etc/pam.d/login", "/etc/pam.d/greetd", "/etc/pam.d/passwd"] {
+            assert!(pam.contains(f), "{item}: {f} in {pam}");
+        }
+        let units = has_line(&p, "systemctl --global enable");
+        assert!(units.contains(unit), "{item}: {units}");
+    }
+}
+
+#[test]
 fn manual_drivers_skip_chwd_and_add_kernel_modules() {
     let mut a = answers();
     a.boot.kernels = vec!["linux-cachyos".into(), "linux-cachyos-lts".into()];

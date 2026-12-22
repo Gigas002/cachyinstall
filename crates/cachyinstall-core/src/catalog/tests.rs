@@ -776,6 +776,16 @@ fn ai_category_has_agents_and_local_models() {
 }
 
 #[test]
+fn oo7_and_gnome_keyring_conflict() {
+    // Both serve org.freedesktop.secrets.
+    let c = Catalog::builtin();
+    assert!(
+        c.conflicts_of(&ItemRef::new("keyring", "gnome-keyring"))
+            .contains(&ItemRef::new("keyring", "oo7"))
+    );
+}
+
+#[test]
 fn the_paru_fork_is_a_conflicting_peer_of_paru() {
     let c = Catalog::builtin();
     let cat = c.categories.iter().find(|c| c.id == "aur-helper").unwrap();
