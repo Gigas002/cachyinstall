@@ -3757,7 +3757,9 @@ description = "Keep passwords and secrets (the Secret Service programs ask for).
 
 [[category.item]]
 id = "gnome-keyring"
-description = "Stores passwords and encryption keys"
+description = "Stores passwords and encryption keys; unlocked at login (PAM: login, greetd, passwd)"
+user_services = ["gnome-keyring-daemon.socket"]
+commands = [["sh", "-c", "for f in /etc/pam.d/login /etc/pam.d/greetd; do [ -f \"$f\" ] || continue; grep -q \"$1\" \"$f\" || printf 'auth       optional     %s\\nsession    optional     %s auto_start\\npassword   optional     %s\\n' \"$1\" \"$1\" \"$1\" >> \"$f\"; done; grep -q \"$1\" /etc/pam.d/passwd || printf 'password   optional     %s\\n' \"$1\" >> /etc/pam.d/passwd", "sh", "pam_gnome_keyring.so"]]
 why = "Off: stores passwords for browsers, git and others"
 
 [[category.item]]
@@ -3769,6 +3771,14 @@ why = "Off: a password manager, a matter of taste"
 id = "kwallet"
 description = "KDE's secret store"
 why = "Off: Plasma's password store; pick it with Plasma"
+
+[[category.item]]
+id = "oo7"
+description = "Secret Service in Rust (oo7-daemon); unlocked at login (PAM: login, greetd, passwd)"
+user_services = ["oo7-daemon.service"]
+conflicts = ["keyring/gnome-keyring"]
+commands = [["sh", "-c", "for f in /etc/pam.d/login /etc/pam.d/greetd; do [ -f \"$f\" ] || continue; grep -q \"$1\" \"$f\" || printf 'auth       optional     %s\\nsession    optional     %s auto_start\\npassword   optional     %s\\n' \"$1\" \"$1\" \"$1\" >> \"$f\"; done; grep -q \"$1\" /etc/pam.d/passwd || printf 'password   optional     %s\\n' \"$1\" >> /etc/pam.d/passwd", "sh", "pam_oo7.so"]]
+why = "Off: stores passwords for browsers, git and others, like gnome-keyring; pick one of the two"
 
 [[category]]
 id = "power-menus"
