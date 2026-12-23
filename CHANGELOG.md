@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- Gaming: `gaming/gameconqueror-rs` and `gaming/gameconqueror-rs-git` (requiring `aur-helper/gigas-aur`) as separate TUI packages alongside `scanmem-rs`
+
+### Changed
+
+- Gaming: `gaming/scanmem-rs` and `gaming/scanmem-rs-git` are now described as CLI-only, and official `gaming/scanmem` conflicts with `scanmem-rs`, `scanmem-rs-git`, `gameconqueror-rs`, and `gameconqueror-rs-git`
+
+### Removed
+
+- AI: removed `ai/comfyui` (flagged unsafe by Verified AUR)
+- Gaming: removed `gaming/fuzzylite-git` (`gaming/vcmi` stays)
+
 ## [0.2.0] - 2026-12-22
 
 ### Added
