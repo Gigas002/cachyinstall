@@ -858,6 +858,8 @@ const GIGAS_AUR_ONLY: &[&str] = &[
     "concord-streaming-git",
     "diskonaut-ng",
     "gaki",
+    "gameconqueror-rs",
+    "gameconqueror-rs-git",
     "imgvwr",
     "lootrs",
     "mitos",
@@ -1070,4 +1072,38 @@ fn gaming_catalog_has_no_fuzzylite_git() {
     let c = Catalog::builtin();
     assert!(builtin_item(&c, "gaming", "vcmi").is_some());
     assert!(builtin_item(&c, "gaming", "fuzzylite-git").is_none());
+}
+
+#[test]
+fn gameconqueror_rs_and_scanmem_rs_are_separate_and_conflict_with_scanmem() {
+    let c = Catalog::builtin();
+    let scanmem = ItemRef::new("gaming", "scanmem");
+    let scanmem_rs = ItemRef::new("gaming", "scanmem-rs");
+    let scanmem_rs_git = ItemRef::new("gaming", "scanmem-rs-git");
+    let gc = ItemRef::new("gaming", "gameconqueror-rs");
+    let gc_git = ItemRef::new("gaming", "gameconqueror-rs-git");
+
+    for id in ["gameconqueror-rs", "gameconqueror-rs-git"] {
+        let item = builtin_item(&c, "gaming", id).unwrap_or_else(|| panic!("gaming/{id}"));
+        assert_eq!(item.aur, [id]);
+        assert_eq!(item.requires, ["aur-helper/gigas-aur"]);
+        assert!(!item.selected);
+    }
+
+    // Release and -git variants conflict with each other and with official scanmem.
+    assert!(c.conflicts_of(&gc).contains(&gc_git));
+    for rust_pkg in [&gc, &gc_git, &scanmem_rs, &scanmem_rs_git] {
+        assert!(
+            c.conflicts_of(&scanmem).contains(rust_pkg),
+            "gaming/scanmem must conflict with {rust_pkg}"
+        );
+    }
+
+    // CLI (scanmem-rs) and TUI (gameconqueror-rs) are separate packages and can coexist.
+    assert!(!c.conflicts_of(&scanmem_rs).contains(&gc));
+    assert!(!c.conflicts_of(&scanmem_rs_git).contains(&gc_git));
+    let mut picks = c.defaults();
+    picks.insert(scanmem_rs);
+    picks.insert(gc);
+    assert!(c.resolve(&picks).is_ok());
 }

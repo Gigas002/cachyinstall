@@ -4069,6 +4069,22 @@ why = "Off: git build of gaki"
 conflicts = ["gaming/gaki"]
 
 [[category.item]]
+id = "gameconqueror-rs"
+description = "Rust rewrite of GameConqueror: process memory scanner and editor (TUI)"
+aur = ["gameconqueror-rs"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: a game memory editor"
+conflicts = ["gaming/scanmem"]
+
+[[category.item]]
+id = "gameconqueror-rs-git"
+description = "Rust rewrite of GameConqueror: process memory scanner and editor (TUI, git)"
+aur = ["gameconqueror-rs-git"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: git build of gameconqueror-rs"
+conflicts = ["gaming/gameconqueror-rs", "gaming/scanmem"]
+
+[[category.item]]
 id = "gamemode"
 description = "A daemon/lib combo that allows games to request a set of optimisations be temporarily applied to the host OS"
 why = "Off: only for gaming"
@@ -4139,17 +4155,18 @@ why = "Off: a game memory editor"
 
 [[category.item]]
 id = "scanmem-rs"
-description = "Rust rewrite of scanmem/GameConqueror: process memory scanner and editor"
+description = "Rust rewrite of scanmem: process memory scanner and editor (CLI)"
 aur = ["scanmem-rs"]
 requires = ["aur-helper/gigas-aur"]
 why = "Off: a game memory editor"
+conflicts = ["gaming/scanmem"]
 
 [[category.item]]
 id = "scanmem-rs-git"
-description = "Rust rewrite of scanmem/GameConqueror: process memory scanner and editor (git)"
+description = "Rust rewrite of scanmem: process memory scanner and editor (CLI, git)"
 aur = ["scanmem-rs-git"]
 why = "Off: git build of scanmem-rs"
-conflicts = ["gaming/scanmem-rs"]
+conflicts = ["gaming/scanmem-rs", "gaming/scanmem"]
 
 [[category.item]]
 id = "sruman"
