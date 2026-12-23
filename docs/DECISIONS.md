@@ -637,3 +637,24 @@ that already name the module and missing files are left alone. **Alternatives**:
 item only (the keyring asks for its own password); `system-local-login` (also read by
 other services). **Cost**: gdm, Plasma Login Manager and cosmic-greeter keep their own
 PAM files (GNOME's and Plasma's already unlock their keyrings).
+
+## 2026-12-23 Catalog cleanup (`comfyui`, `fuzzylite-git`) and `gameconqueror-rs`
+
+**Decision** (the user, through the QA selector):
+- Remove `ai/comfyui` (the only diffusion / image-generation AUR package in the catalog,
+  flagged unsafe by Verified AUR `https://vaur.butterfly.so/`) and drop "image generation,"
+  from the AI category description.
+- Remove `gaming/fuzzylite-git` (leaving `gaming/vcmi`).
+- Add `gaming/gameconqueror-rs` and `gaming/gameconqueror-rs-git` (off by default), both
+  requiring `aur-helper/gigas-aur` (listed in `GIGAS_AUR_ONLY`), matching the
+  `gigas-aur` split that separated `gameconqueror-rs` (TUI) from `scanmem-rs` (CLI).
+- Update `gaming/scanmem-rs` and `gaming/scanmem-rs-git` descriptions to CLI-only and
+  declare conflicts between official `gaming/scanmem` and all four Rust items
+  (`scanmem-rs`, `scanmem-rs-git`, `gameconqueror-rs`, `gameconqueror-rs-git`), while
+  allowing `scanmem-rs` and `gameconqueror-rs` to coexist.
+
+**Why**: keeps unverified/unsafe AUR packages out of the default catalog, drops a
+redundant AUR dependency item, and reflects the split packages in `gigas-aur` without
+allowing pacman file conflicts against official `scanmem`. **Alternatives**: auditing
+every public AUR item against vaur in the same change; leaving `gameconqueror-rs-git`
+without the `gigas-aur` requirement or skipping conflicts with `gaming/scanmem`.

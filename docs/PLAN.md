@@ -321,3 +321,9 @@ ladybird-bin; thorium-browser-bin added next to the AUR builds. Never built here
   and `cachyinstall catalog check` (480 repo packages, 0 missing). Not run: VM install or
   live AUR/dotfile fetch (note: `HOME/.config/waysip` is not yet in `software-and-services`
   and will copy once added there).
+- [x] 10 (master): 2bfbaa1 `chore: bump deps` (`rustix` 1.1.7, `thiserror` 2.0.24),
+  53aeb2c remove `ai/comfyui` (vaur unsafe) and update AI category description, baac0db
+  remove `gaming/fuzzylite-git` (keep `gaming/vcmi`), 333cc66 add `gaming/gameconqueror-rs`
+  and `gaming/gameconqueror-rs-git` (both requiring `aur-helper/gigas-aur`), update
+  `gaming/scanmem-rs`/`-git` descriptions to CLI-only, and declare conflicts with official
+  `gaming/scanmem`.
