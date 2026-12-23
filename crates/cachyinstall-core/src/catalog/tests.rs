@@ -748,12 +748,12 @@ fn ai_category_has_agents_and_local_models() {
         .collect();
     assert_eq!(picked, ["claude-code"]);
     assert!(builtin_item(&c, "ai", "gemini-cli").is_none());
+    assert!(builtin_item(&c, "ai", "comfyui").is_none());
     let codex = builtin_item(&c, "ai", "openai-codex").expect("openai-codex");
     assert_eq!(codex.display_name(), "codex (openai-codex)");
     for id in [
         "airi-bin",
         "antigravity-cli",
-        "comfyui",
         "espeak-ng",
         "openai-codex",
         "opencode",

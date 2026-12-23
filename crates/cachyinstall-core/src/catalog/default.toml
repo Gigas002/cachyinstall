@@ -3663,7 +3663,7 @@ selected = true
 [[category]]
 id = "ai"
 name = "AI"
-description = "Coding agents for the terminal, local model runtimes, image generation, companions, and local STT/TTS. Agents need an account with their provider; local models need a lot of RAM or VRAM."
+description = "Coding agents for the terminal, local model runtimes, companions, and local STT/TTS. Agents need an account with their provider; local models need a lot of RAM or VRAM."
 
 [[category.item]]
 id = "airi-bin"
@@ -3688,12 +3688,6 @@ id = "openai-codex"
 name = "codex (openai-codex)"
 description = "OpenAI's lightweight coding agent that runs in your terminal"
 why = "Off: a coding agent; needs an OpenAI account or API key"
-
-[[category.item]]
-id = "comfyui"
-description = "Modular diffusion model GUI, API and backend with a node graph interface (AUR)"
-aur = ["comfyui"]
-why = "Off: local image/video generation UI from the AUR; needs a GPU with plenty of VRAM"
 
 [[category.item]]
 id = "espeak-ng"
