@@ -4206,13 +4206,6 @@ aur = ["vcmi"]
 why = "Off: a game engine"
 
 [[category.item]]
-id = "fuzzylite-git"
-description = "C++ fuzzy logic control library"
-aur = ["fuzzylite-git"]
-why = "Off: the fuzzy logic library vcmi's AI needs (vcmi pulls it from the AUR anyway)"
-requires = ["gaming/vcmi"]
-
-[[category.item]]
 id = "wau"
 description = "World of Warcraft Addon Updater"
 aur = ["wau"]

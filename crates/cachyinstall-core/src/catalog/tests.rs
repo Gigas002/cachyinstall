@@ -1064,3 +1064,10 @@ fn mitos_waysip_yazi_and_per_hypr_component_configs() {
         assert_eq!(item.requires, [req], "{cat}/{id}");
     }
 }
+
+#[test]
+fn gaming_catalog_has_no_fuzzylite_git() {
+    let c = Catalog::builtin();
+    assert!(builtin_item(&c, "gaming", "vcmi").is_some());
+    assert!(builtin_item(&c, "gaming", "fuzzylite-git").is_none());
+}
