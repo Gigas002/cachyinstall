@@ -2519,6 +2519,21 @@ description = "Image viewer for Wayland"
 why = "Off: an image viewer"
 
 [[category.item]]
+id = "isocast"
+description = "Screen recorder and streaming app that records every source as its own file (built from source)"
+aur = ["isocast"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: recording and streaming, built from source"
+
+[[category.item]]
+id = "isocast-bin"
+description = "Screen recorder and streaming app that records every source as its own file (upstream binary)"
+aur = ["isocast-bin"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: prebuilt binary of isocast"
+conflicts = ["media/isocast"]
+
+[[category.item]]
 id = "libjxl"
 description = "JPEG XL tools (cjxl, djxl)"
 why = "Off: JPEG XL encoder and decoder tools"
@@ -3047,7 +3062,7 @@ why = "Off: only for Telegram clients built on TDLib (tgrs)"
 
 [[category.item]]
 id = "tgrs"
-description = "A simple TUI for Telegram"
+description = "A simple TUI for Telegram (Ratatui frontend)"
 aur = ["tgrs"]
 requires = ["aur-helper/gigas-aur"]
 why = "Off: a Telegram TUI"
@@ -3056,17 +3071,45 @@ why = "Off: a Telegram TUI"
 id = "tgrs-config"
 name = "tgrs config"
 description = "Config from software-and-services"
-requires_any = [["social/tgrs", "social/tgrs-git"]]
+requires_any = [["social/tgrs", "social/tgrs-egui", "social/tgrs-git", "social/tgrs-gpui", "social/tgrs-rune", "social/tgrs-xilem"]]
 dotfiles = ["HOME/.config/tgrs"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
+id = "tgrs-egui"
+description = "Telegram client in Rust (egui GUI frontend)"
+aur = ["tgrs-egui"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: egui GUI for Telegram"
+
+[[category.item]]
 id = "tgrs-git"
-description = "A simple TUI for Telegram (git)"
+description = "Telegram client in Rust (Ratatui TUI and egui/GPUI/Rune/Xilem GUIs, git)"
 aur = ["tgrs-git"]
 requires = ["aur-helper/gigas-aur"]
-why = "Off: git build of tgrs"
-conflicts = ["social/tgrs"]
+why = "Off: git build of tgrs (all frontends)"
+conflicts = ["social/tgrs", "social/tgrs-egui", "social/tgrs-gpui", "social/tgrs-rune", "social/tgrs-xilem"]
+
+[[category.item]]
+id = "tgrs-gpui"
+description = "Telegram client in Rust (GPUI Wayland GUI frontend)"
+aur = ["tgrs-gpui"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: GPUI GUI for Telegram"
+
+[[category.item]]
+id = "tgrs-rune"
+description = "Telegram client in Rust (Rune GUI frontend)"
+aur = ["tgrs-rune"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: Rune GUI for Telegram"
+
+[[category.item]]
+id = "tgrs-xilem"
+description = "Telegram client in Rust (Xilem GUI frontend)"
+aur = ["tgrs-xilem"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: Xilem GUI for Telegram"
 
 [[category]]
 id = "downloaders"
@@ -3797,6 +3840,21 @@ name = "Polkit agents"
 description = "The window that asks for your password when a program needs root: pick one."
 
 [[category.item]]
+id = "askr"
+description = "Minimalist Wayland-native keyring prompter and PolicyKit1 authentication agent"
+aur = ["askr"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: a lightweight Wayland polkit agent and keyring prompter"
+
+[[category.item]]
+id = "askr-git"
+description = "Minimalist Wayland-native keyring prompter and PolicyKit1 authentication agent (git)"
+aur = ["askr-git"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: git build of askr"
+conflicts = ["polkit-agents/askr"]
+
+[[category.item]]
 id = "hyprpolkitagent"
 description = "Simple polkit authentication agent for Hyprland, written in QT/QML"
 why = "Off: Hyprland's agent"
@@ -4141,6 +4199,28 @@ why = "Off: only for gaming"
 id = "protontricks"
 description = "Run Winetricks commands for Steam Play/Proton games among other common Wine features"
 why = "Off: only for gaming"
+
+[[category.item]]
+id = "rrmj"
+description = "Riichi mahjong in a terminal (Ratatui frontend)"
+aur = ["rrmj"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: a terminal Riichi mahjong game"
+
+[[category.item]]
+id = "rrmj-bevy"
+description = "Riichi mahjong in a Bevy GUI"
+aur = ["rrmj-bevy"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: a graphical Riichi mahjong game"
+
+[[category.item]]
+id = "rrmj-git"
+description = "Riichi mahjong in Rust (Ratatui TUI and Bevy GUI, git)"
+aur = ["rrmj-git"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: git build of rrmj (both frontends)"
+conflicts = ["gaming/rrmj", "gaming/rrmj-bevy"]
 
 [[category.item]]
 id = "samrewritten"

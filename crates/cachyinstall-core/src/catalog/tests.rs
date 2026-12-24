@@ -851,6 +851,8 @@ fn git_variants_conflict_and_alacritty_kitty_is_a_peer() {
 /// is another program (mitos, concord-git, thorium-browser-bin, waycast, wayfreeze).
 const GIGAS_AUR_ONLY: &[&str] = &[
     "abar",
+    "askr",
+    "askr-git",
     "calendar-tui",
     "carboxyl",
     "concord-git",
@@ -861,6 +863,8 @@ const GIGAS_AUR_ONLY: &[&str] = &[
     "gameconqueror-rs",
     "gameconqueror-rs-git",
     "imgvwr",
+    "isocast",
+    "isocast-bin",
     "lootrs",
     "mitos",
     "mitos-git",
@@ -869,10 +873,17 @@ const GIGAS_AUR_ONLY: &[&str] = &[
     "pavuc",
     "poshanka",
     "ratgreet",
+    "rrmj",
+    "rrmj-bevy",
+    "rrmj-git",
     "scanmem-rs",
     "sruman",
     "tgrs",
+    "tgrs-egui",
     "tgrs-git",
+    "tgrs-gpui",
+    "tgrs-rune",
+    "tgrs-xilem",
     "thorium-browser-bin",
     "tofi-rs",
     "trayd",
@@ -1106,4 +1117,47 @@ fn gameconqueror_rs_and_scanmem_rs_are_separate_and_conflict_with_scanmem() {
     picks.insert(scanmem_rs);
     picks.insert(gc);
     assert!(c.resolve(&picks).is_ok());
+}
+
+#[test]
+fn askr_rrmj_tgrs_frontends_and_isocast_catalog_items_and_conflicts() {
+    let c = Catalog::builtin();
+
+    // Polkit agents: askr and askr-git conflict with each other.
+    let askr = ItemRef::new("polkit-agents", "askr");
+    let askr_git = ItemRef::new("polkit-agents", "askr-git");
+    assert!(c.conflicts_of(&askr).contains(&askr_git));
+
+    // Gaming: rrmj + rrmj-bevy coexist, both conflict with rrmj-git.
+    let rrmj = ItemRef::new("gaming", "rrmj");
+    let rrmj_bevy = ItemRef::new("gaming", "rrmj-bevy");
+    let rrmj_git = ItemRef::new("gaming", "rrmj-git");
+    assert!(!c.conflicts_of(&rrmj).contains(&rrmj_bevy));
+    assert!(c.conflicts_of(&rrmj_git).contains(&rrmj));
+    assert!(c.conflicts_of(&rrmj_git).contains(&rrmj_bevy));
+
+    // Social: tgrs GUI frontends coexist with tgrs, all conflict with tgrs-git, and tgrs-config accepts all.
+    let tgrs_git = ItemRef::new("social", "tgrs-git");
+    let tgrs_frontends = [
+        ItemRef::new("social", "tgrs"),
+        ItemRef::new("social", "tgrs-egui"),
+        ItemRef::new("social", "tgrs-gpui"),
+        ItemRef::new("social", "tgrs-rune"),
+        ItemRef::new("social", "tgrs-xilem"),
+    ];
+    for frontend in &tgrs_frontends {
+        assert!(c.conflicts_of(&tgrs_git).contains(frontend));
+    }
+    assert!(
+        !c.conflicts_of(&tgrs_frontends[0])
+            .contains(&tgrs_frontends[3])
+    );
+    let tgrs_cfg = builtin_item(&c, "social", "tgrs-config").expect("tgrs-config");
+    assert_eq!(tgrs_cfg.requires_any[0].len(), 6);
+
+    // Media: isocast and isocast-bin live alongside obs-studio and conflict with each other.
+    let isocast = ItemRef::new("media", "isocast");
+    let isocast_bin = ItemRef::new("media", "isocast-bin");
+    assert!(builtin_item(&c, "media", "obs-studio").is_some());
+    assert!(c.conflicts_of(&isocast).contains(&isocast_bin));
 }
