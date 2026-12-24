@@ -8,6 +8,7 @@ All notable changes to this project will be documented in this file.
 
 - Gaming: `gaming/gameconqueror-rs` and `gaming/gameconqueror-rs-git` (requiring `aur-helper/gigas-aur`) as separate TUI packages alongside `scanmem-rs`
 - Gaming: `gaming/rrmj`, `gaming/rrmj-bevy`, and `gaming/rrmj-git` (requiring `aur-helper/gigas-aur`)
+- Gaming: `gaming/cheevo` and `gaming/cheevo-git` (requiring `aur-helper/gigas-aur`)
 - Polkit agents: `polkit-agents/askr` and `polkit-agents/askr-git` (requiring `aur-helper/gigas-aur`)
 - Social: `social/tgrs-egui`, `social/tgrs-gpui`, `social/tgrs-rune`, and `social/tgrs-xilem` alongside `tgrs` and `tgrs-git`, with `social/tgrs-config` accepting any variant
 - Media: `media/isocast` and `media/isocast-bin` alongside `obs-studio` (requiring `aur-helper/gigas-aur`)
