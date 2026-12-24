@@ -45,9 +45,6 @@ description = "paru.conf from software-and-services"
 requires_any = [["aur-helper/paru", "aur-helper/paru-fork"]]
 dotfiles = ["HOME/.config/paru"]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
-rewrite = [
-    { file = "HOME/.config/paru/paru.conf", from = "/home/gigas/documents/repos/", to = "{home}/{repos}/" },
-]
 
 [[category.item]]
 id = "paru-fork"
@@ -1112,7 +1109,7 @@ why = "Off: optional; pick it when wanted"
 [[category.item]]
 id = "hyprland-config"
 name = "hyprland config"
-description = "Hyprland compositor config, session target and portal settings from software-and-services: tune monitors and input for this machine"
+description = "Hyprland compositor config and portal settings from software-and-services: tune monitors and input for this machine"
 requires = ["hyprland/hyprland"]
 dotfiles = [
     "HOME/.config/hypr/hyprland.lua",
@@ -1131,7 +1128,6 @@ dotfiles = [
     "HOME/.config/hypr/rules.lua",
     "HOME/.config/hypr/themes",
     "HOME/.config/hypr/xwayland.lua",
-    "HOME/.config/systemd/user/hyprland-session.target",
     "HOME/.config/xdg-desktop-portal/hyprland-portals.conf",
 ]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
@@ -1174,9 +1170,12 @@ why = "Off: Hyprland's wallpaper daemon; only with Hyprland"
 [[category.item]]
 id = "hyprpaper-config"
 name = "hyprpaper config"
-description = "hyprpaper.conf from software-and-services"
+description = "hyprpaper.conf and Hyprland session want from software-and-services"
 requires = ["hyprland/hyprpaper"]
-dotfiles = ["HOME/.config/hypr/hyprpaper.conf"]
+dotfiles = [
+    "HOME/.config/hypr/hyprpaper.conf",
+    "HOME/.config/systemd/user/hyprland-session.target.wants/hyprpaper.service",
+]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 rewrite = [
     { file = "HOME/.config/hypr/hyprpaper.conf", from = "monitor = DP-3", to = "monitor = {monitor}" },
@@ -2196,9 +2195,13 @@ why = "Off: the notification daemon poshanka draws for"
 [[category.item]]
 id = "notred-config"
 name = "notred config"
-description = "notred config and user unit from software-and-services"
+description = "notred config, user unit and Hyprland session want from software-and-services"
 requires_any = [["notifications/notred", "notifications/notred-git"]]
-dotfiles = ["HOME/.config/notred", "HOME/.config/systemd/user/notred.service"]
+dotfiles = [
+    "HOME/.config/notred",
+    "HOME/.config/systemd/user/notred.service",
+    "HOME/.config/systemd/user/hyprland-session.target.wants/notred.service",
+]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
@@ -2218,9 +2221,13 @@ why = "Off: poshanka shows notred's notifications"
 [[category.item]]
 id = "poshanka-config"
 name = "poshanka config"
-description = "poshanka config and user unit from software-and-services"
+description = "poshanka config, user unit and Hyprland session want from software-and-services"
 requires_any = [["notifications/poshanka", "notifications/poshanka-git"]]
-dotfiles = ["HOME/.config/poshanka", "HOME/.config/systemd/user/poshanka.service"]
+dotfiles = [
+    "HOME/.config/poshanka",
+    "HOME/.config/systemd/user/poshanka.service",
+    "HOME/.config/systemd/user/hyprland-session.target.wants/poshanka.service",
+]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
@@ -2720,9 +2727,12 @@ why = "Off: a tray daemon for bars without a tray"
 [[category.item]]
 id = "trayd-config"
 name = "trayd unit"
-description = "trayd user unit from software-and-services"
+description = "trayd user unit and Hyprland session want from software-and-services"
 requires_any = [["bars/trayd", "bars/trayd-git"]]
-dotfiles = ["HOME/.config/systemd/user/trayd.service"]
+dotfiles = [
+    "HOME/.config/systemd/user/trayd.service",
+    "HOME/.config/systemd/user/hyprland-session.target.wants/trayd.service",
+]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
@@ -2939,6 +2949,11 @@ id = "fd"
 description = "Simple, fast and user-friendly alternative to find"
 why = "On: find is in base; fd is simpler and faster"
 selected = true
+
+[[category.item]]
+id = "jaq"
+description = "A jq clone focused on correctness, speed, and simplicity"
+why = "Off: a faster Rust alternative to jq"
 
 [[category.item]]
 id = "jq"
@@ -3847,6 +3862,17 @@ requires = ["aur-helper/gigas-aur"]
 why = "Off: a lightweight Wayland polkit agent and keyring prompter"
 
 [[category.item]]
+id = "askr-config"
+name = "askr units"
+description = "Hyprland session wants for askr-polkit and askr-keyring from software-and-services"
+requires_any = [["polkit-agents/askr", "polkit-agents/askr-git"]]
+dotfiles = [
+    "HOME/.config/systemd/user/hyprland-session.target.wants/askr-polkit.service",
+    "HOME/.config/systemd/user/hyprland-session.target.wants/askr-keyring.service",
+]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+
+[[category.item]]
 id = "askr-git"
 description = "Minimalist Wayland-native keyring prompter and PolicyKit1 authentication agent (git)"
 aur = ["askr-git"]
@@ -3935,9 +3961,12 @@ why = "Off: locks and blanks Hyprland when idle"
 [[category.item]]
 id = "hypridle-config"
 name = "hypridle config"
-description = "hypridle.conf from software-and-services"
+description = "hypridle.conf and Hyprland session want from software-and-services"
 requires = ["idle/hypridle"]
-dotfiles = ["HOME/.config/hypr/hypridle.conf"]
+dotfiles = [
+    "HOME/.config/hypr/hypridle.conf",
+    "HOME/.config/systemd/user/hyprland-session.target.wants/hypridle.service",
+]
 why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
@@ -4135,6 +4164,14 @@ requires = ["aur-helper/gigas-aur"]
 why = "Off: only for gaming"
 
 [[category.item]]
+id = "gaki-config"
+name = "gaki config"
+description = "Config and profiles from software-and-services"
+requires_any = [["gaming/gaki", "gaming/gaki-git"]]
+dotfiles = ["HOME/.config/gaki"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
+
+[[category.item]]
 id = "gaki-git"
 description = "Headless Steam launcher and library manager: CLI and TUI (git)"
 aur = ["gaki-git"]
@@ -4269,6 +4306,14 @@ description = "Steam Linux Runtime manager and launcher for native games, withou
 aur = ["sruman"]
 requires = ["aur-helper/gigas-aur"]
 why = "Off: only for gaming"
+
+[[category.item]]
+id = "sruman-config"
+name = "sruman config"
+description = "Config, games list and profiles from software-and-services"
+requires_any = [["gaming/sruman", "gaming/sruman-git"]]
+dotfiles = ["HOME/.config/sruman"]
+why = "Copies a config from software-and-services over the program's defaults: a personal setup, so only when asked"
 
 [[category.item]]
 id = "sruman-git"
