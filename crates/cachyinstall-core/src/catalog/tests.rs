@@ -855,6 +855,8 @@ const GIGAS_AUR_ONLY: &[&str] = &[
     "askr-git",
     "calendar-tui",
     "carboxyl",
+    "cheevo",
+    "cheevo-git",
     "concord-git",
     "concord-streaming",
     "concord-streaming-git",
@@ -1127,6 +1129,11 @@ fn askr_rrmj_tgrs_frontends_and_isocast_catalog_items_and_conflicts() {
     let askr = ItemRef::new("polkit-agents", "askr");
     let askr_git = ItemRef::new("polkit-agents", "askr-git");
     assert!(c.conflicts_of(&askr).contains(&askr_git));
+
+    // Gaming: cheevo and cheevo-git conflict with each other.
+    let cheevo = ItemRef::new("gaming", "cheevo");
+    let cheevo_git = ItemRef::new("gaming", "cheevo-git");
+    assert!(c.conflicts_of(&cheevo).contains(&cheevo_git));
 
     // Gaming: rrmj + rrmj-bevy coexist, both conflict with rrmj-git.
     let rrmj = ItemRef::new("gaming", "rrmj");

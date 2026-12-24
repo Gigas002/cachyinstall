@@ -4101,6 +4101,21 @@ requires = ["gaming/cachyos-gaming-meta"]
 why = "Off: only for gaming; graphical launchers and Steam with 32-bit libraries"
 
 [[category.item]]
+id = "cheevo"
+description = "Unlock Steam achievements from the terminal: CLI and TUI"
+aur = ["cheevo"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: only for Steam achievements"
+
+[[category.item]]
+id = "cheevo-git"
+description = "Unlock Steam achievements from the terminal: CLI and TUI (git)"
+aur = ["cheevo-git"]
+requires = ["aur-helper/gigas-aur"]
+why = "Off: git build of cheevo"
+conflicts = ["gaming/cheevo"]
+
+[[category.item]]
 id = "dualsensectl"
 description = "Tool for controlling SONY PlayStation DualSense gamepad on Linux"
 aur = ["dualsensectl"]
