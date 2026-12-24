@@ -56,14 +56,14 @@ pub fn stage(
         let dest = format!("{staged}/{d}");
         if !ctx.staged.contains(d) {
             let from = format!("{base}/{d}");
-            if !Path::new(&from).exists() {
+            if std::fs::symlink_metadata(&from).is_err() {
                 return Err(Error::Lookup(format!("{d} is not in the repository")));
             }
             if let Some(parent) = Path::new(&dest).parent() {
                 std::fs::create_dir_all(parent)
                     .map_err(|e| Error::io("cannot create", parent, e))?;
             }
-            run(Command::new("cp").args(["-rT", "--", &from, &dest]))?;
+            run(Command::new("cp").args(["-rPT", "--", &from, &dest]))?;
             for (file, pairs) in dotfile_rewrites(a, hw, &r, d) {
                 replace_in(Path::new(&format!("{staged}/{file}")), &pairs)?;
             }

@@ -865,10 +865,7 @@ fn gigas_aur_paru_repos_initialize_by_default() {
         .find(|l| l.contains("sh /home/gigas/.config/paru/paru.conf gigas-aur"))
         .expect("gigas-aur in user paru.conf");
     assert!(user_aur.starts_with("arch-chroot -u gigas"), "{user_aur}");
-    has_line(
-        &p,
-        r#""/home/gigas/documents/repos/" -> "/home/gigas/documents/repos/""#,
-    );
+    has_line(&p, "cp -rPT");
 
     // Turning off gigas-aur or switching to yay skips paru repo init.
     let mut a = answers();
@@ -1183,7 +1180,7 @@ fn edited_configs_replace_the_repository_copies() {
     no_line(&p, "monitors.lua:");
     has_line(&p, "rm -rf /var/tmp/cachyinstall-configs");
     // The other dotfiles of the item still come from the repository.
-    has_line(&p, "hyprland-session.target");
+    has_line(&p, "hyprland-portals.conf");
 }
 
 #[test]

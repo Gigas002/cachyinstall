@@ -1279,7 +1279,7 @@ impl Builder<'_> {
                     argv: vec![
                         "sh".into(),
                         "-c".into(),
-                        r#"mkdir -p "$(dirname "$2")" && cp -rT "$1" "$2""#.into(),
+                        r#"mkdir -p "$(dirname "$2")" && cp -rPT "$1" "$2""#.into(),
                         "sh".into(),
                         format!("{}/{d}", staged_dir(&self.ctx.run_dir)),
                         self.t(&format!("{hand_over}/{d}")),
@@ -1296,7 +1296,7 @@ impl Builder<'_> {
             let copy = chroot(vec![
                 "sh".into(),
                 "-c".into(),
-                r#"mkdir -p "$(dirname "$2")" && cp -rT "$1" "$2""#.into(),
+                r#"mkdir -p "$(dirname "$2")" && cp -rPT "$1" "$2""#.into(),
                 "sh".into(),
                 src,
                 dest,
