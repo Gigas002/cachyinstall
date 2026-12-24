@@ -2,20 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
-## Unreleased
+## [Unreleased]
+
+## [0.3.0] - 2026-12-24
 
 ### Added
 
 - Gaming: `gaming/gameconqueror-rs` and `gaming/gameconqueror-rs-git` (requiring `aur-helper/gigas-aur`) as separate TUI packages alongside `scanmem-rs`
 - Gaming: `gaming/rrmj`, `gaming/rrmj-bevy`, and `gaming/rrmj-git` (requiring `aur-helper/gigas-aur`)
-- Gaming: `gaming/cheevo` and `gaming/cheevo-git` (requiring `aur-helper/gigas-aur`)
-- Polkit agents: `polkit-agents/askr` and `polkit-agents/askr-git` (requiring `aur-helper/gigas-aur`)
+- Gaming: `gaming/cheevo` and `gaming/cheevo-git` (requiring `aur-helper/gigas-aur`), plus `gaming/gaki-config` and `gaming/sruman-config` from `software-and-services`
+- Polkit agents: `polkit-agents/askr`, `polkit-agents/askr-git` (requiring `aur-helper/gigas-aur`), and `polkit-agents/askr-config` (`hyprland-session.target.wants/` user units)
 - Social: `social/tgrs-egui`, `social/tgrs-gpui`, `social/tgrs-rune`, and `social/tgrs-xilem` alongside `tgrs` and `tgrs-git`, with `social/tgrs-config` accepting any variant
 - Media: `media/isocast` and `media/isocast-bin` alongside `obs-studio` (requiring `aur-helper/gigas-aur`)
+- Search: `search/jaq` (Rust `jq` clone)
 
 ### Changed
 
 - Gaming: `gaming/scanmem-rs` and `gaming/scanmem-rs-git` are now described as CLI-only, and official `gaming/scanmem` conflicts with `scanmem-rs`, `scanmem-rs-git`, `gameconqueror-rs`, and `gameconqueror-rs-git`
+- Hyprland & user units: dropped the removed `HOME/.config/systemd/user/hyprland-session.target` from `hyprland/hyprland-config` (shipped by Hyprland 0.57+), wired `hyprland-session.target.wants/` symlinks into `askr-config`, `hypridle-config`, `hyprpaper-config`, `notred-config`, `poshanka-config`, and `trayd-config`, and dropped the stale local-path rewrite from `aur-helper/paru-config`
+
+### Fixed
+
+- Dotfile copying and staging now preserve symlinks (`cp -rPT` and `symlink_metadata`) instead of dereferencing or failing on systemd `.wants/` symlinks targeting not-yet-installed `/usr/lib/systemd/user/` units
 
 ### Removed
 
