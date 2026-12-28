@@ -4,15 +4,35 @@ use crate::answers::SwapMode;
 #[test]
 fn bcachefs_hooks_use_udev_and_the_bcachefs_hook() {
     assert_eq!(
-        mkinitcpio_hooks(Filesystem::Bcachefs, true).join(" "),
+        mkinitcpio_hooks(Filesystem::Bcachefs, true, false).join(" "),
         "base udev autodetect microcode modconf block keyboard keymap consolefont plymouth bcachefs filesystems fsck"
     );
     assert_eq!(
-        mkinitcpio_hooks(Filesystem::Ext4, false).join(" "),
+        mkinitcpio_hooks(Filesystem::Ext4, false, false).join(" "),
         "base systemd autodetect microcode modconf block keyboard sd-vconsole filesystems fsck"
     );
-    assert!(mkinitcpio_conf(Filesystem::Bcachefs, false).ends_with("BINARIES+=(mount.bcachefs)\n"));
-    assert!(mkinitcpio_conf(Filesystem::Xfs, false).ends_with("HOOKS=(base systemd autodetect microcode modconf block keyboard sd-vconsole filesystems fsck)\n"));
+    assert!(
+        mkinitcpio_conf(Filesystem::Bcachefs, false, false)
+            .ends_with("BINARIES+=(mount.bcachefs)\n")
+    );
+    assert!(mkinitcpio_conf(Filesystem::Xfs, false, false).ends_with("HOOKS=(base systemd autodetect microcode modconf block keyboard sd-vconsole filesystems fsck)\n"));
+}
+
+#[test]
+fn bootvine_hook_follows_the_systemd_hook_only() {
+    for fs in [Filesystem::Ext4, Filesystem::Xfs, Filesystem::Btrfs] {
+        assert_eq!(
+            mkinitcpio_hooks(fs, false, true).join(" "),
+            "base systemd sd-bootvine autodetect microcode modconf block keyboard sd-vconsole filesystems fsck"
+        );
+    }
+    // Their initramfs runs udev: no systemd in it for the hook.
+    for fs in [Filesystem::Bcachefs, Filesystem::Zfs] {
+        assert_eq!(
+            mkinitcpio_hooks(fs, false, true),
+            mkinitcpio_hooks(fs, false, false)
+        );
+    }
 }
 
 #[test]

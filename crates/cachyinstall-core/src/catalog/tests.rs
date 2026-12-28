@@ -1130,6 +1130,11 @@ fn askr_rrmj_tgrs_frontends_and_isocast_catalog_items_and_conflicts() {
     let askr_git = ItemRef::new("polkit-agents", "askr-git");
     assert!(c.conflicts_of(&askr).contains(&askr_git));
 
+    // Boot splash: bootvine and plymouth both draw on the boot console.
+    let bootvine = ItemRef::new("plymouth", "bootvine");
+    let plymouth = ItemRef::new("plymouth", "plymouth");
+    assert!(c.conflicts_of(&bootvine).contains(&plymouth));
+
     // Gaming: cheevo and cheevo-git conflict with each other.
     let cheevo = ItemRef::new("gaming", "cheevo");
     let cheevo_git = ItemRef::new("gaming", "cheevo-git");

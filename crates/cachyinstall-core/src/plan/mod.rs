@@ -322,6 +322,11 @@ impl Builder<'_> {
             || self.a.packages.extra.iter().any(|p| p == "plymouth")
     }
 
+    /// Only the catalog item: it also enables the units the hook's part hands over to.
+    fn bootvine(&self) -> bool {
+        self.r.packages.contains("bootvine")
+    }
+
     fn passphrase_file(&self) -> String {
         format!("{}/passphrase", self.ctx.run_dir)
     }
@@ -999,7 +1004,7 @@ impl Builder<'_> {
             actions: vec![
                 write(
                     self.t("/etc/mkinitcpio.conf.d/20-cachyinstall.conf"),
-                    system::mkinitcpio_conf(self.a.filesystem, self.plymouth()),
+                    system::mkinitcpio_conf(self.a.filesystem, self.plymouth(), self.bootvine()),
                 ),
                 chroot(s(&["mkinitcpio", "-P"])),
             ],

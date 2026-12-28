@@ -658,3 +658,14 @@ redundant AUR dependency item, and reflects the split packages in `gigas-aur` wi
 allowing pacman file conflicts against official `scanmem`. **Alternatives**: auditing
 every public AUR item against vaur in the same change; leaving `gameconqueror-rs-git`
 without the `gigas-aur` requirement or skipping conflicts with `gaming/scanmem`.
+
+## 2026-12-28 bootvine as a boot splash
+
+**Decision** (the user, through the QA selector): a `plymouth/bootvine` item (off) that
+enables `bootvine.service` and `bootvine-shutdown.service`, and adds the package's
+`sd-bootvine` hook right after `systemd` in mkinitcpio's `HOOKS`. It conflicts with
+`plymouth/plymouth`. **Why**: the package enables nothing itself; the hook shows the boot
+from the initramfs on; both programs draw on the boot console. **Alternatives**: the
+units only (the initramfs stage never shows); the package only (does nothing until set up
+by hand); allowing both (untested). **Cost**: bcachefs and ZFS use the udev initramfs,
+which the hook can't work in, so there bootvine starts once the root is mounted.
