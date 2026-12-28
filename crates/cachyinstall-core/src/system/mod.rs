@@ -40,7 +40,8 @@ pub const BASE_SERVICES: &[&str] = &["systemd-timesyncd.service", "fstrim.timer"
 
 /// mkinitcpio HOOKS, by CachyOS's rules: no systemd hook with bcachefs or ZFS (their
 /// hooks need the udev-based init; bcachefs's unlocks encrypted roots), no `kms`.
-pub fn mkinitcpio_hooks(fs: Filesystem, plymouth: bool) -> Vec<&'static str> {
+/// bootvine's hook needs the systemd one: without it bootvine starts after the initramfs.
+pub fn mkinitcpio_hooks(fs: Filesystem, plymouth: bool, bootvine: bool) -> Vec<&'static str> {
     let mut h = match fs {
         Filesystem::Bcachefs | Filesystem::Zfs => vec![
             "base",
@@ -64,6 +65,9 @@ pub fn mkinitcpio_hooks(fs: Filesystem, plymouth: bool) -> Vec<&'static str> {
             "sd-vconsole",
         ],
     };
+    if bootvine && let Some(systemd) = h.iter().position(|x| *x == "systemd") {
+        h.insert(systemd + 1, "sd-bootvine");
+    }
     if plymouth {
         h.push("plymouth");
     }
@@ -81,10 +85,10 @@ pub fn mkinitcpio_hooks(fs: Filesystem, plymouth: bool) -> Vec<&'static str> {
 
 /// The mkinitcpio drop-in with the hooks. bcachefs also gets its mount helper, which
 /// assembles multi-device filesystems from the members it finds.
-pub fn mkinitcpio_conf(fs: Filesystem, plymouth: bool) -> String {
+pub fn mkinitcpio_conf(fs: Filesystem, plymouth: bool, bootvine: bool) -> String {
     let mut s = format!(
         "# Written by cachyinstall.\nHOOKS=({})\n",
-        mkinitcpio_hooks(fs, plymouth).join(" ")
+        mkinitcpio_hooks(fs, plymouth, bootvine).join(" ")
     );
     if fs == Filesystem::Bcachefs {
         s.push_str("BINARIES+=(mount.bcachefs)\n");

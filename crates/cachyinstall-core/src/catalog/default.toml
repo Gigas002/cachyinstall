@@ -884,7 +884,14 @@ why = "Off: a screen reader for the console, for those who need it"
 [[category]]
 id = "plymouth"
 name = "Boot splash"
-description = "Plymouth splash screen (adds the plymouth initramfs hook and the splash parameter)."
+description = "What the screen shows during boot instead of scrolling messages. Adds the picked one's initramfs hook, and the splash parameter for Plymouth."
+
+[[category.item]]
+id = "bootvine"
+description = "Live dependency tree of systemd jobs on the boot console, at boot and shutdown (from the initramfs on with ext4, XFS and btrfs; after the root is mounted with bcachefs and ZFS)"
+services = ["bootvine.service", "bootvine-shutdown.service"]
+conflicts = ["plymouth/plymouth"]
+why = "Off: shows what the boot waits for and which units fail; plain boot messages show without it"
 
 [[category.item]]
 id = "plymouth"

@@ -296,6 +296,25 @@ fn ext4_with_grub() {
 }
 
 #[test]
+fn bootvine_enables_its_units_and_adds_its_hook() {
+    let hook = |p: &Plan| {
+        p.steps
+            .iter()
+            .flat_map(|s| &s.actions)
+            .any(|a| matches!(a, Action::Write { path, content: Content::Text(t), .. }
+                if path == "/mnt/etc/mkinitcpio.conf.d/20-cachyinstall.conf" && t.contains("systemd sd-bootvine ")))
+    };
+    let mut a = answers();
+    a.filesystem = Filesystem::Ext4;
+    assert!(!hook(&plan(&a)));
+    select(&mut a, &["plymouth/bootvine"]);
+    let p = plan(&a);
+    assert!(hook(&p));
+    let enable = has_line(&p, "systemctl enable");
+    assert!(enable.contains(" bootvine.service bootvine-shutdown.service"));
+}
+
+#[test]
 fn limine_gets_machine_id_and_root_uuid() {
     let mut a = answers();
     a.boot.loader = Bootloader::Limine;
