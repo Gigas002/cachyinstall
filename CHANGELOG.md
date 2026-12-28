@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- Boot splash: `plymouth/bootvine` (live tree of systemd jobs at boot and shutdown), which enables its units, adds the `sd-bootvine` initramfs hook on ext4, XFS and btrfs, and conflicts with `plymouth/plymouth`
+
 ## [0.3.0] - 2026-12-24
 
 ### Added
